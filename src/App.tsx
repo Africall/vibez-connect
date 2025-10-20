@@ -26,6 +26,12 @@ import Transport from "./pages/categories/Transport";
 import Essentials from "./pages/categories/Essentials";
 import SpecialOccasions from "./pages/categories/SpecialOccasions";
 import NotFound from "./pages/NotFound";
+import SearchResults from "./pages/SearchResults";
+import QuickBites from "./pages/subcategories/QuickBites";
+import FastFood from "./pages/subcategories/FastFood";
+import Beverages from "./pages/subcategories/Beverages";
+import Minimart from "./pages/subcategories/Minimart";
+import Pharmacy from "./pages/subcategories/Pharmacy";
 
 const queryClient = new QueryClient();
 
@@ -58,6 +64,12 @@ const App = () => (
             <Route path="/transport" element={<Transport />} />
             <Route path="/essentials" element={<Essentials />} />
             <Route path="/special-occasions" element={<SpecialOccasions />} />
+            <Route path="/search" element={<SearchResults />} />
+            <Route path="/subcategory/quick-bites" element={<QuickBites />} />
+            <Route path="/subcategory/fast-food" element={<FastFood />} />
+            <Route path="/subcategory/beverages" element={<Beverages />} />
+            <Route path="/subcategory/minimart" element={<Minimart />} />
+            <Route path="/subcategory/pharmacy" element={<Pharmacy />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>

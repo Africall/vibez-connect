@@ -6,44 +6,44 @@ import { Card } from "@/components/ui/card";
 const FoodDrinks = () => {
   const subCategories = [
     {
-      title: "Traditional Kenyan Food",
-      description: "Githeri, Njahe, Mukimo, Irio, Ugali",
+      title: "Traditional Food (Githeri, Pilau, Ugali)",
+      description: "Authentic home-style Kenyan meals",
       link: "/vendor/traditional-stews",
     },
     {
-      title: "Quick Bites & Street Food",
-      description: "Samosas, Smokies, Bhajias, Kebabs, Chapo Mayai, Smocha",
-      link: "/category/quick-bites",
+      title: "Quick Bites",
+      description: "Samosas, Smokies, Sausages, Eggs",
+      link: "/subcategory/quick-bites",
     },
     {
-      title: "Fast Food Chains",
-      description: "KFC, Chicken Inn, Pizza Inn, Galito's",
-      link: "/category/fast-food",
+      title: "Fast Food",
+      description: "Burgers, Pizza, Chicken, Fries",
+      link: "/subcategory/fast-food",
     },
     {
-      title: "Fresh Juices & Beverages",
-      description: "Passion, Mango, Avocado Smoothies",
-      link: "/category/beverages",
+      title: "Fresh Juice & Beverages",
+      description: "Fresh juice, smoothies, drinks",
+      link: "/subcategory/beverages",
     },
     {
-      title: "Butchery & Fresh Meat",
-      description: "Beef, Goat, Pork, Chicken, Fish",
-      link: "/category/butchery",
+      title: "Butchery",
+      description: "Fresh meat delivery",
+      link: "/vendor/butchery",
     },
     {
-      title: "Roasted Maize (Mahindi Choma)",
+      title: "Roasted Maize",
       description: "Fresh roasted maize",
-      link: "/category/roasted-maize",
+      link: "/vendor/roasted-maize",
     },
     {
-      title: "Roasted Peanuts (Njugu Karanga)",
-      description: "Fresh roasted groundnuts",
-      link: "/category/roasted-peanuts",
+      title: "Roasted Peanuts",
+      description: "Freshly roasted peanuts",
+      link: "/vendor/roasted-peanuts",
     },
     {
       title: "Mtura (Kenyan Sausage)",
-      description: "Traditional street sausage",
-      link: "/category/mtura",
+      description: "Traditional Kenyan sausage",
+      link: "/vendor/mtura",
     },
   ];
 

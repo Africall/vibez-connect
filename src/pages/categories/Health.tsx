@@ -8,12 +8,12 @@ const Health = () => {
     {
       title: "Pharmacy & Chemist",
       description: "Medicine, First Aid, Supplements",
-      link: "/category/pharmacy",
+      link: "/subcategory/pharmacy",
     },
     {
       title: "Jaba (Miraa/Khat)",
       description: "Fresh miraa delivery",
-      link: "/category/jaba",
+      link: "/vendor/jaba",
     },
   ];
 
