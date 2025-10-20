@@ -1,4 +1,5 @@
 import { MapPin, Mail, Phone } from "lucide-react";
+import { Link } from "react-router-dom";
 
 export const Footer = () => {
   return (
@@ -15,9 +16,9 @@ export const Footer = () => {
           <div className="space-y-4">
             <h4 className="font-semibold">For Partners</h4>
             <ul className="space-y-2 text-sm text-muted-foreground">
-              <li><a href="#" className="hover:text-primary transition-colors">Join as Vendor →</a></li>
-              <li><a href="#" className="hover:text-primary transition-colors">Register Estate →</a></li>
-              <li><a href="#" className="hover:text-primary transition-colors">Become a Rider →</a></li>
+              <li><Link to="/auth/vendor-signup" className="hover:text-primary transition-colors">Join as Vendor →</Link></li>
+              <li><Link to="/auth/estate-signup" className="hover:text-primary transition-colors">Register Estate →</Link></li>
+              <li><Link to="/auth/rider-signup" className="hover:text-primary transition-colors">Become a Rider →</Link></li>
             </ul>
           </div>
 

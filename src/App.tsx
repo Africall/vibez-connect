@@ -8,6 +8,11 @@ import { ApartmentProvider } from "./contexts/ApartmentContext";
 import Index from "./pages/Index";
 import Signup from "./pages/auth/Signup";
 import Login from "./pages/auth/Login";
+import RoleSelection from "./pages/auth/RoleSelection";
+import VendorSignup from "./pages/auth/VendorSignup";
+import EstateSignup from "./pages/auth/EstateSignup";
+import RiderSignup from "./pages/auth/RiderSignup";
+import PendingApproval from "./pages/PendingApproval";
 import ApartmentSelection from "./pages/ApartmentSelection";
 import Home from "./pages/Home";
 import VendorDetail from "./pages/VendorDetail";
@@ -90,6 +95,11 @@ const App = () => (
             <Route path="/" element={<Index />} />
             <Route path="/auth/signup" element={<Signup />} />
             <Route path="/auth/login" element={<Login />} />
+            <Route path="/auth/role-selection" element={<RoleSelection />} />
+            <Route path="/auth/vendor-signup" element={<VendorSignup />} />
+            <Route path="/auth/estate-signup" element={<EstateSignup />} />
+            <Route path="/auth/rider-signup" element={<RiderSignup />} />
+            <Route path="/pending-approval" element={<PendingApproval />} />
             <Route path="/apartment-selection" element={<ApartmentSelection />} />
             <Route path="/home" element={<Home />} />
             <Route path="/vendor/:vendorId" element={<VendorDetail />} />

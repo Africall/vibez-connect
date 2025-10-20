@@ -7,6 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Card } from "@/components/ui/card";
 import { Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 
 const Signup = () => {
   const navigate = useNavigate();
@@ -19,7 +20,7 @@ const Signup = () => {
     agreeToTerms: false,
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!formData.agreeToTerms) {
@@ -27,9 +28,35 @@ const Signup = () => {
       return;
     }
 
-    // Mock signup - in real app, this would be an API call
-    toast.success("Account created successfully!");
-    navigate("/apartment-selection");
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: formData.email,
+        password: formData.password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/`,
+          data: {
+            full_name: formData.fullName,
+            phone: formData.phone,
+          }
+        }
+      });
+
+      if (error) throw error;
+      
+      // Create customer role
+      if (data.user) {
+        const { error: roleError } = await supabase
+          .from("user_roles")
+          .insert({ user_id: data.user.id, role: "customer" });
+        
+        if (roleError) throw roleError;
+      }
+
+      toast.success("Account created successfully!");
+      navigate("/apartment-selection");
+    } catch (error: any) {
+      toast.error(error.message || "An error occurred during signup");
+    }
   };
 
   return (
