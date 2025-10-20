@@ -24,6 +24,7 @@ import Beauty from "./pages/categories/Beauty";
 import HomeServices from "./pages/categories/HomeServices";
 import Transport from "./pages/categories/Transport";
 import Essentials from "./pages/categories/Essentials";
+import SpecialOccasions from "./pages/categories/SpecialOccasions";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -56,6 +57,7 @@ const App = () => (
             <Route path="/home-services" element={<HomeServices />} />
             <Route path="/transport" element={<Transport />} />
             <Route path="/essentials" element={<Essentials />} />
+            <Route path="/special-occasions" element={<SpecialOccasions />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
