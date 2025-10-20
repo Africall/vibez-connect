@@ -1,9 +1,23 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Package, MapPin, CreditCard, Wallet, Star, Gift, Settings, HelpCircle, LogOut, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useToast } from "@/hooks/use-toast";
 
 const Account = () => {
+  const navigate = useNavigate();
+  const { toast } = useToast();
+
+  const handleLogout = () => {
+    toast({
+      title: "Logged out successfully",
+      description: "Come back soon!",
+    });
+    setTimeout(() => {
+      navigate("/");
+    }, 1000);
+  };
+
   const stats = [
     { label: "Total Orders", value: 47 },
     { label: "Member Since", value: "Jan 2025" },
@@ -76,7 +90,10 @@ const Account = () => {
             </Link>
           ))}
 
-          <Card className="p-4 hover:bg-destructive/10 transition-colors cursor-pointer border-destructive/20">
+          <Card 
+            className="p-4 hover:bg-destructive/10 transition-colors cursor-pointer border-destructive/20"
+            onClick={handleLogout}
+          >
             <div className="flex items-center gap-3 text-destructive">
               <LogOut className="w-5 h-5" />
               <span className="font-medium">Logout</span>

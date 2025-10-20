@@ -19,9 +19,14 @@ import Cart from "./pages/Cart";
 import Checkout from "./pages/Checkout";
 import OrderTracking from "./pages/OrderTracking";
 import Account from "./pages/Account";
+import Addresses from "./pages/account/Addresses";
+import PaymentMethods from "./pages/account/PaymentMethods";
+import Reviews from "./pages/account/Reviews";
+import Settings from "./pages/account/Settings";
 import Wallet from "./pages/Wallet";
 import Refer from "./pages/Refer";
 import MyOrders from "./pages/MyOrders";
+import Help from "./pages/Help";
 import FoodDrinks from "./pages/categories/FoodDrinks";
 import Shopping from "./pages/categories/Shopping";
 import Health from "./pages/categories/Health";
@@ -96,9 +101,14 @@ const App = () => (
             <Route path="/checkout" element={<Checkout />} />
             <Route path="/orders/:orderId" element={<OrderTracking />} />
             <Route path="/account" element={<Account />} />
+            <Route path="/account/addresses" element={<Addresses />} />
+            <Route path="/account/payments" element={<PaymentMethods />} />
+            <Route path="/account/reviews" element={<Reviews />} />
+            <Route path="/account/settings" element={<Settings />} />
             <Route path="/account/wallet" element={<Wallet />} />
             <Route path="/account/orders" element={<MyOrders />} />
             <Route path="/refer" element={<Refer />} />
+            <Route path="/help" element={<Help />} />
             <Route path="/food-drinks" element={<FoodDrinks />} />
             <Route path="/shopping" element={<Shopping />} />
             <Route path="/health" element={<Health />} />
