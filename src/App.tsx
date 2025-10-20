@@ -10,6 +10,10 @@ import Login from "./pages/auth/Login";
 import ApartmentSelection from "./pages/ApartmentSelection";
 import Home from "./pages/Home";
 import VendorDetail from "./pages/VendorDetail";
+import VendorHome from "./pages/vendor/VendorHome";
+import VendorCategory from "./pages/vendor/VendorCategory";
+import VendorSubcategory from "./pages/vendor/VendorSubcategory";
+import ProductDetail from "./pages/vendor/ProductDetail";
 import Cart from "./pages/Cart";
 import Checkout from "./pages/Checkout";
 import OrderTracking from "./pages/OrderTracking";
@@ -82,6 +86,10 @@ const App = () => (
             <Route path="/apartment-selection" element={<ApartmentSelection />} />
             <Route path="/home" element={<Home />} />
             <Route path="/vendor/:vendorId" element={<VendorDetail />} />
+            <Route path="/vendor/:vendorSlug" element={<VendorHome />} />
+            <Route path="/vendor/:vendorSlug/category/:categorySlug" element={<VendorCategory />} />
+            <Route path="/vendor/:vendorSlug/category/:categorySlug/:subcategorySlug" element={<VendorSubcategory />} />
+            <Route path="/vendor/:vendorSlug/product/:productSlug" element={<ProductDetail />} />
             <Route path="/cart" element={<Cart />} />
             <Route path="/checkout" element={<Checkout />} />
             <Route path="/orders/:orderId" element={<OrderTracking />} />
