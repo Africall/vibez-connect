@@ -11,6 +11,7 @@ export const CategoryShowcase = () => {
       vendors: 72,
       size: "large",
       color: "from-orange-500/20 to-red-500/20",
+      link: "/food-drinks",
     },
     { 
       icon: ShoppingBag, 
@@ -19,6 +20,7 @@ export const CategoryShowcase = () => {
       vendors: 45,
       size: "medium",
       color: "from-blue-500/20 to-cyan-500/20",
+      link: "/shopping",
     },
     { 
       icon: Pill, 
@@ -27,6 +29,7 @@ export const CategoryShowcase = () => {
       vendors: 18,
       size: "medium",
       color: "from-green-500/20 to-emerald-500/20",
+      link: "/health",
     },
     { 
       icon: Sparkles, 
@@ -35,6 +38,7 @@ export const CategoryShowcase = () => {
       vendors: 34,
       size: "medium",
       color: "from-pink-500/20 to-purple-500/20",
+      link: "/beauty",
     },
     { 
       icon: Car, 
@@ -43,6 +47,7 @@ export const CategoryShowcase = () => {
       vendors: 28,
       size: "medium",
       color: "from-slate-500/20 to-gray-500/20",
+      link: "/transport",
     },
     { 
       icon: Wine, 
@@ -51,6 +56,7 @@ export const CategoryShowcase = () => {
       vendors: 15,
       size: "large",
       color: "from-amber-500/20 to-yellow-500/20",
+      link: "/shopping",
     },
     { 
       icon: Home, 
@@ -59,6 +65,7 @@ export const CategoryShowcase = () => {
       vendors: 22,
       size: "medium",
       color: "from-teal-500/20 to-green-500/20",
+      link: "/home-services",
     },
     { 
       icon: Heart, 
@@ -67,6 +74,7 @@ export const CategoryShowcase = () => {
       vendors: 12,
       size: "medium",
       color: "from-red-500/20 to-pink-500/20",
+      link: "/health",
     },
     { 
       icon: Wrench, 
@@ -75,6 +83,7 @@ export const CategoryShowcase = () => {
       vendors: 19,
       size: "medium",
       color: "from-indigo-500/20 to-blue-500/20",
+      link: "/home-services",
     },
   ];
 
@@ -89,11 +98,9 @@ export const CategoryShowcase = () => {
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
-          {categories.map((category, index) => {
-            const isFood = category.name === "Food & Drinks";
-            const content = (
+          {categories.map((category, index) => (
+            <Link key={category.name} to={category.link}>
               <Card
-                key={category.name}
                 className={`
                   group relative overflow-hidden cursor-pointer 
                   border-2 border-border hover:border-primary/50
@@ -127,14 +134,8 @@ export const CategoryShowcase = () => {
                   </div>
                 </div>
               </Card>
-            );
-
-            return isFood ? (
-              <Link key={category.name} to="/vendor/traditional-stews">
-                {content}
-              </Link>
-            ) : content;
-          })}
+            </Link>
+          ))}
         </div>
 
         <div className="text-center mt-12">
