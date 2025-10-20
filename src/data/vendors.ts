@@ -1,3 +1,5 @@
+import { ShoppingBag, Package, Leaf, Carrot, Apple, Soup } from "lucide-react";
+
 export interface MenuItem {
   id: string;
   name: string;
@@ -9,6 +11,8 @@ export interface MenuItem {
   ordersThisWeek: number;
   isNew?: boolean;
   isPopular?: boolean;
+  originalPrice?: number;
+  discount?: number;
   customizations?: {
     spiceLevels?: string[];
     proteins?: { name: string; price: number }[];
@@ -16,22 +20,53 @@ export interface MenuItem {
   };
 }
 
-export interface Vendor {
+export interface VendorCategory {
+  id: string;
+  slug: string;
+  name: string;
+  description?: string;
+  icon: any;
+  productCount: number;
+  subcategories?: VendorSubcategory[];
+}
+
+export interface VendorSubcategory {
+  id: string;
+  slug: string;
+  name: string;
+  icon: any;
+  productCount: number;
+  filters?: VendorFilter[];
+}
+
+export interface VendorFilter {
   id: string;
   name: string;
+  options: string[];
+}
+
+export interface Vendor {
+  id: string;
+  slug?: string; // Optional for backward compatibility
+  name: string;
+  logo?: string;
   tagline: string;
   description: string;
   rating: number;
   reviewCount: number;
   distance: string;
+  location?: string;
   deliveryTime: string;
   deliveryFee: number;
   isVerified: boolean;
   isLive: boolean;
+  isOpen?: boolean;
   openHours: string;
   categories: string[];
+  vendorCategories?: VendorCategory[];
   images: string[];
   menu: MenuItem[];
+  popularProducts?: MenuItem[];
   certifications: string[];
   yearsInBusiness?: number;
   inEstate?: boolean;
@@ -40,19 +75,56 @@ export interface Vendor {
 export const vendors: Vendor[] = [
   {
     id: "traditional-stews",
+    slug: "traditional-stews",
     name: "Traditional Stews & Preparations",
+    logo: "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=200&h=200&fit=crop",
     tagline: "Authentic Kenyan Home Cooking",
     description:
       "Authentic Kenyan food cooked with traditional methods passed down through generations. We source fresh ingredients daily from local farmers.",
     rating: 4.9,
     reviewCount: 234,
     distance: "200m",
+    location: "Royal Suburbs Phase 2, Unit 104",
     deliveryTime: "5-7 min",
     deliveryFee: 50,
     isVerified: true,
     isLive: true,
+    isOpen: true,
     openHours: "Mon-Sun, 7am-9pm",
     categories: ["Food & Drinks", "Traditional Kenyan Food"],
+    vendorCategories: [
+      {
+        id: "main-dishes",
+        slug: "main-dishes",
+        name: "Main Dishes",
+        description: "Traditional Kenyan meals",
+        icon: Soup,
+        productCount: 12,
+        subcategories: [
+          {
+            id: "rice-based",
+            slug: "rice-based",
+            name: "Rice & Grains",
+            icon: Package,
+            productCount: 5,
+          },
+          {
+            id: "stews",
+            slug: "stews",
+            name: "Stews",
+            icon: Soup,
+            productCount: 7,
+          },
+        ],
+      },
+      {
+        id: "sides",
+        slug: "sides",
+        name: "Sides & Extras",
+        icon: Carrot,
+        productCount: 8,
+      },
+    ],
     images: [
       "https://images.unsplash.com/photo-1546069901-ba9599a7e63c",
       "https://images.unsplash.com/photo-1504674900247-0877df9cc836",
@@ -1048,10 +1120,20 @@ export const vendors: Vendor[] = [
   },
 ];
 
-export const getVendorById = (id: string) => vendors.find((v) => v.id === id);
+export const getVendorById = (id: string) => {
+  const vendor = vendors.find((v) => v.id === id || v.slug === id);
+  // Add slug if it doesn't exist
+  if (vendor && !vendor.slug) {
+    vendor.slug = vendor.id;
+  }
+  return vendor;
+};
 
 export const getVendorsByCategory = (category: string) =>
-  vendors.filter((v) => v.categories.includes(category));
+  vendors.filter((v) => v.categories.includes(category)).map(v => ({
+    ...v,
+    slug: v.slug || v.id
+  }));
 
 export const searchVendors = (query: string) => {
   const lowercaseQuery = query.toLowerCase();
@@ -1061,7 +1143,10 @@ export const searchVendors = (query: string) => {
       v.description.toLowerCase().includes(lowercaseQuery) ||
       v.tagline.toLowerCase().includes(lowercaseQuery) ||
       v.categories.some((cat) => cat.toLowerCase().includes(lowercaseQuery))
-  );
+  ).map(v => ({
+    ...v,
+    slug: v.slug || v.id
+  }));
 };
 
 // Category slug mapping for URL-friendly routes
