@@ -1,7 +1,13 @@
 import { Button } from "@/components/ui/button";
-import { Building2, LogIn } from "lucide-react";
+import { Building2, LogIn, ChevronDown } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { FloatingIcons } from "./FloatingIcons";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export const HeroSection = () => {
   const navigate = useNavigate();
@@ -17,6 +23,24 @@ export const HeroSection = () => {
           <span className="text-2xl font-bold text-gray-900">Mtaalopp</span>
         </div>
         <div className="flex gap-3">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="gap-1">
+                For Partners <ChevronDown className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56 bg-background border shadow-lg z-50">
+              <DropdownMenuItem onClick={() => navigate('/auth/vendor-signup')}>
+                🏪 Join as Vendor
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => navigate('/auth/estate-signup')}>
+                🏢 Register Estate
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => navigate('/auth/rider-signup')}>
+                🏍️ Become a Rider
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button variant="ghost" onClick={() => navigate('/auth/login')}>
             Log In
           </Button>

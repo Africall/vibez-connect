@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,7 @@ const RiderSignup = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
+  const [estates, setEstates] = useState<any[]>([]);
   const [formData, setFormData] = useState({
     fullName: "",
     email: "",
@@ -22,7 +23,27 @@ const RiderSignup = () => {
     vehicleType: "",
     vehicleRegistration: "",
     licenseNumber: "",
+    estateId: "",
   });
+
+  useEffect(() => {
+    fetchEstates();
+  }, []);
+
+  const fetchEstates = async () => {
+    const { data, error } = await supabase
+      .from('estates')
+      .select('id, name, location, county')
+      .eq('is_approved', true)
+      .eq('is_active', true)
+      .order('name');
+    
+    if (error) {
+      console.error('Error fetching estates:', error);
+    } else {
+      setEstates(data || []);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,6 +91,7 @@ const RiderSignup = () => {
           vehicle_type: formData.vehicleType,
           vehicle_registration: formData.vehicleRegistration || null,
           license_number: formData.licenseNumber || null,
+          estate_id: formData.estateId || null,
           is_approved: false,
         });
 
@@ -152,12 +174,27 @@ const RiderSignup = () => {
             <div className="space-y-4">
               <h3 className="font-semibold">Vehicle Information</h3>
               <div>
+                <Label htmlFor="estate">Primary Estate (Optional)</Label>
+                <Select onValueChange={(value) => setFormData({ ...formData, estateId: value })}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select estate you'll operate in" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-background border shadow-lg z-50">
+                    {estates.map((estate) => (
+                      <SelectItem key={estate.id} value={estate.id}>
+                        {estate.name} - {estate.location}, {estate.county}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
                 <Label htmlFor="vehicleType">Vehicle Type</Label>
                 <Select onValueChange={(value) => setFormData({ ...formData, vehicleType: value })}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select vehicle type" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="bg-background border shadow-lg z-50">
                     <SelectItem value="bicycle">Bicycle</SelectItem>
                     <SelectItem value="motorcycle">Motorcycle</SelectItem>
                     <SelectItem value="car">Car</SelectItem>
