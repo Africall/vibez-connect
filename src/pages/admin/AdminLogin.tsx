@@ -57,6 +57,29 @@ export default function AdminLogin() {
     }
   };
 
+  const handleForgotPassword = async () => {
+    if (!email) {
+      toast.error('Please enter your email address');
+      return;
+    }
+
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/admin/login`,
+      });
+
+      if (error) throw error;
+
+      toast.success('Password reset email sent!', {
+        description: 'Check your email for the reset link.',
+      });
+    } catch (error: any) {
+      toast.error('Failed to send reset email', {
+        description: error.message,
+      });
+    }
+  };
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <Card className="w-full max-w-md">
@@ -93,6 +116,16 @@ export default function AdminLogin() {
                 onChange={(e) => setPassword(e.target.value)}
                 required
               />
+            </div>
+            <div className="text-right">
+              <Button
+                type="button"
+                variant="link"
+                onClick={handleForgotPassword}
+                className="text-sm px-0"
+              >
+                Forgot Password?
+              </Button>
             </div>
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? 'Signing in...' : 'Sign In'}
