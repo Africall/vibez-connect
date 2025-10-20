@@ -44,8 +44,10 @@ export function ApartmentProvider({ children }: { children: ReactNode }) {
 
   // Save apartment to localStorage whenever it changes
   const setCurrentApartment = (apartment: Apartment) => {
+    console.log("🏢 Setting apartment in context:", apartment);
     setCurrentApartmentState(apartment);
     localStorage.setItem("mtaalopp_apartment", JSON.stringify(apartment));
+    console.log("✅ Apartment saved to localStorage");
   };
 
   return (

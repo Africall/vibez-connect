@@ -85,6 +85,7 @@ export function ApartmentSwitcher({
   );
 
   const handleSelect = (apartment: Apartment) => {
+    console.log("🏢 Apartment selected:", apartment);
     onApartmentSelect(apartment);
     onOpenChange(false);
   };

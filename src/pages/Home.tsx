@@ -97,7 +97,10 @@ const Home = () => {
                       : "Select Apartment"}
                   </span>
                   <button 
-                    onClick={() => setApartmentModalOpen(true)}
+                    onClick={() => {
+                      console.log("🔘 Change button clicked");
+                      setApartmentModalOpen(true);
+                    }}
                     className="text-primary hover:underline"
                   >
                     Change
