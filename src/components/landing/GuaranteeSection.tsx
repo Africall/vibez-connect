@@ -5,13 +5,13 @@ export const GuaranteeSection = () => {
     {
       icon: Rocket,
       title: "5-15 Minute Delivery",
-      description: "Or Get Credits",
+      description: "From Your Building",
       color: "text-primary",
     },
     {
       icon: Heart,
-      title: "Fair Prices",
-      description: "Support Local Business",
+      title: "Build Community",
+      description: "Support Your Neighbors",
       color: "text-live",
     },
     {
@@ -22,8 +22,8 @@ export const GuaranteeSection = () => {
     },
     {
       icon: RefreshCw,
-      title: "Always Improving",
-      description: "Your Feedback Shapes Us",
+      title: "Apartment-Exclusive",
+      description: "Your Building's Marketplace",
       color: "text-warning",
     },
   ];

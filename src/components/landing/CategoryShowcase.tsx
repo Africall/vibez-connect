@@ -91,10 +91,10 @@ export const CategoryShowcase = () => {
     <section className="py-24 bg-muted/30">
       <div className="container px-4">
         <h2 className="text-4xl md:text-5xl font-bold text-center mb-4">
-          Everything You Need
+          Everything You Need in Your Building's Marketplace
         </h2>
         <p className="text-xl text-muted-foreground text-center mb-16">
-          30+ categories in one app. Your neighborhood, fully digitized.
+          From vendors inside your apartment to nearby businesses serving your community
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">

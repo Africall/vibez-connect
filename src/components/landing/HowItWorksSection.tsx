@@ -5,10 +5,10 @@ export const HowItWorksSection = () => {
     <section className="py-24 bg-background relative overflow-hidden">
       <div className="container px-4">
         <h2 className="text-4xl md:text-5xl font-bold text-center mb-8">
-          How It Works
+          One Building. One Community. One Marketplace.
         </h2>
         <p className="text-xl text-muted-foreground text-center mb-16 max-w-2xl mx-auto">
-          The closer the vendor, the faster you get it.
+          Not city-wide chaos. Not neighborhood confusion. Just YOUR apartment's marketplace.
         </p>
 
         <div className="max-w-3xl mx-auto">
@@ -86,10 +86,10 @@ export const HowItWorksSection = () => {
           <div className="mt-12 text-center space-y-4">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-sm font-medium">
               <Circle className="w-3 h-3 fill-success text-success" />
-              <span>Each dot = A vendor ready to serve you</span>
+              <span>Each dot = A vendor in your building or nearby</span>
             </div>
             <p className="text-muted-foreground">
-              Hover over the circles to see delivery times. The network grows with every vendor!
+              Your apartment building is the center. Vendors serve your specific community.
             </p>
           </div>
         </div>
