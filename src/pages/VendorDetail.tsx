@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, Share2, Heart, Star, MapPin, Clock, DollarSign, CheckCircle, Phone, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -15,6 +15,7 @@ import { useCart } from "@/contexts/CartContext";
 
 const VendorDetail = () => {
   const { vendorId } = useParams();
+  const navigate = useNavigate();
   const vendor = vendorId ? getVendorById(vendorId) : null;
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
   const { getItemCount, getTotal } = useCart();
@@ -22,11 +23,9 @@ const VendorDetail = () => {
   if (!vendor) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
+      <div className="text-center">
           <h1 className="text-2xl font-bold mb-4">Vendor not found</h1>
-          <Link to="/">
-            <Button>Back to Home</Button>
-          </Link>
+          <Button onClick={() => navigate(-1)}>Go Back</Button>
         </div>
       </div>
     );
@@ -47,11 +46,14 @@ const VendorDetail = () => {
         
         {/* Navigation Overlay */}
         <div className="absolute top-0 left-0 right-0 p-4 flex items-center justify-between">
-          <Link to="/">
-            <Button variant="secondary" size="icon" className="rounded-full">
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-          </Link>
+          <Button 
+            variant="secondary" 
+            size="icon" 
+            className="rounded-full"
+            onClick={() => navigate(-1)}
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
           <div className="flex gap-2">
             <Button variant="secondary" size="icon" className="rounded-full">
               <Share2 className="h-5 w-5" />

@@ -4,10 +4,14 @@ import { Search, ShoppingBag, UtensilsCrossed, Pill, Sparkles, Home as HomeIcon,
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { ApartmentSwitcher } from "@/components/ApartmentSwitcher";
+import { useApartment } from "@/contexts/ApartmentContext";
 
 const Home = () => {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
+  const [apartmentModalOpen, setApartmentModalOpen] = useState(false);
+  const { currentApartment, setCurrentApartment } = useApartment();
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -87,8 +91,17 @@ const Home = () => {
                 <span className="text-2xl font-bold text-primary">Mtaalopp</span>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <MapPin className="w-3 h-3" />
-                  <span className="font-medium text-foreground">Royal Suburbs Phase 2</span>
-                  <button className="text-primary hover:underline">Change</button>
+                  <span className="font-medium text-foreground">
+                    {currentApartment
+                      ? `${currentApartment.name}${currentApartment.phase ? ` Phase ${currentApartment.phase}` : ""}`
+                      : "Select Apartment"}
+                  </span>
+                  <button 
+                    onClick={() => setApartmentModalOpen(true)}
+                    className="text-primary hover:underline"
+                  >
+                    Change
+                  </button>
                 </div>
               </div>
             </div>
@@ -212,6 +225,14 @@ const Home = () => {
           </Card>
         </div>
       </div>
+
+      {/* Apartment Switcher Modal */}
+      <ApartmentSwitcher
+        open={apartmentModalOpen}
+        onOpenChange={setApartmentModalOpen}
+        currentApartment={currentApartment}
+        onApartmentSelect={setCurrentApartment}
+      />
     </div>
   );
 };

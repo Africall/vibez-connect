@@ -1,0 +1,64 @@
+import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+
+interface Apartment {
+  id: string;
+  name: string;
+  phase?: number;
+  unitCount: number;
+  hasPhases: boolean;
+  phaseCount?: number;
+}
+
+interface ApartmentContextType {
+  currentApartment: Apartment | null;
+  setCurrentApartment: (apartment: Apartment) => void;
+}
+
+const ApartmentContext = createContext<ApartmentContextType | undefined>(undefined);
+
+const DEFAULT_APARTMENT: Apartment = {
+  id: "royal-suburbs-phase-2",
+  name: "Royal Suburbs by Tsavo",
+  phase: 2,
+  unitCount: 500,
+  hasPhases: true,
+  phaseCount: 4,
+};
+
+export function ApartmentProvider({ children }: { children: ReactNode }) {
+  const [currentApartment, setCurrentApartmentState] = useState<Apartment | null>(null);
+
+  // Load apartment from localStorage on mount
+  useEffect(() => {
+    const stored = localStorage.getItem("mtaalopp_apartment");
+    if (stored) {
+      try {
+        setCurrentApartmentState(JSON.parse(stored));
+      } catch {
+        setCurrentApartmentState(DEFAULT_APARTMENT);
+      }
+    } else {
+      setCurrentApartmentState(DEFAULT_APARTMENT);
+    }
+  }, []);
+
+  // Save apartment to localStorage whenever it changes
+  const setCurrentApartment = (apartment: Apartment) => {
+    setCurrentApartmentState(apartment);
+    localStorage.setItem("mtaalopp_apartment", JSON.stringify(apartment));
+  };
+
+  return (
+    <ApartmentContext.Provider value={{ currentApartment, setCurrentApartment }}>
+      {children}
+    </ApartmentContext.Provider>
+  );
+}
+
+export function useApartment() {
+  const context = useContext(ApartmentContext);
+  if (context === undefined) {
+    throw new Error("useApartment must be used within an ApartmentProvider");
+  }
+  return context;
+}
