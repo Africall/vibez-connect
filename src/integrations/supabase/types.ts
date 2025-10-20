@@ -28,6 +28,7 @@ export type Database = {
           manager_name: string
           manager_phone: string
           name: string
+          rejection_reason: string | null
           slug: string
           total_units: number
           updated_at: string
@@ -45,6 +46,7 @@ export type Database = {
           manager_name: string
           manager_phone: string
           name: string
+          rejection_reason?: string | null
           slug: string
           total_units: number
           updated_at?: string
@@ -62,6 +64,7 @@ export type Database = {
           manager_name?: string
           manager_phone?: string
           name?: string
+          rejection_reason?: string | null
           slug?: string
           total_units?: number
           updated_at?: string
@@ -81,6 +84,7 @@ export type Database = {
           license_number: string | null
           phone: string
           rating: number | null
+          rejection_reason: string | null
           total_deliveries: number | null
           updated_at: string
           user_id: string
@@ -99,6 +103,7 @@ export type Database = {
           license_number?: string | null
           phone: string
           rating?: number | null
+          rejection_reason?: string | null
           total_deliveries?: number | null
           updated_at?: string
           user_id: string
@@ -117,6 +122,7 @@ export type Database = {
           license_number?: string | null
           phone?: string
           rating?: number | null
+          rejection_reason?: string | null
           total_deliveries?: number | null
           updated_at?: string
           user_id?: string
@@ -170,6 +176,7 @@ export type Database = {
           is_approved: boolean | null
           logo_url: string | null
           rating: number | null
+          rejection_reason: string | null
           slug: string
           total_orders: number | null
           updated_at: string
@@ -190,6 +197,7 @@ export type Database = {
           is_approved?: boolean | null
           logo_url?: string | null
           rating?: number | null
+          rejection_reason?: string | null
           slug: string
           total_orders?: number | null
           updated_at?: string
@@ -210,6 +218,7 @@ export type Database = {
           is_approved?: boolean | null
           logo_url?: string | null
           rating?: number | null
+          rejection_reason?: string | null
           slug?: string
           total_orders?: number | null
           updated_at?: string
@@ -230,12 +239,36 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      approve_estate: {
+        Args: { estate_id: string }
+        Returns: undefined
+      }
+      approve_rider: {
+        Args: { rider_profile_id: string }
+        Returns: undefined
+      }
+      approve_vendor: {
+        Args: { vendor_profile_id: string }
+        Returns: undefined
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
         Returns: boolean
+      }
+      reject_estate: {
+        Args: { estate_id: string; reason: string }
+        Returns: undefined
+      }
+      reject_rider: {
+        Args: { reason: string; rider_profile_id: string }
+        Returns: undefined
+      }
+      reject_vendor: {
+        Args: { reason: string; vendor_profile_id: string }
+        Returns: undefined
       }
     }
     Enums: {

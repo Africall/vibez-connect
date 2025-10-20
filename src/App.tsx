@@ -5,6 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { CartProvider } from "./contexts/CartContext";
 import { ApartmentProvider } from "./contexts/ApartmentContext";
+import { ProtectedRoute } from "./components/ProtectedRoute";
+import { RoleRouter } from "./components/RoleRouter";
 import Index from "./pages/Index";
 import Signup from "./pages/auth/Signup";
 import Login from "./pages/auth/Login";
@@ -12,6 +14,18 @@ import RoleSelection from "./pages/auth/RoleSelection";
 import VendorSignup from "./pages/auth/VendorSignup";
 import EstateSignup from "./pages/auth/EstateSignup";
 import RiderSignup from "./pages/auth/RiderSignup";
+
+// Admin pages
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import UserManagement from "./pages/admin/UserManagement";
+import VendorApprovals from "./pages/admin/VendorApprovals";
+import EstateApprovals from "./pages/admin/EstateApprovals";
+import RiderApprovals from "./pages/admin/RiderApprovals";
+
+// Role-specific dashboards
+import VendorDashboard from "./pages/vendor/VendorDashboard";
+import EstateDashboard from "./pages/estate/EstateDashboard";
+import RiderDashboard from "./pages/rider/RiderDashboard";
 import PendingApproval from "./pages/PendingApproval";
 import ApartmentSelection from "./pages/ApartmentSelection";
 import Home from "./pages/Home";
@@ -92,7 +106,8 @@ const App = () => (
           <Sonner />
           <BrowserRouter>
             <Routes>
-            <Route path="/" element={<Index />} />
+            <Route path="/" element={<RoleRouter />} />
+            <Route path="/index" element={<Index />} />
             <Route path="/auth/signup" element={<Signup />} />
             <Route path="/auth/login" element={<Login />} />
             <Route path="/auth/role-selection" element={<RoleSelection />} />
@@ -166,6 +181,55 @@ const App = () => (
             <Route path="/subcategory/party-supplies" element={<PartySupplies />} />
             <Route path="/subcategory/photography" element={<Photography />} />
             <Route path="/subcategory/entertainment" element={<Entertainment />} />
+            
+            {/* Admin routes */}
+            <Route path="/admin/dashboard" element={
+              <ProtectedRoute requiredRole="admin">
+                <AdminDashboard />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/users" element={
+              <ProtectedRoute requiredRole="admin">
+                <UserManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/vendor-approvals" element={
+              <ProtectedRoute requiredRole="admin">
+                <VendorApprovals />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/estate-approvals" element={
+              <ProtectedRoute requiredRole="admin">
+                <EstateApprovals />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/rider-approvals" element={
+              <ProtectedRoute requiredRole="admin">
+                <RiderApprovals />
+              </ProtectedRoute>
+            } />
+
+            {/* Vendor routes */}
+            <Route path="/vendor/dashboard" element={
+              <ProtectedRoute requiredRole="vendor" requireApproval>
+                <VendorDashboard />
+              </ProtectedRoute>
+            } />
+
+            {/* Estate routes */}
+            <Route path="/estate/dashboard" element={
+              <ProtectedRoute requiredRole="estate_manager" requireApproval>
+                <EstateDashboard />
+              </ProtectedRoute>
+            } />
+
+            {/* Rider routes */}
+            <Route path="/rider/dashboard" element={
+              <ProtectedRoute requiredRole="rider" requireApproval>
+                <RiderDashboard />
+              </ProtectedRoute>
+            } />
+            
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
