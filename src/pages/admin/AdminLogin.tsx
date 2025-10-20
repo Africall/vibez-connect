@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Shield, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
+// Admin login page with role verification
 export default function AdminLogin() {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
