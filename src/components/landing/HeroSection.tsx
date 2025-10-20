@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { MapPin, Rocket } from "lucide-react";
+import { Link } from "react-router-dom";
 import { FloatingIcons } from "./FloatingIcons";
 
 interface HeroSectionProps {
