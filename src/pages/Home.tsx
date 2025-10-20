@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
-import { Search, ShoppingBag, UtensilsCrossed, Pill, Sparkles, Home as HomeIcon, Car, Droplet, Gift } from "lucide-react";
+import { Search, ShoppingBag, UtensilsCrossed, Pill, Sparkles, Home as HomeIcon, Car, Droplet, Gift, Building2, MapPin } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -22,123 +22,166 @@ const Home = () => {
       name: "Food & Drinks",
       subtitle: "Traditional, Fast Food, Juices & More",
       link: "/food-drinks",
-      color: "from-orange-500/20 to-red-500/20",
+      gradient: "from-orange-500 to-red-500",
     },
     {
       icon: ShoppingBag,
       name: "Shopping",
       subtitle: "Groceries, Liquor, Fashion & More",
       link: "/shopping",
-      color: "from-blue-500/20 to-cyan-500/20",
+      gradient: "from-blue-500 to-cyan-500",
     },
     {
       icon: Pill,
       name: "Health & Wellness",
       subtitle: "Pharmacy, Medicine & Health Products",
       link: "/health",
-      color: "from-green-500/20 to-emerald-500/20",
+      gradient: "from-green-500 to-emerald-500",
     },
     {
       icon: Sparkles,
       name: "Beauty & Spa",
       subtitle: "Hair, Nails, Massage & Makeup",
       link: "/beauty",
-      color: "from-pink-500/20 to-purple-500/20",
+      gradient: "from-pink-500 to-purple-500",
     },
     {
       icon: HomeIcon,
       name: "Home Services",
       subtitle: "Cleaning, Laundry, Repairs & More",
       link: "/home-services",
-      color: "from-teal-500/20 to-green-500/20",
+      gradient: "from-teal-500 to-green-500",
     },
     {
       icon: Car,
       name: "Transport & Car",
       subtitle: "Car Wash, Hire, Errands & Printing",
       link: "/transport",
-      color: "from-slate-500/20 to-gray-500/20",
+      gradient: "from-slate-500 to-gray-500",
     },
     {
       icon: Droplet,
       name: "Living Essentials",
       subtitle: "Water, Gas, House Hunting & Airbnb",
       link: "/essentials",
-      color: "from-cyan-500/20 to-blue-500/20",
+      gradient: "from-cyan-500 to-blue-500",
     },
     {
       icon: Gift,
       name: "Special Occasions",
       subtitle: "Gifts, Events & Celebrations",
       link: "/special-occasions",
-      color: "from-rose-500/20 to-pink-500/20",
+      gradient: "from-rose-500 to-pink-500",
     },
   ];
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-gradient-to-br from-background via-primary/5 to-background">
       {/* Header */}
-      <header className="sticky top-0 z-50 bg-background border-b">
+      <header className="sticky top-0 z-50 bg-background/95 backdrop-blur-sm border-b shadow-sm">
         <div className="container px-4 py-4">
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <span className="text-2xl font-bold text-primary">💚 MtaaLoop</span>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <Building2 className="h-8 w-8 text-primary" />
+              <div>
+                <span className="text-2xl font-bold text-primary">Mtaalopp</span>
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <MapPin className="w-3 h-3" />
+                  <span className="font-medium text-foreground">Royal Suburbs Phase 2</span>
+                  <button className="text-primary hover:underline">Change</button>
+                </div>
+              </div>
             </div>
             <div className="flex items-center gap-2">
               <Link to="/cart">
-                <Button variant="ghost" size="icon">
-                  🛒
+                <Button variant="ghost" size="icon" className="relative">
+                  <ShoppingBag className="h-5 w-5" />
+                  <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-xs rounded-full w-5 h-5 flex items-center justify-center">
+                    0
+                  </span>
                 </Button>
               </Link>
               <Link to="/account">
                 <Button variant="ghost" size="icon">
-                  👤
+                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold">
+                    A
+                  </div>
                 </Button>
               </Link>
             </div>
           </div>
-          
-          <div className="flex items-center gap-2 text-sm">
-            <span className="text-muted-foreground">📍</span>
-            <span className="font-medium">Royal Suburbs Phase 2</span>
-            <button className="text-primary text-xs hover:underline">Change</button>
-          </div>
         </div>
       </header>
 
-      <div className="container px-4 py-6 max-w-4xl mx-auto">
+      <div className="container px-4 py-8 max-w-6xl mx-auto">
+        {/* Welcome Section */}
+        <div className="mb-8">
+          <h1 className="text-3xl md:text-4xl font-bold mb-2">
+            Welcome to Your Building's Marketplace
+          </h1>
+          <p className="text-muted-foreground text-lg">
+            Everything you need from vendors in your building and nearby businesses
+          </p>
+        </div>
+
         {/* Search */}
         <form onSubmit={handleSearch} className="relative mb-8">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-          <Input
-            type="text"
-            placeholder="What do you need?"
-            className="pl-10 h-12"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
+          <div className="relative">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+            <Input
+              type="text"
+              placeholder="Search for food, services, products..."
+              className="pl-12 h-14 text-base bg-background shadow-sm border-2 focus:border-primary"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
         </form>
 
+        {/* Live Stats Card */}
+        <Card className="mb-8 p-6 bg-gradient-to-br from-primary/10 via-primary/5 to-background border-primary/20">
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="flex items-center gap-2 mb-2">
+                <div className="w-2 h-2 rounded-full bg-live animate-pulse" />
+                <span className="text-sm font-medium text-muted-foreground">Live in Your Building</span>
+              </div>
+              <p className="text-2xl font-bold">42 vendors active now</p>
+              <p className="text-sm text-muted-foreground">Average delivery: 8 minutes</p>
+            </div>
+            <div className="hidden md:flex flex-col items-end gap-1">
+              <div className="text-3xl font-bold text-primary">500m</div>
+              <div className="text-xs text-muted-foreground">Search Radius</div>
+            </div>
+          </div>
+        </Card>
+
         {/* Categories */}
-        <div className="space-y-4">
-          <h2 className="text-2xl font-bold">What are you looking for?</h2>
+        <div className="mb-8">
+          <h2 className="text-2xl font-bold mb-6">What are you looking for?</h2>
           
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {categories.map((category) => (
               <Link key={category.name} to={category.link}>
-                <Card className="group p-6 cursor-pointer hover:border-primary transition-all hover:shadow-lg">
-                  <div className={`absolute inset-0 bg-gradient-to-br ${category.color} opacity-0 group-hover:opacity-100 transition-opacity rounded-lg`} />
-                  <div className="relative">
-                    <div className="flex items-start gap-4">
-                      <div className="p-3 rounded-xl bg-primary/10 group-hover:bg-primary/20 transition-colors">
-                        <category.icon className="w-8 h-8 text-primary" />
-                      </div>
-                      <div className="flex-1">
-                        <h3 className="text-xl font-bold mb-1">{category.name}</h3>
-                        <p className="text-sm text-muted-foreground">{category.subtitle}</p>
-                      </div>
+                <Card className="group relative overflow-hidden h-full p-6 cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1 border-2 hover:border-primary/50">
+                  {/* Gradient Background on Hover */}
+                  <div className={`absolute inset-0 bg-gradient-to-br ${category.gradient} opacity-0 group-hover:opacity-10 transition-opacity duration-300`} />
+                  
+                  <div className="relative space-y-3">
+                    <div className={`w-14 h-14 rounded-xl bg-gradient-to-br ${category.gradient} p-3 shadow-lg`}>
+                      <category.icon className="w-full h-full text-white" />
                     </div>
-                    <div className="mt-4 flex items-center text-sm font-medium text-primary">
+                    
+                    <div>
+                      <h3 className="text-lg font-bold mb-1 group-hover:text-primary transition-colors">
+                        {category.name}
+                      </h3>
+                      <p className="text-sm text-muted-foreground line-clamp-2">
+                        {category.subtitle}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center text-sm font-medium text-primary opacity-0 group-hover:opacity-100 transition-opacity">
                       Browse options →
                     </div>
                   </div>
@@ -148,14 +191,26 @@ const Home = () => {
           </div>
         </div>
 
-        {/* Quick Stats */}
-        <Card className="mt-8 p-6 bg-primary/5 border-primary/20">
-          <div className="text-center space-y-2">
-            <p className="text-sm text-muted-foreground">🔴 Live Activity</p>
-            <p className="text-2xl font-bold">42 vendors active now</p>
-            <p className="text-sm text-muted-foreground">Average delivery: 8 minutes</p>
-          </div>
-        </Card>
+        {/* Quick Access Features */}
+        <div className="grid md:grid-cols-3 gap-4">
+          <Card className="p-6 text-center hover:shadow-lg transition-shadow cursor-pointer">
+            <div className="text-4xl mb-3">⚡</div>
+            <h3 className="font-bold mb-1">5-15 Min Delivery</h3>
+            <p className="text-sm text-muted-foreground">Lightning fast from your building</p>
+          </Card>
+          
+          <Card className="p-6 text-center hover:shadow-lg transition-shadow cursor-pointer">
+            <div className="text-4xl mb-3">🏢</div>
+            <h3 className="font-bold mb-1">Building Vendors</h3>
+            <p className="text-sm text-muted-foreground">Support your community</p>
+          </Card>
+          
+          <Card className="p-6 text-center hover:shadow-lg transition-shadow cursor-pointer">
+            <div className="text-4xl mb-3">💚</div>
+            <h3 className="font-bold mb-1">Hyperlocal</h3>
+            <p className="text-sm text-muted-foreground">Only what's within 500m</p>
+          </Card>
+        </div>
       </div>
     </div>
   );
