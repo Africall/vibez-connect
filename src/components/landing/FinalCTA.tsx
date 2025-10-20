@@ -5,9 +5,9 @@ export const FinalCTA = () => {
   const navigate = useNavigate();
 
   return (
-    <section className="py-20 bg-gradient-to-br from-primary via-primary-hover to-primary">
+    <section className="py-20 bg-emerald-600 text-white">
       <div className="container px-4">
-        <div className="max-w-4xl mx-auto text-center space-y-8 text-primary-foreground">
+        <div className="max-w-4xl mx-auto text-center space-y-8">
           <h2 className="text-4xl md:text-6xl font-extrabold">
             Join Your Apartment's Digital Community
           </h2>
@@ -21,7 +21,7 @@ export const FinalCTA = () => {
             <Button 
               size="lg" 
               onClick={() => navigate('/auth/signup')}
-              className="text-lg px-8 py-6 bg-white text-primary hover:bg-white/90 transition-all duration-300 shadow-xl"
+              className="text-lg px-8 py-6 bg-white text-emerald-600 hover:bg-gray-100 transition-all duration-300 shadow-xl"
             >
               Create Account
             </Button>

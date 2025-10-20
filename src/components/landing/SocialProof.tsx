@@ -1,97 +1,76 @@
-import { Star, MapPin } from "lucide-react";
+import { Star, MapPin, Building2, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 
 export const SocialProof = () => {
-  const testimonials = [
-    {
-      name: "Sarah M.",
-      location: "Embakasi",
-      radius: "2km",
-      rating: 5,
-      text: "Githeri in 8 minutes! This app is unreal. I've stopped using all other delivery apps.",
-    },
-    {
-      name: "John K.",
-      location: "Kilimani",
-      radius: "1.5km",
-      rating: 5,
-      text: "Finally discovered that amazing nyama choma spot I didn't know existed 500m away!",
-    },
-    {
-      name: "Grace W.",
-      location: "Westlands",
-      radius: "3km",
-      rating: 5,
-      text: "Car wash, groceries, and lunch - all ordered in one app. Life-changing convenience.",
-    },
-  ];
-
-  const stats = [
-    { value: "47,892", label: "Happy Customers" },
-    { value: "523", label: "Active Vendors" },
-    { value: "12", label: "Neighborhoods" },
-  ];
+  const navigate = useNavigate();
 
   return (
-    <section className="py-24 bg-background">
+    <section className="py-20 bg-white">
       <div className="container px-4">
-        <h2 className="text-4xl md:text-5xl font-bold text-center mb-4">
-          Loved by Neighbors
-        </h2>
-        <p className="text-xl text-muted-foreground text-center mb-16">
-          Real people, real experiences, real results.
-        </p>
-
-        {/* Testimonials Carousel */}
-        <div className="grid md:grid-cols-3 gap-6 max-w-6xl mx-auto mb-16">
-          {testimonials.map((testimonial, index) => (
-            <Card 
-              key={index}
-              className="p-6 space-y-4 hover:shadow-lg transition-shadow duration-300"
-              style={{
-                animation: `slide-up 0.5s ease-out ${index * 0.1}s both`,
-              }}
-            >
-              <div className="flex gap-1">
-                {[...Array(testimonial.rating)].map((_, i) => (
-                  <Star key={i} className="w-5 h-5 fill-warning text-warning" />
-                ))}
-              </div>
-
-              <p className="text-foreground italic">"{testimonial.text}"</p>
-
-              <div className="flex items-center justify-between pt-4 border-t">
-                <div>
-                  <div className="font-semibold">{testimonial.name}</div>
-                  <div className="text-sm text-muted-foreground flex items-center gap-1">
-                    <MapPin className="w-3 h-3" />
-                    {testimonial.location}
-                  </div>
-                </div>
-                <div className="text-xs font-medium px-2 py-1 rounded-full bg-primary/10 text-primary">
-                  {testimonial.radius} radius
-                </div>
-              </div>
-            </Card>
-          ))}
+        <div className="text-center mb-12">
+          <h2 className="text-4xl md:text-5xl font-bold mb-4 text-gray-900">Already Trusted By</h2>
+          <p className="text-xl text-gray-600">Real apartment communities using Mtaalopp today</p>
         </div>
 
-        {/* Stats */}
-        <div className="grid grid-cols-3 gap-8 max-w-3xl mx-auto">
-          {stats.map((stat, index) => (
-            <div 
-              key={index}
-              className="text-center"
-              style={{
-                animation: `fade-in 0.5s ease-out ${(index + 3) * 0.1}s both`,
-              }}
-            >
-              <div className="text-4xl md:text-5xl font-bold text-gradient mb-2">
-                {stat.value}
+        <div className="max-w-4xl mx-auto">
+          {/* Royal Suburbs by Tsavo */}
+          <div className="bg-emerald-50 rounded-2xl p-8 mb-8">
+            <div className="flex items-start gap-6">
+              <div className="w-20 h-20 bg-emerald-600 rounded-xl flex items-center justify-center flex-shrink-0">
+                <Building2 className="h-10 w-10 text-white" />
               </div>
-              <div className="text-sm text-muted-foreground">{stat.label}</div>
+              <div className="flex-1">
+                <h3 className="text-2xl font-bold mb-2 text-gray-900">Royal Suburbs by Tsavo</h3>
+                <div className="flex flex-wrap gap-3 mb-3">
+                  <span className="px-3 py-1 bg-white rounded-full text-sm font-medium text-gray-700">
+                    2,000 Units
+                  </span>
+                  <span className="px-3 py-1 bg-white rounded-full text-sm font-medium text-gray-700">
+                    4 Phases
+                  </span>
+                  <span className="px-3 py-1 bg-white rounded-full text-sm font-medium text-gray-700">
+                    500 Units per Phase
+                  </span>
+                </div>
+                <p className="text-gray-700">
+                  The largest apartment community on Mtaalopp. Residents enjoy access to vendors 
+                  from all phases plus nearby businesses within 500m radius. Fast deliveries, strong community.
+                </p>
+              </div>
             </div>
-          ))}
+          </div>
+
+          {/* Coming Soon Card */}
+          <div className="bg-gray-100 rounded-2xl p-8 text-center border-2 border-dashed border-gray-300">
+            <h3 className="text-2xl font-bold mb-4 text-gray-700">Your Apartment Building Coming Soon</h3>
+            <p className="text-gray-600 mb-6">
+              Don't see your building? Register it and we'll set up your exclusive marketplace.
+            </p>
+            <Button 
+              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+              onClick={() => navigate('/auth/signup')}
+            >
+              Register Your Building
+            </Button>
+          </div>
+
+          {/* Stats */}
+          <div className="grid grid-cols-3 gap-6 mt-12 text-center">
+            <div>
+              <div className="text-3xl font-bold text-emerald-600 mb-2">1,500+</div>
+              <div className="text-sm text-gray-600">Happy Customers</div>
+            </div>
+            <div>
+              <div className="text-3xl font-bold text-emerald-600 mb-2">40+</div>
+              <div className="text-sm text-gray-600">Active Vendors</div>
+            </div>
+            <div>
+              <div className="text-3xl font-bold text-emerald-600 mb-2">1</div>
+              <div className="text-sm text-gray-600">Apartment Complex</div>
+            </div>
+          </div>
         </div>
       </div>
     </section>

@@ -13,14 +13,14 @@ export const HeroSection = () => {
       {/* Top Navigation */}
       <nav className="absolute top-0 w-full py-4 px-6 flex justify-between items-center z-20">
         <div className="flex items-center gap-2">
-          <Building2 className="h-8 w-8 text-primary" />
-          <span className="text-2xl font-bold">Mtaalopp</span>
+          <Building2 className="h-8 w-8 text-emerald-600" />
+          <span className="text-2xl font-bold text-gray-900">Mtaalopp</span>
         </div>
         <div className="flex gap-3">
           <Button variant="ghost" onClick={() => navigate('/auth/login')}>
             Log In
           </Button>
-          <Button className="bg-primary hover:bg-primary/90" onClick={() => navigate('/auth/signup')}>
+          <Button className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => navigate('/auth/signup')}>
             Get Started
           </Button>
         </div>
@@ -65,16 +65,16 @@ export const HeroSection = () => {
 
           <div className="grid grid-cols-3 gap-8 pt-12 max-w-2xl mx-auto">
             <div className="space-y-1">
-              <div className="text-3xl md:text-4xl font-bold text-primary">5-15</div>
-              <div className="text-sm text-muted-foreground">Minutes Delivery</div>
+              <div className="text-3xl md:text-4xl font-bold text-emerald-600">5-15min</div>
+              <div className="text-sm text-gray-600">Delivery Time</div>
             </div>
             <div className="space-y-1">
-              <div className="text-3xl md:text-4xl font-bold text-primary">2,000+</div>
-              <div className="text-sm text-muted-foreground">Apartment Units</div>
+              <div className="text-3xl md:text-4xl font-bold text-emerald-600">2,000+</div>
+              <div className="text-sm text-gray-600">Apartment Units</div>
             </div>
             <div className="space-y-1">
-              <div className="text-3xl md:text-4xl font-bold text-primary">30+</div>
-              <div className="text-sm text-muted-foreground">Categories</div>
+              <div className="text-3xl md:text-4xl font-bold text-emerald-600">40+</div>
+              <div className="text-sm text-gray-600">Vendors</div>
             </div>
           </div>
         </div>
