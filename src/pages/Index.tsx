@@ -1,12 +1,31 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { useState } from "react";
+import { HeroSection } from "@/components/landing/HeroSection";
+import { ProblemSection } from "@/components/landing/ProblemSection";
+import { HowItWorksSection } from "@/components/landing/HowItWorksSection";
+import { CategoryShowcase } from "@/components/landing/CategoryShowcase";
+import { SocialProof } from "@/components/landing/SocialProof";
+import { GuaranteeSection } from "@/components/landing/GuaranteeSection";
+import { FinalCTA } from "@/components/landing/FinalCTA";
+import { Footer } from "@/components/landing/Footer";
+import { LiveActivityFeed } from "@/components/LiveActivityFeed";
+import { LocationModal } from "@/components/LocationModal";
 
 const Index = () => {
+  const [showLocationModal, setShowLocationModal] = useState(false);
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">Welcome to Your Blank App</h1>
-        <p className="text-xl text-muted-foreground">Start building your amazing project here!</p>
-      </div>
+    <div className="min-h-screen bg-background">
+      <HeroSection onGetStarted={() => setShowLocationModal(true)} />
+      <ProblemSection />
+      <HowItWorksSection />
+      <CategoryShowcase />
+      <SocialProof />
+      <GuaranteeSection />
+      <FinalCTA onGetStarted={() => setShowLocationModal(true)} />
+      <Footer />
+      
+      <LiveActivityFeed />
+      <LocationModal open={showLocationModal} onOpenChange={setShowLocationModal} />
     </div>
   );
 };
