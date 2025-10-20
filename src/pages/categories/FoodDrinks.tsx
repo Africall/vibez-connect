@@ -6,44 +6,44 @@ import { Card } from "@/components/ui/card";
 const FoodDrinks = () => {
   const subCategories = [
     {
-      title: "Traditional Food (Githeri, Pilau, Ugali)",
-      description: "Authentic home-style Kenyan meals",
-      link: "/vendor/traditional-stews",
+      title: "Traditional Kenyan Food",
+      description: "Githeri, Ugali, Mukimo, Irio, Nyama Choma",
+      link: "/subcategory/traditional-kenyan-food",
     },
     {
-      title: "Quick Bites",
-      description: "Samosas, Smokies, Sausages, Eggs",
+      title: "Quick Bites & Street Food",
+      description: "Samosas, Smokies, Bhajias, Kebabs, Chapo Mayai",
       link: "/subcategory/quick-bites",
     },
     {
       title: "Fast Food",
-      description: "Burgers, Pizza, Chicken, Fries",
+      description: "Burgers, Chicken, Pizza, Fries",
       link: "/subcategory/fast-food",
     },
     {
-      title: "Fresh Juice & Beverages",
-      description: "Fresh juice, smoothies, drinks",
+      title: "Fresh Juices & Beverages",
+      description: "Fresh fruit juices, Smoothies, Natural drinks",
       link: "/subcategory/beverages",
     },
     {
-      title: "Butchery",
-      description: "Fresh meat delivery",
-      link: "/vendor/butchery",
+      title: "Butchery & Fresh Meat",
+      description: "Beef, Goat, Chicken, Fish, Pork",
+      link: "/subcategory/butchery",
     },
     {
       title: "Roasted Maize",
-      description: "Fresh roasted maize",
-      link: "/vendor/roasted-maize",
+      description: "Mahindi Choma - Plain or with butter",
+      link: "/subcategory/roasted-maize",
     },
     {
       title: "Roasted Peanuts",
-      description: "Freshly roasted peanuts",
-      link: "/vendor/roasted-peanuts",
+      description: "Njugu Karanga - Fresh daily",
+      link: "/subcategory/roasted-peanuts",
     },
     {
-      title: "Mtura (Kenyan Sausage)",
+      title: "Mtura",
       description: "Traditional Kenyan sausage",
-      link: "/vendor/mtura",
+      link: "/subcategory/mtura",
     },
   ];
 

@@ -1063,3 +1063,50 @@ export const searchVendors = (query: string) => {
       v.categories.some((cat) => cat.toLowerCase().includes(lowercaseQuery))
   );
 };
+
+// Category slug mapping for URL-friendly routes
+export const categoryToSlug: Record<string, string> = {
+  "Traditional Kenyan Food": "traditional-kenyan-food",
+  "Quick Bites & Street Food": "quick-bites",
+  "Fast Food": "fast-food",
+  "Fresh Juices & Beverages": "beverages",
+  "Butchery & Fresh Meat": "butchery",
+  "Roasted Maize": "roasted-maize",
+  "Roasted Peanuts": "roasted-peanuts",
+  "Mtura": "mtura",
+  "Minimart & Groceries": "minimart",
+  "Fresh Produce": "fresh-produce",
+  "Liquor & Wines": "liquor-wines",
+  "Fashion & Clothing": "fashion",
+  "Eggs": "eggs",
+  "Pharmacy & Chemist": "pharmacy",
+  "Jaba (Miraa)": "jaba",
+  "Hair Services": "hair-services",
+  "Nails & Manicure": "nails",
+  "Massage & Spa": "massage",
+  "Makeup Services": "makeup",
+  "House Cleaning": "house-cleaning",
+  "Laundry Services": "laundry",
+  "Carpet & Upholstery Cleaning": "carpet-cleaning",
+  "Airbnb Cleaning Services": "airbnb-cleaning",
+  "Borehole & Water Solutions": "borehole-water",
+  "Car Wash (Mobile)": "car-wash",
+  "Car Hire Services": "car-hire",
+  "Errands & Courier": "errands",
+  "Document Printing & Scanning": "printing",
+  "Water Refills": "water-refills",
+  "Gas Refills": "gas-refills",
+  "House Hunting Services": "house-hunting",
+  "Airbnb Listings": "airbnb-listings",
+  "Gift Baskets & Hampers": "gift-baskets",
+  "Event Planning Services": "event-planning",
+  "Cake & Pastries": "cakes",
+  "Decorations & Party Supplies": "party-supplies",
+  "Photography Services": "photography",
+  "MC & Entertainment": "entertainment",
+};
+
+// Reverse mapping for looking up category from slug
+export const slugToCategory: Record<string, string> = Object.fromEntries(
+  Object.entries(categoryToSlug).map(([k, v]) => [v, k])
+);

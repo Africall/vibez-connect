@@ -6,24 +6,24 @@ import { Card } from "@/components/ui/card";
 const Beauty = () => {
   const subCategories = [
     {
-      title: "Hair Services (At Home)",
-      description: "Box Braids, Ghana Weaving, Cornrows, Dreadlocks Retouch",
-      link: "/category/hair-services",
+      title: "Hair Services",
+      description: "Braiding, Weaving, Dreadlocks, Styling",
+      link: "/subcategory/hair-services",
     },
     {
       title: "Nails & Manicure",
-      description: "Manicure, Pedicure, Gel Nails",
-      link: "/category/nails",
+      description: "Manicure, Pedicure, Gel Nails, Nail Art",
+      link: "/subcategory/nails",
     },
     {
       title: "Massage & Spa",
-      description: "Full Body, Back, Foot Massage",
-      link: "/category/massage",
+      description: "Full Body, Back, Foot Massage, Relaxation",
+      link: "/subcategory/massage",
     },
     {
       title: "Makeup Services",
       description: "Bridal, Party, Casual Makeup",
-      link: "/category/makeup",
+      link: "/subcategory/makeup",
     },
   ];
 

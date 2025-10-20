@@ -32,6 +32,39 @@ import FastFood from "./pages/subcategories/FastFood";
 import Beverages from "./pages/subcategories/Beverages";
 import Minimart from "./pages/subcategories/Minimart";
 import Pharmacy from "./pages/subcategories/Pharmacy";
+import TraditionalKenyanFood from "./pages/subcategories/TraditionalKenyanFood";
+import Butchery from "./pages/subcategories/Butchery";
+import RoastedMaize from "./pages/subcategories/RoastedMaize";
+import RoastedPeanuts from "./pages/subcategories/RoastedPeanuts";
+import Mtura from "./pages/subcategories/Mtura";
+import FreshProduce from "./pages/subcategories/FreshProduce";
+import LiquorWines from "./pages/subcategories/LiquorWines";
+import Fashion from "./pages/subcategories/Fashion";
+import Eggs from "./pages/subcategories/Eggs";
+import Jaba from "./pages/subcategories/Jaba";
+import HairServices from "./pages/subcategories/HairServices";
+import Nails from "./pages/subcategories/Nails";
+import Massage from "./pages/subcategories/Massage";
+import Makeup from "./pages/subcategories/Makeup";
+import HouseCleaning from "./pages/subcategories/HouseCleaning";
+import Laundry from "./pages/subcategories/Laundry";
+import CarpetCleaning from "./pages/subcategories/CarpetCleaning";
+import AirbnbCleaning from "./pages/subcategories/AirbnbCleaning";
+import BoreholeWater from "./pages/subcategories/BoreholeWater";
+import CarWash from "./pages/subcategories/CarWash";
+import CarHire from "./pages/subcategories/CarHire";
+import Errands from "./pages/subcategories/Errands";
+import Printing from "./pages/subcategories/Printing";
+import WaterRefills from "./pages/subcategories/WaterRefills";
+import GasRefills from "./pages/subcategories/GasRefills";
+import HouseHunting from "./pages/subcategories/HouseHunting";
+import AirbnbListings from "./pages/subcategories/AirbnbListings";
+import GiftBaskets from "./pages/subcategories/GiftBaskets";
+import EventPlanning from "./pages/subcategories/EventPlanning";
+import Cakes from "./pages/subcategories/Cakes";
+import PartySupplies from "./pages/subcategories/PartySupplies";
+import Photography from "./pages/subcategories/Photography";
+import Entertainment from "./pages/subcategories/Entertainment";
 
 const queryClient = new QueryClient();
 
@@ -70,6 +103,39 @@ const App = () => (
             <Route path="/subcategory/beverages" element={<Beverages />} />
             <Route path="/subcategory/minimart" element={<Minimart />} />
             <Route path="/subcategory/pharmacy" element={<Pharmacy />} />
+            <Route path="/subcategory/traditional-kenyan-food" element={<TraditionalKenyanFood />} />
+            <Route path="/subcategory/butchery" element={<Butchery />} />
+            <Route path="/subcategory/roasted-maize" element={<RoastedMaize />} />
+            <Route path="/subcategory/roasted-peanuts" element={<RoastedPeanuts />} />
+            <Route path="/subcategory/mtura" element={<Mtura />} />
+            <Route path="/subcategory/fresh-produce" element={<FreshProduce />} />
+            <Route path="/subcategory/liquor-wines" element={<LiquorWines />} />
+            <Route path="/subcategory/fashion" element={<Fashion />} />
+            <Route path="/subcategory/eggs" element={<Eggs />} />
+            <Route path="/subcategory/jaba" element={<Jaba />} />
+            <Route path="/subcategory/hair-services" element={<HairServices />} />
+            <Route path="/subcategory/nails" element={<Nails />} />
+            <Route path="/subcategory/massage" element={<Massage />} />
+            <Route path="/subcategory/makeup" element={<Makeup />} />
+            <Route path="/subcategory/house-cleaning" element={<HouseCleaning />} />
+            <Route path="/subcategory/laundry" element={<Laundry />} />
+            <Route path="/subcategory/carpet-cleaning" element={<CarpetCleaning />} />
+            <Route path="/subcategory/airbnb-cleaning" element={<AirbnbCleaning />} />
+            <Route path="/subcategory/borehole-water" element={<BoreholeWater />} />
+            <Route path="/subcategory/car-wash" element={<CarWash />} />
+            <Route path="/subcategory/car-hire" element={<CarHire />} />
+            <Route path="/subcategory/errands" element={<Errands />} />
+            <Route path="/subcategory/printing" element={<Printing />} />
+            <Route path="/subcategory/water-refills" element={<WaterRefills />} />
+            <Route path="/subcategory/gas-refills" element={<GasRefills />} />
+            <Route path="/subcategory/house-hunting" element={<HouseHunting />} />
+            <Route path="/subcategory/airbnb-listings" element={<AirbnbListings />} />
+            <Route path="/subcategory/gift-baskets" element={<GiftBaskets />} />
+            <Route path="/subcategory/event-planning" element={<EventPlanning />} />
+            <Route path="/subcategory/cakes" element={<Cakes />} />
+            <Route path="/subcategory/party-supplies" element={<PartySupplies />} />
+            <Route path="/subcategory/photography" element={<Photography />} />
+            <Route path="/subcategory/entertainment" element={<Entertainment />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>

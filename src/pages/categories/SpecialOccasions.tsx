@@ -8,32 +8,32 @@ const SpecialOccasions = () => {
     {
       title: "Gift Baskets & Hampers",
       description: "Curated gifts for any occasion",
-      link: "/category/gift-baskets",
+      link: "/subcategory/gift-baskets",
     },
     {
       title: "Event Planning Services",
-      description: "Weddings, Birthdays, Corporate events",
-      link: "/category/event-planning",
+      description: "Weddings, Birthdays, Corporate Events",
+      link: "/subcategory/event-planning",
     },
     {
       title: "Cake & Pastries",
-      description: "Birthday cakes, Wedding cakes, Custom pastries",
-      link: "/category/cakes",
+      description: "Custom cakes, Wedding cakes, Cupcakes",
+      link: "/subcategory/cakes",
     },
     {
       title: "Decorations & Party Supplies",
-      description: "Balloons, Banners, Themed decorations",
-      link: "/category/decorations",
+      description: "Balloons, Banners, Themed Decorations",
+      link: "/subcategory/party-supplies",
     },
     {
       title: "Photography Services",
-      description: "Event coverage, Portrait sessions",
-      link: "/category/photography",
+      description: "Weddings, Events, Portraits",
+      link: "/subcategory/photography",
     },
     {
       title: "MC & Entertainment",
-      description: "MCs, DJs, Live bands, Performers",
-      link: "/category/entertainment",
+      description: "MCs, DJs, Live Bands",
+      link: "/subcategory/entertainment",
     },
   ];
 

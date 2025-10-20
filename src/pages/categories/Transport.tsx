@@ -8,22 +8,22 @@ const Transport = () => {
     {
       title: "Car Wash (Mobile)",
       description: "We come to you",
-      link: "/category/car-wash",
+      link: "/subcategory/car-wash",
     },
     {
       title: "Car Hire Services",
       description: "Self-drive, With driver",
-      link: "/category/car-hire",
+      link: "/subcategory/car-hire",
     },
     {
       title: "Errands & Courier",
       description: "Bill payments, Pickups, Deliveries",
-      link: "/category/errands",
+      link: "/subcategory/errands",
     },
     {
       title: "Document Printing & Scanning",
       description: "Print, Scan, Photocopy",
-      link: "/category/printing",
+      link: "/subcategory/printing",
     },
   ];
 

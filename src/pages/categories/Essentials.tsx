@@ -6,24 +6,24 @@ import { Card } from "@/components/ui/card";
 const Essentials = () => {
   const subCategories = [
     {
-      title: "Water Refills (20L)",
-      description: "Fresh drinking water delivery",
-      link: "/category/water-refills",
+      title: "Water Refills",
+      description: "20L refills delivered",
+      link: "/subcategory/water-refills",
     },
     {
       title: "Gas Refills",
-      description: "6kg, 13kg cylinder refills",
-      link: "/category/gas-refills",
+      description: "6kg & 13kg gas cylinders",
+      link: "/subcategory/gas-refills",
     },
     {
       title: "House Hunting Services",
-      description: "Find Bedsitter, Studio, 1BR, 2BR",
-      link: "/category/house-hunting",
+      description: "Bedsitters, Studios, 1BR, 2BR",
+      link: "/subcategory/house-hunting",
     },
     {
       title: "Airbnb Listings",
-      description: "Short-term rentals near you",
-      link: "/category/airbnb-listings",
+      description: "Short-term rentals nearby",
+      link: "/subcategory/airbnb-listings",
     },
   ];
 

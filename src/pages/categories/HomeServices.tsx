@@ -8,27 +8,27 @@ const HomeServices = () => {
     {
       title: "House Cleaning",
       description: "General, Deep Cleaning, Move-in/out",
-      link: "/category/house-cleaning",
+      link: "/subcategory/house-cleaning",
     },
     {
       title: "Laundry Services",
       description: "Wash & Fold, Wash & Iron, Dry Clean",
-      link: "/category/laundry",
+      link: "/subcategory/laundry",
     },
     {
       title: "Carpet & Upholstery Cleaning",
       description: "Carpets, Sofas, Mattresses",
-      link: "/category/carpet-cleaning",
+      link: "/subcategory/carpet-cleaning",
     },
     {
       title: "Airbnb Cleaning Services",
       description: "Turnover cleaning for hosts",
-      link: "/category/airbnb-cleaning",
+      link: "/subcategory/airbnb-cleaning",
     },
     {
       title: "Borehole & Water Solutions",
       description: "Drilling, Tank Cleaning, Plumbing",
-      link: "/category/borehole",
+      link: "/subcategory/borehole-water",
     },
   ];
 

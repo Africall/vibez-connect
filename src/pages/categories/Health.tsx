@@ -13,7 +13,7 @@ const Health = () => {
     {
       title: "Jaba (Miraa/Khat)",
       description: "Fresh miraa delivery",
-      link: "/vendor/jaba",
+      link: "/subcategory/jaba",
     },
   ];
 

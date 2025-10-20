@@ -7,28 +7,28 @@ const Shopping = () => {
   const subCategories = [
     {
       title: "Minimart & Groceries",
-      description: "Everyday essentials, snacks, drinks",
+      description: "Rice, Flour, Sugar, Oil, Snacks",
       link: "/subcategory/minimart",
     },
     {
-      title: "Fresh Produce (Fruits & Vegetables)",
-      description: "Farm-fresh fruits and vegetables",
-      link: "/vendor/fresh-produce",
+      title: "Fresh Produce",
+      description: "Vegetables, Fruits, Sukuma, Tomatoes",
+      link: "/subcategory/fresh-produce",
     },
     {
-      title: "Liquor Store",
-      description: "Beer, wine, spirits delivery",
-      link: "/vendor/liquor-store",
+      title: "Liquor & Wines",
+      description: "Beer, Wine, Spirits (18+)",
+      link: "/subcategory/liquor-wines",
     },
     {
       title: "Fashion & Clothing",
-      description: "Clothes, shoes, accessories",
-      link: "/vendor/fashion",
+      description: "Mitumba, Clothes, Shoes",
+      link: "/subcategory/fashion",
     },
     {
-      title: "Fresh Eggs",
-      description: "Farm-fresh eggs delivery",
-      link: "/vendor/eggs",
+      title: "Eggs",
+      description: "Farm fresh eggs delivered",
+      link: "/subcategory/eggs",
     },
   ];
 
