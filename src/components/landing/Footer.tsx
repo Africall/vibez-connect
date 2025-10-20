@@ -60,6 +60,14 @@ export const Footer = () => {
             <a href="#" className="hover:text-primary transition-colors">Cookie Policy</a>
           </div>
           <p>© 2025 MtaaLoop. All rights reserved.</p>
+          <div className="mt-4">
+            <Link 
+              to="/admin/login" 
+              className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+            >
+              Admin Portal →
+            </Link>
+          </div>
         </div>
       </div>
     </footer>

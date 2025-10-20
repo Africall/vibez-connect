@@ -4,9 +4,12 @@ import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Bike, Package, TrendingUp, Star, LogOut } from 'lucide-react';
+import DeliveryManagement from './DeliveryManagement';
 
 interface RiderProfile {
+  id: string;
   full_name: string;
   vehicle_type: string;
   is_approved: boolean;
@@ -29,7 +32,7 @@ export default function RiderDashboard() {
     try {
       const { data, error } = await supabase
         .from('rider_profiles')
-        .select('full_name, vehicle_type, is_approved, rating, total_deliveries')
+        .select('id, full_name, vehicle_type, is_approved, rating, total_deliveries')
         .eq('user_id', user?.id)
         .single();
 
@@ -123,23 +126,48 @@ export default function RiderDashboard() {
         )}
 
         {profile?.is_approved && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Quick Actions</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid gap-4 md:grid-cols-2">
-                <Button variant="outline" className="justify-start">
-                  <Package className="mr-2 h-4 w-4" />
-                  Available Deliveries
-                </Button>
-                <Button variant="outline" className="justify-start">
-                  <TrendingUp className="mr-2 h-4 w-4" />
-                  View Earnings
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+          <Tabs defaultValue="overview" className="space-y-4">
+            <TabsList>
+              <TabsTrigger value="overview">Overview</TabsTrigger>
+              <TabsTrigger value="deliveries">Deliveries</TabsTrigger>
+              <TabsTrigger value="earnings">Earnings</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="overview">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Quick Actions</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <Button variant="outline" className="justify-start">
+                      <Package className="mr-2 h-4 w-4" />
+                      Available Deliveries
+                    </Button>
+                    <Button variant="outline" className="justify-start">
+                      <TrendingUp className="mr-2 h-4 w-4" />
+                      View Earnings
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="deliveries">
+              <DeliveryManagement riderId={profile?.id || ''} />
+            </TabsContent>
+
+            <TabsContent value="earnings">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Earnings History</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-muted-foreground">Earnings tracking coming soon...</p>
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
         )}
       </main>
     </div>

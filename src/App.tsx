@@ -14,6 +14,7 @@ import RoleSelection from "./pages/auth/RoleSelection";
 import VendorSignup from "./pages/auth/VendorSignup";
 import EstateSignup from "./pages/auth/EstateSignup";
 import RiderSignup from "./pages/auth/RiderSignup";
+import AdminLogin from "./pages/admin/AdminLogin";
 
 // Admin pages
 import AdminDashboard from "./pages/admin/AdminDashboard";
@@ -105,9 +106,9 @@ const App = () => (
           <Toaster />
           <Sonner />
           <BrowserRouter>
-            <Routes>
-            <Route path="/" element={<RoleRouter />} />
-            <Route path="/index" element={<Index />} />
+      <Routes>
+        <Route path="/" element={<Index />} />
+        <Route path="/admin/login" element={<AdminLogin />} />
             <Route path="/auth/signup" element={<Signup />} />
             <Route path="/auth/login" element={<Login />} />
             <Route path="/auth/role-selection" element={<RoleSelection />} />

@@ -4,7 +4,10 @@ import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Store, Package, ShoppingBag, Star, LogOut } from 'lucide-react';
+import ProductManagement from './ProductManagement';
+import OrdersManagement from './OrdersManagement';
 
 interface VendorProfile {
   business_name: string;
@@ -123,23 +126,41 @@ export default function VendorDashboard() {
         )}
 
         {profile?.is_approved && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Quick Actions</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid gap-4 md:grid-cols-2">
-                <Button variant="outline" className="justify-start">
-                  <Package className="mr-2 h-4 w-4" />
-                  Manage Products
-                </Button>
-                <Button variant="outline" className="justify-start">
-                  <ShoppingBag className="mr-2 h-4 w-4" />
-                  View Orders
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+          <Tabs defaultValue="overview" className="space-y-4">
+            <TabsList>
+              <TabsTrigger value="overview">Overview</TabsTrigger>
+              <TabsTrigger value="products">Products</TabsTrigger>
+              <TabsTrigger value="orders">Orders</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="overview">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Quick Actions</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <Button variant="outline" className="justify-start">
+                      <Package className="mr-2 h-4 w-4" />
+                      Manage Products
+                    </Button>
+                    <Button variant="outline" className="justify-start">
+                      <ShoppingBag className="mr-2 h-4 w-4" />
+                      View Orders
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="products">
+              <ProductManagement vendorId={user?.id || ''} />
+            </TabsContent>
+
+            <TabsContent value="orders">
+              <OrdersManagement vendorId={user?.id || ''} />
+            </TabsContent>
+          </Tabs>
         )}
       </main>
     </div>

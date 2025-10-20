@@ -4,9 +4,12 @@ import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Building2, Home, Store, Users, LogOut } from 'lucide-react';
+import ResidentManagement from './ResidentManagement';
 
 interface Estate {
+  id: string;
   name: string;
   location: string;
   total_units: number;
@@ -28,7 +31,7 @@ export default function EstateDashboard() {
     try {
       const { data, error } = await supabase
         .from('estates')
-        .select('name, location, total_units, is_approved')
+        .select('id, name, location, total_units, is_approved')
         .eq('manager_id', user?.id)
         .single();
 
@@ -120,23 +123,48 @@ export default function EstateDashboard() {
         )}
 
         {estate?.is_approved && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Estate Management</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid gap-4 md:grid-cols-2">
-                <Button variant="outline" className="justify-start">
-                  <Store className="mr-2 h-4 w-4" />
-                  Manage Vendors
-                </Button>
-                <Button variant="outline" className="justify-start">
-                  <Users className="mr-2 h-4 w-4" />
-                  View Residents
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+          <Tabs defaultValue="overview" className="space-y-4">
+            <TabsList>
+              <TabsTrigger value="overview">Overview</TabsTrigger>
+              <TabsTrigger value="residents">Residents</TabsTrigger>
+              <TabsTrigger value="vendors">Vendors</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="overview">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Estate Management</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <Button variant="outline" className="justify-start">
+                      <Store className="mr-2 h-4 w-4" />
+                      Manage Vendors
+                    </Button>
+                    <Button variant="outline" className="justify-start">
+                      <Users className="mr-2 h-4 w-4" />
+                      View Residents
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="residents">
+              <ResidentManagement estateId={estate?.id || ''} />
+            </TabsContent>
+
+            <TabsContent value="vendors">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Vendor Management</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-muted-foreground">Vendor management coming soon...</p>
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
         )}
       </main>
     </div>
