@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { UtensilsCrossed, ShoppingBag, Sparkles, Car, Wine, Heart, Pill, Home, Wrench } from "lucide-react";
 import { Card } from "@/components/ui/card";
 
@@ -88,43 +89,52 @@ export const CategoryShowcase = () => {
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
-          {categories.map((category, index) => (
-            <Card
-              key={category.name}
-              className={`
-                group relative overflow-hidden cursor-pointer 
-                border-2 border-border hover:border-primary/50
-                transition-all duration-300 hover:shadow-lg hover:-translate-y-1
-                ${category.size === "large" ? "md:col-span-2 lg:col-span-1" : ""}
-              `}
-              style={{
-                animation: `slide-up 0.5s ease-out ${index * 0.05}s both`,
-              }}
-            >
-              <div className={`absolute inset-0 bg-gradient-to-br ${category.color} opacity-0 group-hover:opacity-100 transition-opacity duration-300`} />
-              
-              <div className="relative p-6 space-y-4">
-                <div className="flex items-start justify-between">
-                  <div className="p-3 rounded-xl bg-primary/10 group-hover:bg-primary/20 transition-colors">
-                    <category.icon className="w-8 h-8 text-primary" />
+          {categories.map((category, index) => {
+            const isFood = category.name === "Food & Drinks";
+            const content = (
+              <Card
+                key={category.name}
+                className={`
+                  group relative overflow-hidden cursor-pointer 
+                  border-2 border-border hover:border-primary/50
+                  transition-all duration-300 hover:shadow-lg hover:-translate-y-1
+                  ${category.size === "large" ? "md:col-span-2 lg:col-span-1" : ""}
+                `}
+                style={{
+                  animation: `slide-up 0.5s ease-out ${index * 0.05}s both`,
+                }}
+              >
+                <div className={`absolute inset-0 bg-gradient-to-br ${category.color} opacity-0 group-hover:opacity-100 transition-opacity duration-300`} />
+                
+                <div className="relative p-6 space-y-4">
+                  <div className="flex items-start justify-between">
+                    <div className="p-3 rounded-xl bg-primary/10 group-hover:bg-primary/20 transition-colors">
+                      <category.icon className="w-8 h-8 text-primary" />
+                    </div>
+                    <div className="text-right">
+                      <div className="text-2xl font-bold text-primary">{category.vendors}</div>
+                      <div className="text-xs text-muted-foreground">vendors</div>
+                    </div>
                   </div>
-                  <div className="text-right">
-                    <div className="text-2xl font-bold text-primary">{category.vendors}</div>
-                    <div className="text-xs text-muted-foreground">vendors</div>
+
+                  <div>
+                    <h3 className="text-xl font-bold mb-2">{category.name}</h3>
+                    <p className="text-sm text-muted-foreground">{category.examples}</p>
+                  </div>
+
+                  <div className="flex items-center text-sm font-medium text-primary opacity-0 group-hover:opacity-100 transition-opacity">
+                    Explore →
                   </div>
                 </div>
+              </Card>
+            );
 
-                <div>
-                  <h3 className="text-xl font-bold mb-2">{category.name}</h3>
-                  <p className="text-sm text-muted-foreground">{category.examples}</p>
-                </div>
-
-                <div className="flex items-center text-sm font-medium text-primary opacity-0 group-hover:opacity-100 transition-opacity">
-                  Explore →
-                </div>
-              </div>
-            </Card>
-          ))}
+            return isFood ? (
+              <Link key={category.name} to="/vendor/traditional-stews">
+                {content}
+              </Link>
+            ) : content;
+          })}
         </div>
 
         <div className="text-center mt-12">
