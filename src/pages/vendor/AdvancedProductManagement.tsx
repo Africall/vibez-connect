@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   Search, Plus, Filter, Download, BarChart3, PackageSearch,
-  TrendingUp, AlertCircle, Eye, Edit, Trash2, Copy, ToggleLeft
+  TrendingUp, AlertCircle, Eye, Edit, Trash2, Copy, ToggleLeft, ArrowLeft
 } from 'lucide-react';
 import { toast } from 'sonner';
 import ProductFormDialog from '@/components/vendor/product/ProductFormDialog';
@@ -34,6 +35,7 @@ interface Product {
 
 export default function AdvancedProductManagement() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -190,7 +192,16 @@ export default function AdvancedProductManagement() {
       <header className="bg-white border-b sticky top-0 z-40">
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
-            <h1 className="text-2xl font-bold text-gray-900">PRODUCT MANAGEMENT</h1>
+            <div className="flex items-center gap-4">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => navigate('/vendor/dashboard')}
+              >
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
+              <h1 className="text-2xl font-bold text-gray-900">PRODUCT MANAGEMENT</h1>
+            </div>
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => setShowAnalytics(true)}>
                 <BarChart3 className="h-4 w-4 mr-2" />
