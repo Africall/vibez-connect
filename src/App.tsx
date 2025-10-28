@@ -24,7 +24,6 @@ import EstateApprovals from "./pages/admin/EstateApprovals";
 import RiderApprovals from "./pages/admin/RiderApprovals";
 
 // Role-specific dashboards
-import VendorDashboard from "./pages/vendor/VendorDashboard";
 import EstateDashboard from "./pages/estate/EstateDashboard";
 import RiderDashboard from "./pages/rider/RiderDashboard";
 import PendingApproval from "./pages/PendingApproval";
@@ -127,11 +126,6 @@ const App = () => (
             <Route path="/pending-approval" element={<PendingApproval />} />
             <Route path="/apartment-selection" element={<ApartmentSelection />} />
             <Route path="/home" element={<Home />} />
-            <Route path="/vendor/:vendorId" element={<VendorDetail />} />
-            <Route path="/vendor/:vendorSlug" element={<VendorHome />} />
-            <Route path="/vendor/:vendorSlug/category/:categorySlug" element={<VendorCategory />} />
-            <Route path="/vendor/:vendorSlug/category/:categorySlug/:subcategorySlug" element={<VendorSubcategory />} />
-            <Route path="/vendor/:vendorSlug/product/:productSlug" element={<ProductDetail />} />
             <Route path="/cart" element={<Cart />} />
             <Route path="/checkout" element={<Checkout />} />
             <Route path="/orders/:orderId" element={<OrderTracking />} />
@@ -222,11 +216,6 @@ const App = () => (
             {/* Vendor routes */}
             <Route path="/vendor/dashboard" element={
               <ProtectedRoute requiredRole="vendor" requireApproval>
-                <VendorDashboard />
-              </ProtectedRoute>
-            } />
-            <Route path="/vendor/portal" element={
-              <ProtectedRoute requiredRole="vendor" requireApproval>
                 <NewVendorDashboard />
               </ProtectedRoute>
             } />
@@ -274,6 +263,13 @@ const App = () => (
                 <RiderDashboard />
               </ProtectedRoute>
             } />
+
+            {/* Vendor Storefront routes (for customers) - Must come AFTER vendor portal routes */}
+            <Route path="/vendor/:vendorId" element={<VendorDetail />} />
+            <Route path="/vendor/:vendorSlug" element={<VendorHome />} />
+            <Route path="/vendor/:vendorSlug/category/:categorySlug" element={<VendorCategory />} />
+            <Route path="/vendor/:vendorSlug/category/:categorySlug/:subcategorySlug" element={<VendorSubcategory />} />
+            <Route path="/vendor/:vendorSlug/product/:productSlug" element={<ProductDetail />} />
             
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
