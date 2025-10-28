@@ -76,14 +76,7 @@ const VendorSignup = () => {
       if (authError) throw authError;
       if (!authData.user) throw new Error("User creation failed");
 
-      // Create vendor role
-      const { error: roleError } = await supabase
-        .from("user_roles")
-        .insert({ user_id: authData.user.id, role: "vendor" });
-
-      if (roleError) throw roleError;
-
-      // Create vendor profile
+      // Create vendor profile (role will be auto-assigned by database trigger)
       const slug = formData.businessName.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
       const { error: profileError } = await supabase
         .from("vendor_profiles")

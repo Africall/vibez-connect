@@ -51,14 +51,7 @@ const EstateSignup = () => {
       if (authError) throw authError;
       if (!authData.user) throw new Error("User creation failed");
 
-      // Create estate manager role
-      const { error: roleError } = await supabase
-        .from("user_roles")
-        .insert({ user_id: authData.user.id, role: "estate_manager" });
-
-      if (roleError) throw roleError;
-
-      // Create estate
+      // Create estate (role will be auto-assigned by database trigger)
       const slug = formData.estateName.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
       const { error: estateError } = await supabase
         .from("estates")

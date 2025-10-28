@@ -474,14 +474,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      approve_estate: {
-        Args: { estate_id: string }
-        Returns: undefined
-      }
-      approve_rider: {
-        Args: { rider_profile_id: string }
-        Returns: undefined
-      }
+      approve_estate: { Args: { estate_id: string }; Returns: undefined }
+      approve_rider: { Args: { rider_profile_id: string }; Returns: undefined }
       approve_vendor: {
         Args: { vendor_profile_id: string }
         Returns: undefined

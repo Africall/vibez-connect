@@ -72,14 +72,7 @@ const RiderSignup = () => {
       if (authError) throw authError;
       if (!authData.user) throw new Error("User creation failed");
 
-      // Create rider role
-      const { error: roleError } = await supabase
-        .from("user_roles")
-        .insert({ user_id: authData.user.id, role: "rider" });
-
-      if (roleError) throw roleError;
-
-      // Create rider profile
+      // Create rider profile (role will be auto-assigned by database trigger)
       const { error: profileError } = await supabase
         .from("rider_profiles")
         .insert({
