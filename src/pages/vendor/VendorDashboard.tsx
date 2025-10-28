@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Store, Package, ShoppingBag, Star, LogOut } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Store, Package, ShoppingBag, Star, LogOut, Sparkles } from 'lucide-react';
 import ProductManagement from './ProductManagement';
 import OrdersManagement from './OrdersManagement';
 import CommunicationsHub from './CommunicationsHub';
@@ -20,6 +22,7 @@ interface VendorProfile {
 
 export default function VendorDashboard() {
   const { signOut, user } = useAuth();
+  const navigate = useNavigate();
   const [profile, setProfile] = useState<VendorProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -78,6 +81,32 @@ export default function VendorDashboard() {
       </header>
 
       <main className="container mx-auto px-4 py-8">
+        <Alert className="mb-6 bg-gradient-to-r from-blue-50 to-purple-50 border-blue-200">
+          <Sparkles className="h-5 w-5 text-blue-600" />
+          <AlertTitle className="text-blue-900 font-semibold">
+            🎉 New Enhanced Vendor Portal Available!
+          </AlertTitle>
+          <AlertDescription className="text-blue-800">
+            <p className="mb-3">
+              We've built a completely redesigned vendor dashboard with advanced features including:
+            </p>
+            <ul className="list-disc list-inside space-y-1 mb-3">
+              <li>Real-time order management with live tracking</li>
+              <li>Advanced analytics and performance insights</li>
+              <li>Customer relationship management</li>
+              <li>Marketing campaigns and promotions</li>
+              <li>Bulk messaging (SMS & Email)</li>
+            </ul>
+            <Button 
+              onClick={() => navigate('/vendor/portal')} 
+              className="mt-2"
+              size="sm"
+            >
+              Switch to New Dashboard →
+            </Button>
+          </AlertDescription>
+        </Alert>
+
         <div className="grid gap-6 md:grid-cols-3 mb-8">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
