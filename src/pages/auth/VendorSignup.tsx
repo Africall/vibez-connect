@@ -88,7 +88,7 @@ const VendorSignup = () => {
           business_phone: formData.businessPhone,
           business_address: formData.businessAddress,
           slug: slug,
-          estate_id: locationInEstate === "inside" ? formData.estateId : null,
+          estate_id: locationInEstate === "inside" && formData.estateId ? formData.estateId : null,
           is_approved: false,
         });
 

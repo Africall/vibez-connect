@@ -11,14 +11,22 @@ import { supabase } from "@/integrations/supabase/client";
 const Login = () => {
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
-  const [formData, setFormData] = useState({
-    email: "",
-    password: "",
-  });
+  const [formData, setFormData] = useState({ email: "", password: "" });
+  const [submitting, setSubmitting] = useState(false);
+
+  const routeByRole = (roles: string[] | null | undefined) => {
+    // Priority: vendor > rider > estate
+    if (roles?.includes("vendor")) return navigate("/vendor/dashboard");
+    if (roles?.includes("rider")) return navigate("/rider/dashboard");
+    if (roles?.includes("estate")) return navigate("/estate/dashboard");
+    // Default if no role row or not matched
+    return navigate("/apartment-selection");
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+    setSubmitting(true);
+
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
         email: formData.email,
@@ -31,13 +39,29 @@ const Login = () => {
       }
 
       if (data.user) {
+        // Fetch roles for this user; requires a SELECT policy like:
+        // USING (user_id = auth.uid())
+        const { data: rolesRows, error: rolesErr } = await supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", data.user.id);
+
+        if (rolesErr) {
+          // If RLS blocks or table missing, fail soft and keep default flow
+          console.error("Roles fetch error:", rolesErr.message);
+          toast.message("Welcome back!", { description: "Continuing without role mapping." });
+          return routeByRole(null);
+        }
+
+        const roles = (rolesRows || []).map(r => r.role);
         toast.success("Welcome back!");
-        // Role-based navigation will be handled by RoleRouter
-        navigate("/apartment-selection");
+        routeByRole(roles);
       }
-    } catch (error) {
-      console.error('Login error:', error);
+    } catch (err) {
+      console.error("Login error:", err);
       toast.error("An error occurred during login");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -77,6 +101,7 @@ const Login = () => {
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                aria-label={showPassword ? "Hide password" : "Show password"}
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -89,14 +114,14 @@ const Login = () => {
             </Link>
           </div>
 
-          <Button type="submit" className="w-full" size="lg">
-            Login
+          <Button type="submit" className="w-full" size="lg" disabled={submitting}>
+            {submitting ? "Logging in..." : "Login"}
           </Button>
         </form>
 
         <div className="mt-6 text-center">
           <p className="text-sm text-muted-foreground">
-            Don't have an account?{" "}
+            Don&apos;t have an account?{" "}
             <Link to="/auth/signup" className="text-primary font-semibold hover:underline">
               Sign Up
             </Link>
