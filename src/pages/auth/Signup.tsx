@@ -21,43 +21,40 @@ const Signup = () => {
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (!formData.agreeToTerms) {
-      toast.error("Please agree to Terms & Conditions");
-      return;
-    }
+  e.preventDefault();
 
-    try {
-      const { data, error } = await supabase.auth.signUp({
-        email: formData.email,
-        password: formData.password,
-        options: {
-          emailRedirectTo: `${window.location.origin}/`,
-          data: {
-            full_name: formData.fullName,
-            phone: formData.phone,
-          }
-        }
-      });
+  if (!formData.agreeToTerms) {
+    toast.error("Please agree to Terms & Conditions");
+    return;
+  }
 
-      if (error) throw error;
-      
-      // Create customer role
-      if (data.user) {
-        const { error: roleError } = await supabase
-          .from("user_roles")
-          .insert({ user_id: data.user.id, role: "customer" });
-        
-        if (roleError) throw roleError;
-      }
+  try {
+    const { data, error } = await supabase.auth.signUp({
+      email: formData.email,
+      password: formData.password,
+      options: {
+        emailRedirectTo: `${window.location.origin}/`,
+        data: {
+          full_name: formData.fullName,
+          phone: formData.phone,
+        },
+      },
+    });
 
-      toast.success("Account created successfully!");
-      navigate("/apartment-selection");
-    } catch (error: any) {
-      toast.error(error.message || "An error occurred during signup");
-    }
-  };
+    if (error) throw error;
+
+    // ✅ No need to insert into user_roles — trigger handles it
+    toast.success("Account created successfully!");
+
+    // If you're using email confirmation, this message will be shown
+    // even though they still need to verify their email.
+    // Optionally redirect to a “check your email” page here.
+    navigate("/apartment-selection");
+  } catch (error: any) {
+    toast.error(error.message || "An error occurred during signup");
+  }
+};
+
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-primary/10 via-background to-primary/5 flex items-center justify-center p-4">
