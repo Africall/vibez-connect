@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Store, Package, ShoppingBag, Star, LogOut } from 'lucide-react';
 import ProductManagement from './ProductManagement';
 import OrdersManagement from './OrdersManagement';
-import CommunicationsHub from './CommunicationsManagement';
+import CommunicationsHub from './CommunicationsHub';
 
 interface VendorProfile {
   business_name: string;
