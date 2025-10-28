@@ -23,7 +23,7 @@ export function RoleRouter() {
 
   // Check for other roles
   if (roles.includes('vendor')) {
-    return <Navigate to="/vendor/NewVendorDashboard" replace />;
+    return <Navigate to="/vendor/dashboard" replace />;
   }
 
   if (roles.includes('estate_manager')) {
