@@ -9,123 +9,175 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
-  Search, Filter, Download, Printer, Settings,
-  Clock, CheckCircle, XCircle, Truck, Package, ArrowLeft
+  Search, Plus, Filter, Download, BarChart3, PackageSearch,
+  TrendingUp, AlertCircle, Eye, Edit, Trash2, Copy, ToggleLeft, ArrowLeft
 } from 'lucide-react';
+import { toast } from 'sonner';
+import ProductFormDialog from '@/components/vendor/product/ProductFormDialog';
+import BulkActionsBar from '@/components/vendor/product/BulkActionsBar';
+import ProductAnalytics from '@/components/vendor/product/ProductAnalytics';
 
-interface Order {
+interface Product {
   id: string;
-  order_number: string;
-  status: string;
-  total_amount: number;
-  delivery_address: string;
-  customer_notes: string | null;
-  payment_status: string;
+  name: string;
+  description: string;
+  category: string;
+  price: number;
+  stock_quantity: number;
+  low_stock_threshold: number;
+  is_available: boolean;
+  image_url: string | null;
   created_at: string;
-  customers: {
-    first_name: string | null;
-    last_name: string | null;
-    phone: string;
-  };
-  order_items: Array<{
-    product_name: string;
-    quantity: number;
-    subtotal: number;
-  }>;
+  total_sold?: number;
+  revenue?: number;
+  avg_rating?: number;
 }
 
-export default function AdvancedOrdersManagement() {
+export default function AdvancedProductManagement() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [orders, setOrders] = useState<Order[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
-  const [dateFilter, setDateFilter] = useState('today');
+  const [sortBy, setSortBy] = useState('recent');
+  const [selectedProducts, setSelectedProducts] = useState<string[]>([]);
+  const [showFormDialog, setShowFormDialog] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [showAnalytics, setShowAnalytics] = useState(false);
 
   useEffect(() => {
     if (user) {
-      fetchOrders();
-
-      const channel = supabase
-        .channel('orders-changes')
-        .on(
-          'postgres_changes',
-          {
-            event: '*',
-            schema: 'public',
-            table: 'orders',
-            filter: `vendor_id=eq.${user.id}`
-          },
-          () => {
-            fetchOrders();
-          }
-        )
-        .subscribe();
-
-      return () => {
-        supabase.removeChannel(channel);
-      };
+      fetchProducts();
     }
-  }, [user]);
+  }, [user, sortBy]);
 
-  const fetchOrders = async () => {
+  const fetchProducts = async () => {
     try {
       let query = supabase
-        .from('orders')
-        .select(`
-          *,
-          customers (first_name, last_name, phone),
-          order_items (product_name, quantity, subtotal)
-        `)
-        .eq('vendor_id', user?.id)
-        .order('created_at', { ascending: false });
+        .from('products')
+        .select('*')
+        .eq('vendor_id', user?.id);
 
-      if (dateFilter === 'today') {
-        const today = new Date().toISOString().split('T')[0];
-        query = query.gte('created_at', `${today}T00:00:00`);
+      if (sortBy === 'price_low') {
+        query = query.order('price', { ascending: true });
+      } else if (sortBy === 'price_high') {
+        query = query.order('price', { ascending: false });
+      } else if (sortBy === 'stock_low') {
+        query = query.order('stock_quantity', { ascending: true });
+      } else {
+        query = query.order('created_at', { ascending: false });
       }
 
       const { data, error } = await query;
 
       if (error) throw error;
-      setOrders(data || []);
+      setProducts(data || []);
     } catch (error) {
-      console.error('Error fetching orders:', error);
+      console.error('Error fetching products:', error);
+      toast.error('Failed to load products');
     } finally {
       setLoading(false);
     }
   };
 
-  const getStatusCounts = () => {
-    return {
-      new: orders.filter(o => o.status === 'pending').length,
-      preparing: orders.filter(o => o.status === 'preparing').length,
-      ready: orders.filter(o => o.status === 'ready').length,
-      delivering: orders.filter(o => o.status === 'out_for_delivery').length,
-      completed: orders.filter(o => o.status === 'delivered').length,
-    };
+  const getProductStats = () => {
+    const totalProducts = products.length;
+    const activeProducts = products.filter(p => p.is_available).length;
+    const lowStockProducts = products.filter(p => p.stock_quantity <= p.low_stock_threshold).length;
+    const outOfStock = products.filter(p => p.stock_quantity === 0).length;
+    const totalValue = products.reduce((sum, p) => sum + (p.price * p.stock_quantity), 0);
+
+    return { totalProducts, activeProducts, lowStockProducts, outOfStock, totalValue };
   };
 
-  const filterOrders = () => {
-    let filtered = orders;
+  const filterProducts = () => {
+    let filtered = products;
 
-    if (statusFilter !== 'all') {
-      filtered = filtered.filter(o => o.status === statusFilter);
+    if (categoryFilter !== 'all') {
+      filtered = filtered.filter(p => p.category === categoryFilter);
+    }
+
+    if (statusFilter === 'active') {
+      filtered = filtered.filter(p => p.is_available);
+    } else if (statusFilter === 'inactive') {
+      filtered = filtered.filter(p => !p.is_available);
+    } else if (statusFilter === 'low_stock') {
+      filtered = filtered.filter(p => p.stock_quantity <= p.low_stock_threshold);
+    } else if (statusFilter === 'out_of_stock') {
+      filtered = filtered.filter(p => p.stock_quantity === 0);
     }
 
     if (searchTerm) {
-      filtered = filtered.filter(o =>
-        o.order_number.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        `${o.customers?.first_name} ${o.customers?.last_name}`.toLowerCase().includes(searchTerm.toLowerCase())
+      filtered = filtered.filter(p =>
+        p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        p.description?.toLowerCase().includes(searchTerm.toLowerCase())
       );
     }
 
     return filtered;
   };
 
-  const counts = getStatusCounts();
-  const filteredOrders = filterOrders();
+  const toggleProductStatus = async (productId: string, currentStatus: boolean) => {
+    try {
+      const { error } = await supabase
+        .from('products')
+        .update({ is_available: !currentStatus })
+        .eq('id', productId);
+
+      if (error) throw error;
+      toast.success(`Product ${!currentStatus ? 'activated' : 'deactivated'}`);
+      fetchProducts();
+    } catch (error) {
+      toast.error('Failed to update product');
+    }
+  };
+
+  const duplicateProduct = async (product: Product) => {
+    try {
+      const { id, created_at, ...productData } = product;
+      const { error } = await supabase
+        .from('products')
+        .insert([{
+          ...productData,
+          name: `${product.name} (Copy)`,
+          vendor_id: user?.id
+        }]);
+
+      if (error) throw error;
+      toast.success('Product duplicated successfully');
+      fetchProducts();
+    } catch (error) {
+      toast.error('Failed to duplicate product');
+    }
+  };
+
+  const deleteProduct = async (productId: string) => {
+    if (!confirm('Are you sure you want to delete this product?')) return;
+
+    try {
+      const { error } = await supabase
+        .from('products')
+        .delete()
+        .eq('id', productId);
+
+      if (error) throw error;
+      toast.success('Product deleted');
+      fetchProducts();
+    } catch (error) {
+      toast.error('Failed to delete product');
+    }
+  };
+
+  const openEditDialog = (product: Product) => {
+    setEditingProduct(product);
+    setShowFormDialog(true);
+  };
+
+  const categories = Array.from(new Set(products.map(p => p.category))).filter(Boolean);
+  const stats = getProductStats();
+  const filteredProducts = filterProducts();
 
   if (loading) {
     return (
@@ -139,82 +191,73 @@ export default function AdvancedOrdersManagement() {
     <div className="min-h-screen bg-gray-50">
       <header className="bg-white border-b sticky top-0 z-40">
         <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center gap-4">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => navigate('/vendor/dashboard')}
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-            <h1 className="text-2xl font-bold text-gray-900">ORDERS MANAGEMENT</h1>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => navigate('/vendor/dashboard')}
+              >
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
+              <h1 className="text-2xl font-bold text-gray-900">PRODUCT MANAGEMENT</h1>
+            </div>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => setShowAnalytics(true)}>
+                <BarChart3 className="h-4 w-4 mr-2" />
+                Analytics
+              </Button>
+              <Button onClick={() => setShowFormDialog(true)}>
+                <Plus className="h-4 w-4 mr-2" />
+                Add Product
+              </Button>
+            </div>
           </div>
         </div>
       </header>
 
       <main className="container mx-auto px-4 py-6 space-y-6">
-        <Card>
-          <CardContent className="p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold">📊 REAL-TIME STATISTICS</h2>
-              <Select value={dateFilter} onValueChange={setDateFilter}>
-                <SelectTrigger className="w-32">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="today">Today</SelectItem>
-                  <SelectItem value="week">This Week</SelectItem>
-                  <SelectItem value="month">This Month</SelectItem>
-                  <SelectItem value="all">All Time</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+        <div className="grid grid-cols-5 gap-4">
+          <Card className="bg-blue-50 border-blue-200">
+            <CardContent className="p-4 text-center">
+              <div className="text-3xl font-bold text-blue-700">{stats.totalProducts}</div>
+              <div className="text-sm text-blue-600 mt-1">Total Products</div>
+            </CardContent>
+          </Card>
 
-            <div className="grid grid-cols-5 gap-4">
-              <Card className="bg-blue-50 border-blue-200">
-                <CardContent className="p-4 text-center">
-                  <div className="text-3xl font-bold text-blue-700">{counts.new}</div>
-                  <div className="text-sm text-blue-600 mt-1">NEW</div>
-                  {counts.new > 0 && (
-                    <div className="text-xs text-blue-500 mt-1">+2 new</div>
-                  )}
-                </CardContent>
-              </Card>
+          <Card className="bg-green-50 border-green-200">
+            <CardContent className="p-4 text-center">
+              <div className="text-3xl font-bold text-green-700">{stats.activeProducts}</div>
+              <div className="text-sm text-green-600 mt-1">Active</div>
+            </CardContent>
+          </Card>
 
-              <Card className="bg-orange-50 border-orange-200">
-                <CardContent className="p-4 text-center">
-                  <div className="text-3xl font-bold text-orange-700">{counts.preparing}</div>
-                  <div className="text-sm text-orange-600 mt-1">PREPARING</div>
-                  <div className="text-xs text-orange-500 mt-1">🔄 live</div>
-                </CardContent>
-              </Card>
+          <Card className="bg-amber-50 border-amber-200">
+            <CardContent className="p-4 text-center">
+              <div className="text-3xl font-bold text-amber-700">{stats.lowStockProducts}</div>
+              <div className="text-sm text-amber-600 mt-1">Low Stock</div>
+              {stats.lowStockProducts > 0 && (
+                <div className="text-xs text-amber-500 mt-1">Needs attention</div>
+              )}
+            </CardContent>
+          </Card>
 
-              <Card className="bg-green-50 border-green-200">
-                <CardContent className="p-4 text-center">
-                  <div className="text-3xl font-bold text-green-700">{counts.ready}</div>
-                  <div className="text-sm text-green-600 mt-1">READY</div>
-                  <div className="text-xs text-green-500 mt-1">⚡ fast</div>
-                </CardContent>
-              </Card>
+          <Card className="bg-red-50 border-red-200">
+            <CardContent className="p-4 text-center">
+              <div className="text-3xl font-bold text-red-700">{stats.outOfStock}</div>
+              <div className="text-sm text-red-600 mt-1">Out of Stock</div>
+            </CardContent>
+          </Card>
 
-              <Card className="bg-purple-50 border-purple-200">
-                <CardContent className="p-4 text-center">
-                  <div className="text-3xl font-bold text-purple-700">{counts.delivering}</div>
-                  <div className="text-sm text-purple-600 mt-1">DELIVERING</div>
-                  <div className="text-xs text-purple-500 mt-1">🚴 live</div>
-                </CardContent>
-              </Card>
-
-              <Card className="bg-gray-50 border-gray-200">
-                <CardContent className="p-4 text-center">
-                  <div className="text-3xl font-bold text-gray-700">{counts.completed}</div>
-                  <div className="text-sm text-gray-600 mt-1">COMPLETED</div>
-                  <div className="text-xs text-gray-500 mt-1">{dateFilter}</div>
-                </CardContent>
-              </Card>
-            </div>
-          </CardContent>
-        </Card>
+          <Card className="bg-purple-50 border-purple-200">
+            <CardContent className="p-4 text-center">
+              <div className="text-2xl font-bold text-purple-700">
+                KES {stats.totalValue.toLocaleString()}
+              </div>
+              <div className="text-sm text-purple-600 mt-1">Inventory Value</div>
+            </CardContent>
+          </Card>
+        </div>
 
         <Card>
           <CardContent className="p-6 space-y-4">
@@ -222,133 +265,209 @@ export default function AdvancedOrdersManagement() {
               <div className="flex-1 relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                 <Input
-                  placeholder="Search by Order ID, Customer, Item..."
+                  placeholder="Search products by name or description..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="pl-10"
                 />
               </div>
-              <div className="flex gap-2">
-                <Button variant="outline" size="icon">
-                  <Filter className="h-4 w-4" />
-                </Button>
-                <Button variant="outline" size="icon">
-                  <Download className="h-4 w-4" />
-                </Button>
-                <Button variant="outline" size="icon">
-                  <Printer className="h-4 w-4" />
-                </Button>
-                <Button variant="outline" size="icon">
-                  <Settings className="h-4 w-4" />
-                </Button>
-              </div>
+              <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                <SelectTrigger className="w-48">
+                  <SelectValue placeholder="All Categories" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Categories</SelectItem>
+                  {categories.map(cat => (
+                    <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={sortBy} onValueChange={setSortBy}>
+                <SelectTrigger className="w-48">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="recent">Most Recent</SelectItem>
+                  <SelectItem value="price_low">Price: Low to High</SelectItem>
+                  <SelectItem value="price_high">Price: High to Low</SelectItem>
+                  <SelectItem value="stock_low">Stock: Low to High</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button variant="outline" size="icon">
+                <Download className="h-4 w-4" />
+              </Button>
             </div>
           </CardContent>
         </Card>
 
+        {selectedProducts.length > 0 && (
+          <BulkActionsBar
+            selectedCount={selectedProducts.length}
+            onClearSelection={() => setSelectedProducts([])}
+            onBulkAction={(action) => {
+              toast.success(`Bulk action: ${action}`);
+              setSelectedProducts([]);
+            }}
+          />
+        )}
+
         <Tabs defaultValue="all" onValueChange={setStatusFilter}>
           <TabsList className="w-full justify-start bg-white border">
-            <TabsTrigger value="all" className="gap-2">
-              📅 All Orders <Badge variant="secondary">{orders.length}</Badge>
+            <TabsTrigger value="all">
+              All <Badge variant="secondary" className="ml-2">{products.length}</Badge>
             </TabsTrigger>
-            <TabsTrigger value="pending" className="gap-2">
-              🆕 New <Badge variant="secondary">{counts.new}</Badge>
+            <TabsTrigger value="active">
+              Active <Badge variant="secondary" className="ml-2">{stats.activeProducts}</Badge>
             </TabsTrigger>
-            <TabsTrigger value="preparing" className="gap-2">
-              👨‍🍳 Preparing <Badge variant="secondary">{counts.preparing}</Badge>
+            <TabsTrigger value="inactive">
+              Inactive <Badge variant="secondary" className="ml-2">{stats.totalProducts - stats.activeProducts}</Badge>
             </TabsTrigger>
-            <TabsTrigger value="ready" className="gap-2">
-              ✅ Ready <Badge variant="secondary">{counts.ready}</Badge>
+            <TabsTrigger value="low_stock">
+              Low Stock <Badge variant="secondary" className="ml-2">{stats.lowStockProducts}</Badge>
             </TabsTrigger>
-            <TabsTrigger value="out_for_delivery" className="gap-2">
-              🚴 Delivering <Badge variant="secondary">{counts.delivering}</Badge>
-            </TabsTrigger>
-            <TabsTrigger value="delivered" className="gap-2">
-              ✓ Completed <Badge variant="secondary">{counts.completed}</Badge>
+            <TabsTrigger value="out_of_stock">
+              Out of Stock <Badge variant="secondary" className="ml-2">{stats.outOfStock}</Badge>
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value={statusFilter} className="space-y-4 mt-4">
-            {filteredOrders.length === 0 ? (
+          <TabsContent value={statusFilter} className="mt-4">
+            {filteredProducts.length === 0 ? (
               <Card>
                 <CardContent className="p-12 text-center text-gray-500">
-                  No orders found
+                  <PackageSearch className="h-12 w-12 mx-auto mb-4 text-gray-400" />
+                  <p>No products found</p>
                 </CardContent>
               </Card>
             ) : (
-              filteredOrders.map(order => {
-                const customerName = order.customers?.first_name
-                  ? `${order.customers.first_name} ${order.customers.last_name || ''}`.trim()
-                  : 'Customer';
-
-                return (
-                  <Card key={order.id} className="hover:shadow-lg transition-shadow">
+              <div className="grid gap-4">
+                {filteredProducts.map(product => (
+                  <Card key={product.id} className="hover:shadow-lg transition-shadow">
                     <CardContent className="p-6">
-                      <div className="flex items-start justify-between mb-4">
-                        <div>
-                          <div className="flex items-center gap-2 mb-2">
-                            <h3 className="text-lg font-semibold">#{order.order_number}</h3>
-                            <Badge>
-                              {order.status.replace('_', ' ').toUpperCase()}
-                            </Badge>
-                            <Badge variant="outline" className="bg-green-50">
-                              ✓ {order.payment_status.toUpperCase()}
-                            </Badge>
-                          </div>
-                          <p className="text-sm text-gray-600">
-                            {new Date(order.created_at).toLocaleString()}
-                          </p>
-                        </div>
-                        <div className="text-right">
-                          <div className="text-2xl font-bold">
-                            KES {Number(order.total_amount).toLocaleString()}
-                          </div>
-                        </div>
-                      </div>
+                      <div className="flex items-start gap-4">
+                        <input
+                          type="checkbox"
+                          checked={selectedProducts.includes(product.id)}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setSelectedProducts([...selectedProducts, product.id]);
+                            } else {
+                              setSelectedProducts(selectedProducts.filter(id => id !== product.id));
+                            }
+                          }}
+                          className="mt-1"
+                        />
 
-                      <div className="grid md:grid-cols-2 gap-4 mb-4">
-                        <div>
-                          <p className="text-sm font-medium text-gray-600 mb-1">Customer</p>
-                          <p className="font-medium">{customerName}</p>
-                          <p className="text-sm text-gray-600">{order.customers?.phone}</p>
-                        </div>
-                        <div>
-                          <p className="text-sm font-medium text-gray-600 mb-1">Delivery Address</p>
-                          <p className="text-sm">{order.delivery_address}</p>
-                        </div>
-                      </div>
+                        {product.image_url && (
+                          <img
+                            src={product.image_url}
+                            alt={product.name}
+                            className="w-20 h-20 object-cover rounded"
+                          />
+                        )}
 
-                      <div className="mb-4">
-                        <p className="text-sm font-medium text-gray-600 mb-2">Items</p>
-                        <div className="space-y-1">
-                          {order.order_items.map((item, idx) => (
-                            <div key={idx} className="flex justify-between text-sm">
-                              <span>{item.product_name} x{item.quantity}</span>
-                              <span className="font-medium">KES {Number(item.subtotal).toLocaleString()}</span>
+                        <div className="flex-1">
+                          <div className="flex items-start justify-between mb-2">
+                            <div>
+                              <h3 className="text-lg font-semibold">{product.name}</h3>
+                              <p className="text-sm text-gray-600">{product.description}</p>
                             </div>
-                          ))}
-                        </div>
-                      </div>
+                            <div className="flex gap-2">
+                              <Badge variant={product.is_available ? 'default' : 'secondary'}>
+                                {product.is_available ? 'Active' : 'Inactive'}
+                              </Badge>
+                              <Badge variant="outline">{product.category}</Badge>
+                            </div>
+                          </div>
 
-                      {order.customer_notes && (
-                        <div className="bg-amber-50 border border-amber-200 rounded p-3 mb-4">
-                          <p className="text-sm"><span className="font-medium">Special Instructions:</span> {order.customer_notes}</p>
-                        </div>
-                      )}
+                          <div className="grid grid-cols-4 gap-4 mb-4">
+                            <div>
+                              <p className="text-sm text-gray-600">Price</p>
+                              <p className="text-lg font-bold">KES {product.price.toLocaleString()}</p>
+                            </div>
+                            <div>
+                              <p className="text-sm text-gray-600">Stock</p>
+                              <div className="flex items-center gap-2">
+                                <p className="text-lg font-bold">{product.stock_quantity}</p>
+                                {product.stock_quantity <= product.low_stock_threshold && (
+                                  <AlertCircle className="h-4 w-4 text-amber-500" />
+                                )}
+                              </div>
+                            </div>
+                            <div>
+                              <p className="text-sm text-gray-600">Low Stock Alert</p>
+                              <p className="text-lg font-bold">{product.low_stock_threshold}</p>
+                            </div>
+                            <div>
+                              <p className="text-sm text-gray-600">Inventory Value</p>
+                              <p className="text-lg font-bold">
+                                KES {(product.price * product.stock_quantity).toLocaleString()}
+                              </p>
+                            </div>
+                          </div>
 
-                      <div className="flex gap-2 pt-4 border-t">
-                        <Button size="sm">View Details</Button>
-                        <Button size="sm" variant="outline">Message Customer</Button>
-                        <Button size="sm" variant="outline">Print Receipt</Button>
+                          <div className="flex gap-2 pt-4 border-t">
+                            <Button size="sm" variant="outline" onClick={() => openEditDialog(product)}>
+                              <Edit className="h-4 w-4 mr-1" />
+                              Edit
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => toggleProductStatus(product.id, product.is_available)}
+                            >
+                              <ToggleLeft className="h-4 w-4 mr-1" />
+                              {product.is_available ? 'Deactivate' : 'Activate'}
+                            </Button>
+                            <Button size="sm" variant="outline" onClick={() => duplicateProduct(product)}>
+                              <Copy className="h-4 w-4 mr-1" />
+                              Duplicate
+                            </Button>
+                            <Button size="sm" variant="outline">
+                              <Eye className="h-4 w-4 mr-1" />
+                              View Details
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => deleteProduct(product.id)}
+                            >
+                              <Trash2 className="h-4 w-4 mr-1" />
+                              Delete
+                            </Button>
+                          </div>
+                        </div>
                       </div>
                     </CardContent>
                   </Card>
-                );
-              })
+                ))}
+              </div>
             )}
           </TabsContent>
         </Tabs>
       </main>
+
+      {showFormDialog && (
+        <ProductFormDialog
+          product={editingProduct}
+          onClose={() => {
+            setShowFormDialog(false);
+            setEditingProduct(null);
+          }}
+          onSuccess={() => {
+            fetchProducts();
+            setShowFormDialog(false);
+            setEditingProduct(null);
+          }}
+          vendorId={user?.id || ''}
+        />
+      )}
+
+      {showAnalytics && (
+        <ProductAnalytics
+          onClose={() => setShowAnalytics(false)}
+          vendorId={user?.id || ''}
+        />
+      )}
     </div>
   );
 }
