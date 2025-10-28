@@ -33,7 +33,7 @@ const Login = () => {
       if (data.user) {
         toast.success("Welcome back!");
         // Role-based navigation will be handled by RoleRouter
-        navigate("/");
+        navigate("/apartment-selection");
       }
     } catch (error) {
       console.error('Login error:', error);
