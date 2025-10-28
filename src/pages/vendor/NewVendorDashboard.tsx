@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -38,6 +39,7 @@ interface DashboardStats {
 
 export default function NewVendorDashboard() {
   const { user, signOut } = useAuth();
+  const navigate = useNavigate();
   const [profile, setProfile] = useState<VendorProfile | null>(null);
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -185,25 +187,29 @@ export default function NewVendorDashboard() {
           </div>
 
           <div className="flex items-center gap-2 mt-4 overflow-x-auto pb-2">
-            <Button size="sm" className="gap-2">
+            <Button size="sm" className="gap-2" onClick={() => navigate('/vendor/products')}>
               <Plus className="h-4 w-4" />
               New Product
             </Button>
-            <Button size="sm" variant="outline" className="gap-2">
+            <Button size="sm" variant="outline" className="gap-2" onClick={() => navigate('/vendor/orders')}>
               <Package className="h-4 w-4" />
               Active Orders: {stats?.activeOrders || 0}
             </Button>
-            <Button size="sm" variant="outline" className="gap-2">
+            <Button size="sm" variant="outline" className="gap-2" onClick={() => navigate('/vendor/communications')}>
               <MessageSquare className="h-4 w-4" />
-              Messages: 2
+              Messages
             </Button>
-            <Button size="sm" variant="outline" className="gap-2">
+            <Button size="sm" variant="outline" className="gap-2" onClick={() => navigate('/vendor/marketing')}>
               <Megaphone className="h-4 w-4" />
-              Send Announcement
+              Send Campaign
             </Button>
-            <Button size="sm" variant="outline" className="gap-2">
+            <Button size="sm" variant="outline" className="gap-2" onClick={() => navigate('/vendor/analytics')}>
               <BarChart3 className="h-4 w-4" />
               View Analytics
+            </Button>
+            <Button size="sm" variant="outline" className="gap-2" onClick={() => navigate('/vendor/customers')}>
+              <Users className="h-4 w-4" />
+              Customers
             </Button>
           </div>
         </div>

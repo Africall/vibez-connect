@@ -96,6 +96,15 @@ import PartySupplies from "./pages/subcategories/PartySupplies";
 import Photography from "./pages/subcategories/Photography";
 import Entertainment from "./pages/subcategories/Entertainment";
 
+// New Vendor Portal Pages
+import NewVendorDashboard from "./pages/vendor/NewVendorDashboard";
+import AdvancedOrdersManagement from "./pages/vendor/AdvancedOrdersManagement";
+import AdvancedProductManagement from "./pages/vendor/AdvancedProductManagement";
+import CustomerManagement from "./pages/vendor/CustomerManagement";
+import MarketingCampaigns from "./pages/vendor/MarketingCampaigns";
+import AnalyticsDashboard from "./pages/vendor/AnalyticsDashboard";
+import CommunicationsHub from "./pages/vendor/CommunicationsHub";
+
 const queryClient = new QueryClient();
 
 const App = () => (
@@ -214,6 +223,41 @@ const App = () => (
             <Route path="/vendor/dashboard" element={
               <ProtectedRoute requiredRole="vendor" requireApproval>
                 <VendorDashboard />
+              </ProtectedRoute>
+            } />
+            <Route path="/vendor/portal" element={
+              <ProtectedRoute requiredRole="vendor" requireApproval>
+                <NewVendorDashboard />
+              </ProtectedRoute>
+            } />
+            <Route path="/vendor/orders" element={
+              <ProtectedRoute requiredRole="vendor" requireApproval>
+                <AdvancedOrdersManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/vendor/products" element={
+              <ProtectedRoute requiredRole="vendor" requireApproval>
+                <AdvancedProductManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/vendor/customers" element={
+              <ProtectedRoute requiredRole="vendor" requireApproval>
+                <CustomerManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/vendor/marketing" element={
+              <ProtectedRoute requiredRole="vendor" requireApproval>
+                <MarketingCampaigns />
+              </ProtectedRoute>
+            } />
+            <Route path="/vendor/analytics" element={
+              <ProtectedRoute requiredRole="vendor" requireApproval>
+                <AnalyticsDashboard />
+              </ProtectedRoute>
+            } />
+            <Route path="/vendor/communications" element={
+              <ProtectedRoute requiredRole="vendor" requireApproval>
+                <CommunicationsHub />
               </ProtectedRoute>
             } />
 
