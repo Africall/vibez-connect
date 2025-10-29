@@ -24,6 +24,7 @@ import EstateApprovals from "./pages/admin/EstateApprovals";
 import RiderApprovals from "./pages/admin/RiderApprovals";
 
 // Role-specific dashboards
+import VendorDashboard from "./pages/vendor/VendorDashboard";
 import EstateDashboard from "./pages/estate/EstateDashboard";
 import RiderDashboard from "./pages/rider/RiderDashboard";
 import PendingApproval from "./pages/PendingApproval";
@@ -51,6 +52,9 @@ import Shopping from "./pages/categories/Shopping";
 import Health from "./pages/categories/Health";
 import Beauty from "./pages/categories/Beauty";
 import HomeServices from "./pages/categories/HomeServices";
+import Repairs from "./pages/categories/Repairs";
+import Liquor from "./pages/categories/Liquor";
+import Khat from "./pages/categories/Khat";
 import Transport from "./pages/categories/Transport";
 import Essentials from "./pages/categories/Essentials";
 import SpecialOccasions from "./pages/categories/SpecialOccasions";
@@ -87,6 +91,10 @@ import Printing from "./pages/subcategories/Printing";
 import WaterRefills from "./pages/subcategories/WaterRefills";
 import GasRefills from "./pages/subcategories/GasRefills";
 import HouseHunting from "./pages/subcategories/HouseHunting";
+import PhoneComputerRepairs from "./pages/subcategories/PhoneComputerRepairs";
+import ApplianceRepairs from "./pages/subcategories/ApplianceRepairs";
+import PlumbingRepairs from "./pages/subcategories/PlumbingRepairs";
+import ElectricalRepairs from "./pages/subcategories/ElectricalRepairs";
 import AirbnbListings from "./pages/subcategories/AirbnbListings";
 import GiftBaskets from "./pages/subcategories/GiftBaskets";
 import EventPlanning from "./pages/subcategories/EventPlanning";
@@ -126,6 +134,11 @@ const App = () => (
             <Route path="/pending-approval" element={<PendingApproval />} />
             <Route path="/apartment-selection" element={<ApartmentSelection />} />
             <Route path="/home" element={<Home />} />
+            <Route path="/vendor/:vendorId" element={<VendorDetail />} />
+            <Route path="/vendor/:vendorSlug" element={<VendorHome />} />
+            <Route path="/vendor/:vendorSlug/category/:categorySlug" element={<VendorCategory />} />
+            <Route path="/vendor/:vendorSlug/category/:categorySlug/:subcategorySlug" element={<VendorSubcategory />} />
+            <Route path="/vendor/:vendorSlug/product/:productSlug" element={<ProductDetail />} />
             <Route path="/cart" element={<Cart />} />
             <Route path="/checkout" element={<Checkout />} />
             <Route path="/orders/:orderId" element={<OrderTracking />} />
@@ -143,6 +156,9 @@ const App = () => (
             <Route path="/health" element={<Health />} />
             <Route path="/beauty" element={<Beauty />} />
             <Route path="/home-services" element={<HomeServices />} />
+            <Route path="/repairs" element={<Repairs />} />
+            <Route path="/liquor" element={<Liquor />} />
+            <Route path="/khat" element={<Khat />} />
             <Route path="/transport" element={<Transport />} />
             <Route path="/essentials" element={<Essentials />} />
             <Route path="/special-occasions" element={<SpecialOccasions />} />
@@ -178,6 +194,10 @@ const App = () => (
             <Route path="/subcategory/water-refills" element={<WaterRefills />} />
             <Route path="/subcategory/gas-refills" element={<GasRefills />} />
             <Route path="/subcategory/house-hunting" element={<HouseHunting />} />
+            <Route path="/subcategory/phone-computer-repairs" element={<PhoneComputerRepairs />} />
+            <Route path="/subcategory/appliance-repairs" element={<ApplianceRepairs />} />
+            <Route path="/subcategory/plumbing-repairs" element={<PlumbingRepairs />} />
+            <Route path="/subcategory/electrical-repairs" element={<ElectricalRepairs />} />
             <Route path="/subcategory/airbnb-listings" element={<AirbnbListings />} />
             <Route path="/subcategory/gift-baskets" element={<GiftBaskets />} />
             <Route path="/subcategory/event-planning" element={<EventPlanning />} />
