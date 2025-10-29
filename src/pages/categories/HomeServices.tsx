@@ -30,6 +30,11 @@ const HomeServices = () => {
       description: "Drilling, Tank Cleaning, Plumbing",
       link: "/subcategory/borehole-water",
     },
+    {
+      title: "Jaba (Miraa/Khat)",
+      description: "Fresh miraa delivery",
+      link: "/subcategory/jaba",
+    },
   ];
 
   return (
