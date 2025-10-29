@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { UtensilsCrossed, ShoppingBag, Sparkles, Car, Wine, Heart, Pill, Home, Wrench } from "lucide-react";
+import { UtensilsCrossed, ShoppingBag, Sparkles, Car, Wine, Heart, Pill, Home, Wrench, Leaf } from "lucide-react";
 import { Card } from "@/components/ui/card";
 
 export const CategoryShowcase = () => {
@@ -49,14 +49,14 @@ export const CategoryShowcase = () => {
       color: "from-slate-500/20 to-gray-500/20",
       link: "/transport",
     },
-    { 
-      icon: Wine, 
-      name: "Liquor Store", 
+    {
+      icon: Wine,
+      name: "Liquor Store",
       examples: "Beer, Wine, Spirits",
       vendors: 15,
       size: "large",
       color: "from-amber-500/20 to-yellow-500/20",
-      link: "/shopping",
+      link: "/liquor",
     },
     { 
       icon: Home, 
@@ -76,15 +76,16 @@ export const CategoryShowcase = () => {
       color: "from-red-500/20 to-pink-500/20",
       link: "/health",
     },
-    { 
-      icon: Wrench, 
-      name: "Repairs", 
+    {
+      icon: Wrench,
+      name: "Repairs",
       examples: "Phone, Computer, Appliances",
       vendors: 19,
       size: "medium",
       color: "from-indigo-500/20 to-blue-500/20",
-      link: "/home-services",
+      link: "/repairs",
     },
+
   ];
 
   return (
