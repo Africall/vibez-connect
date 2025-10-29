@@ -20,11 +20,7 @@ const Transport = () => {
       description: "Bill payments, Pickups, Deliveries",
       link: "/subcategory/errands",
     },
-    {
-      title: "Document Printing & Scanning",
-      description: "Print, Scan, Photocopy",
-      link: "/subcategory/printing",
-    },
+
   ];
 
   return (
