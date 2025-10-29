@@ -182,7 +182,7 @@ const App = () => (
             <Route path="/subcategory/water-refills" element={<WaterRefills />} />
             <Route path="/subcategory/gas-refills" element={<GasRefills />} />
             <Route path="/subcategory/house-hunting" element={<HouseHunting />} />
-            <Route path="/subcategory/phone-computer-repairs" element={<PhoneComputerRepairs />} />
+            <Route path="/subcategory/PhoneComouterRepairs" element={<PhoneComputerRepairs />} />
             <Route path="/subcategory/appliance-repairs" element={<ApplianceRepairs />} />
             <Route path="/subcategory/plumbing-repairs" element={<PlumbingRepairs />} />
             <Route path="/subcategory/electrical-repairs" element={<ElectricalRepairs />} />
