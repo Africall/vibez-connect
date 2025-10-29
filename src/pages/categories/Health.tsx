@@ -10,11 +10,6 @@ const Health = () => {
       description: "Medicine, First Aid, Supplements",
       link: "/subcategory/pharmacy",
     },
-    {
-      title: "Jaba (Miraa/Khat)",
-      description: "Fresh miraa delivery",
-      link: "/subcategory/jaba",
-    },
   ];
 
   return (
