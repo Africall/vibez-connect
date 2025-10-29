@@ -51,6 +51,9 @@ import Shopping from "./pages/categories/Shopping";
 import Health from "./pages/categories/Health";
 import Beauty from "./pages/categories/Beauty";
 import HomeServices from "./pages/categories/HomeServices";
+import Repairs from "./pages/categories/Repairs";
+import Liquor from "./pages/categories/Liquor";
+import Khat from "./pages/categories/Khat";
 import Transport from "./pages/categories/Transport";
 import Essentials from "./pages/categories/Essentials";
 import SpecialOccasions from "./pages/categories/SpecialOccasions";
@@ -147,6 +150,9 @@ const App = () => (
             <Route path="/health" element={<Health />} />
             <Route path="/beauty" element={<Beauty />} />
             <Route path="/home-services" element={<HomeServices />} />
+            <Route path="/repairs" element={<Repairs />} />
+            <Route path="/liquor" element={<Liquor />} />
+            <Route path="/khat" element={<Khat />} />
             <Route path="/transport" element={<Transport />} />
             <Route path="/essentials" element={<Essentials />} />
             <Route path="/special-occasions" element={<SpecialOccasions />} />
