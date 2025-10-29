@@ -25,6 +25,11 @@ const Essentials = () => {
       description: "Short-term rentals nearby",
       link: "/subcategory/airbnb-listings",
     },
+    {
+      title: "Document Printing & Scanning",
+      description: "Print, Scan, Photocopy",
+      link: "/subcategory/printing",
+    },
   ];
 
   return (
