@@ -88,6 +88,7 @@ import WaterRefills from "./pages/subcategories/WaterRefills";
 import GasRefills from "./pages/subcategories/GasRefills";
 import HouseHunting from "./pages/subcategories/HouseHunting";
 import PhoneComputerRepairs from "./pages/subcategories/PhoneComputerRepairs";
+import ApplianceRepairs from "./pages/subcategories/ApplianceRepairs";
 import AirbnbListings from "./pages/subcategories/AirbnbListings";
 import GiftBaskets from "./pages/subcategories/GiftBaskets";
 import EventPlanning from "./pages/subcategories/EventPlanning";
@@ -180,6 +181,7 @@ const App = () => (
             <Route path="/subcategory/gas-refills" element={<GasRefills />} />
             <Route path="/subcategory/house-hunting" element={<HouseHunting />} />
             <Route path="/subcategory/phone-computer-repairs" element={<PhoneComputerRepairs />} />
+            <Route path="/subcategory/appliance-repairs" element={<ApplianceRepairs />} />
             <Route path="/subcategory/airbnb-listings" element={<AirbnbListings />} />
             <Route path="/subcategory/gift-baskets" element={<GiftBaskets />} />
             <Route path="/subcategory/event-planning" element={<EventPlanning />} />
