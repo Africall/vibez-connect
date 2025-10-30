@@ -27,7 +27,7 @@ const Transport = () => {
     <div className="min-h-screen bg-background">
       <div className="container px-4 py-6 max-w-4xl mx-auto">
         <div className="flex items-center gap-4 mb-6">
-          <Link to="/home">
+          <Link to="/">
             <Button variant="ghost" size="icon">
               <ArrowLeft className="h-5 w-5" />
             </Button>
