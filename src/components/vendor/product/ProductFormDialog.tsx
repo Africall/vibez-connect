@@ -72,6 +72,8 @@ export default function ProductFormDialog({ product, onClose, onSuccess, vendorI
         is_available: formData.is_available,
         image_url: formData.image_url || null,
       };
+      console.log("Submitting product with vendor_id =", vendorId);
+
 
       if (product) {
         const { error } = await supabase
