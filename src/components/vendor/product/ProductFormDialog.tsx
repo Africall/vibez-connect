@@ -122,24 +122,30 @@ export default function ProductFormDialog({ product, onClose, onSuccess, vendorI
 
             <div className="space-y-2">
               <Label htmlFor="category">Category *</Label>
-              <Select value={formData.category} onValueChange={(value) => setFormData({ ...formData, category: value })}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select category" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Food & Drinks">Food & Drinks</SelectItem>
-                  <SelectItem value="Fast Food">Fast Food</SelectItem>
-                  <SelectItem value="Beverages">Beverages</SelectItem>
-                  <SelectItem value="Fresh Produce">Fresh Produce</SelectItem>
-                  <SelectItem value="Essentials">Essentials</SelectItem>
-                  <SelectItem value="Beauty">Beauty</SelectItem>
-                  <SelectItem value="Health">Health</SelectItem>
-                  <SelectItem value="Home Services">Home Services</SelectItem>
-                  <SelectItem value="Shopping">Shopping</SelectItem>
-                  <SelectItem value="Other">Other</SelectItem>
-                </SelectContent>
-              </Select>
+              <select
+                id="category"
+                value={formData.category}
+                onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                required
+                className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm 
+                          focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2
+                          disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <option value="">Select category</option>
+                <option value="Food & Drinks">Food & Drinks</option>
+                <option value="Fast Food">Pharmacy</option>
+                <option value="Beverages">Repairs</option>
+                <option value="Fresh Produce">Fresh Produce</option>
+                <option value="Essentials">Liquor Store</option>
+                <option value="Beauty">Beauty & Spa</option>
+                <option value="Health">Health & Fitness</option>
+                <option value="Home Services">Home Services</option>
+                <option value="Shopping">Shopping</option>
+                <option value="Shopping">Auto Services</option>
+                <option value="Other">Other</option>
+              </select>
             </div>
+
           </div>
 
           <div className="space-y-2">
