@@ -54,33 +54,45 @@ export default function AdvancedProductManagement() {
   }, [user, sortBy]);
 
   const fetchProducts = async () => {
-    try {
-      let query = supabase
-        .from('products')
-        .select('*')
-        .eq('vendor_id', user?.id);
+  try {
+    const vendorProfileId =
+      typeof window !== "undefined"
+        ? localStorage.getItem("ml_vendor_profile_id")
+        : null;
 
-      if (sortBy === 'price_low') {
-        query = query.order('price', { ascending: true });
-      } else if (sortBy === 'price_high') {
-        query = query.order('price', { ascending: false });
-      } else if (sortBy === 'stock_low') {
-        query = query.order('stock_quantity', { ascending: true });
-      } else {
-        query = query.order('created_at', { ascending: false });
-      }
-
-      const { data, error } = await query;
-
-      if (error) throw error;
-      setProducts(data || []);
-    } catch (error) {
-      console.error('Error fetching products:', error);
-      toast.error('Failed to load products');
-    } finally {
-      setLoading(false);
+    if (!vendorProfileId) {
+      console.warn("No vendor profile ID found in storage");
+      setProducts([]);
+      return;
     }
-  };
+
+    let query = supabase
+      .from("products")
+      .select("*")
+      .eq("vendor_id", vendorProfileId); // 👈 key change
+
+    if (sortBy === "price_low") {
+      query = query.order("price", { ascending: true });
+    } else if (sortBy === "price_high") {
+      query = query.order("price", { ascending: false });
+    } else if (sortBy === "stock_low") {
+      query = query.order("stock_quantity", { ascending: true });
+    } else {
+      query = query.order("created_at", { ascending: false });
+    }
+
+    const { data, error } = await query;
+
+    if (error) throw error;
+    setProducts(data || []);
+  } catch (error) {
+    console.error("Error fetching products:", error);
+    toast.error("Failed to load products");
+  } finally {
+    setLoading(false);
+  }
+};
+
 
   const getProductStats = () => {
     const totalProducts = products.length;
