@@ -56,50 +56,52 @@ export default function ProductFormDialog({ product, onClose, onSuccess, vendorI
     }
   }, [product]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
+const handleSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
+  setLoading(true);
 
-    try {
-      const productData = {
-        vendor_id: vendorId,
-        name: formData.name,
-        description: formData.description,
-        category: formData.category,
-        price: parseFloat(formData.price),
-        stock_quantity: parseInt(formData.stock_quantity),
-        low_stock_threshold: parseInt(formData.low_stock_threshold),
-        is_available: formData.is_available,
-        image_url: formData.image_url || null,
-      };
-
-
-      if (product) {
-        const { error } = await supabase
-          .from('products')
-          .update(productData)
-          .eq('id', product.id);
-
-        if (error) throw error;
-        toast.success('Product updated successfully');
-      } else {
-        const { error } = await supabase
-          .from('products')
-          .insert([productData]);
-
-        if (error) throw error;
-        toast.success('Product created successfully');
-      }
-
-      onSuccess();
-    } catch (error: any) {
-      toast.error('Failed to save product', {
-        description: error.message,
-      });
-    } finally {
-      setLoading(false);
+  try {
+    const vendorProfileId = localStorage.getItem("ml_vendor_profile_id");
+    if (!vendorProfileId) {
+      toast.error("Vendor profile not found for this account.");
+      return;
     }
-  };
+
+    const productData = {
+      vendor_id: vendorProfileId,
+      name: formData.name,
+      description: formData.description,
+      category: formData.category,
+      price: parseFloat(formData.price),
+      stock_quantity: parseInt(formData.stock_quantity),
+      low_stock_threshold: parseInt(formData.low_stock_threshold),
+      is_available: formData.is_available,
+      image_url: formData.image_url || null,
+    };
+
+    if (product) {
+      const { error } = await supabase
+        .from("products")
+        .update(productData)
+        .eq("id", product.id);
+
+      if (error) throw error;
+      toast.success("Product updated successfully");
+    } else {
+      const { error } = await supabase.from("products").insert([productData]);
+      if (error) throw error;
+      toast.success("Product created successfully");
+    }
+
+    onSuccess();
+  } catch (error: any) {
+    toast.error("Failed to save product", {
+      description: error.message,
+    });
+  } finally {
+    setLoading(false);
+  }
+};
 
   return (
     <Dialog open onOpenChange={onClose}>
