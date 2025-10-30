@@ -188,8 +188,7 @@ export default function NewVendorDashboard() {
 
           <div className="flex items-center gap-2 mt-4 overflow-x-auto pb-2">
             <Button size="sm" className="gap-2" onClick={() => navigate('/vendor/products')}>
-              <Plus className="h-4 w-4" />
-              New Product
+              Products
             </Button>
             <Button size="sm" variant="outline" className="gap-2" onClick={() => navigate('/vendor/orders')}>
               <Package className="h-4 w-4" />
