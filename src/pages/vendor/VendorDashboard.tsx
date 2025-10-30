@@ -10,7 +10,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Store, Package, ShoppingBag, Star, LogOut, Sparkles } from 'lucide-react';
 import ProductManagement from './ProductManagement';
 import OrdersManagement from './OrdersManagement';
-import CommunicationsHub from './CommunicationsHub';
+import CommunicationsfProducHub from './CommunicationsHub';
 
 interface VendorProfile {
   business_name: string;
