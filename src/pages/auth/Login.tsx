@@ -54,6 +54,25 @@ const Login = () => {
         }
 
         const roles = (rolesRows || []).map(r => r.role);
+
+        // 2) if vendor → fetch vendor_profile and store its id
+      if (roles.includes("vendor")) {
+        const { data: vp, error: vpErr } = await supabase
+          .from("vendor_profiles")
+          .select("id")
+          .eq("user_id", data.user.id)
+          .single();
+
+        if (vpErr) {
+          console.error("Vendor profile fetch error:", vpErr.message);
+          toast.error("Your vendor profile was not found. Contact admin.");
+          // you can still route, but your inserts will fail
+        } else {
+          // store for later use (product form, dashboard, etc.)
+          localStorage.setItem("ml_vendor_profile_id", vp.id);
+        }
+      }
+        
         toast.success("Welcome back!");
         routeByRole(roles);
       }
