@@ -200,7 +200,7 @@ export default function AdvancedProductManagement() {
               >
                 <ArrowLeft className="h-5 w-5" />
               </Button>
-              <h1 className="text-2xl font-bold text-gray-900">PRODUCT MANAGEMENTT</h1>
+              <h1 className="text-2xl font-bold text-gray-900">PRODUCT MANAGEMENT</h1>
             </div>
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => setShowAnalytics(true)}>
