@@ -6,8 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
   Store, Package, MessageSquare, Bell, Settings,
-  TrendingUp, ShoppingBag, Users, AlertCircle,
-  Plus, BarChart3, Megaphone
+  Megaphone, BarChart3, Users
 } from 'lucide-react';
 import DashboardMetrics from '@/components/vendor/dashboard/DashboardMetrics';
 import ActiveOrdersPanel from '@/components/vendor/dashboard/ActiveOrdersPanel';
@@ -22,6 +21,7 @@ interface VendorProfile {
   business_type: string;
   is_approved: boolean;
   rating: number;
+  estate_id: string | null;
 }
 
 interface DashboardStats {
@@ -41,6 +41,7 @@ export default function NewVendorDashboard() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const [profile, setProfile] = useState<VendorProfile | null>(null);
+  const [estateName, setEstateName] = useState<string | null>(null);   // 👈 extra state
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [isOpen, setIsOpen] = useState(true);
@@ -62,14 +63,32 @@ export default function NewVendorDashboard() {
 
   const fetchProfile = async () => {
     try {
+      // 1️⃣ get vendor profile
       const { data, error } = await supabase
         .from('vendor_profiles')
-        .select('business_name, business_type, is_approved, rating')
+        .select('business_name, business_type, is_approved, rating, estate_id')
         .eq('user_id', user?.id)
         .single();
 
       if (error) throw error;
       setProfile(data);
+
+      // 2️⃣ if vendor is mapped to an estate, fetch estate name
+      if (data?.estate_id) {
+        const { data: estateRow, error: estateErr } = await supabase
+          .from('estates')
+          .select('name, location')
+          .eq('id', data.estate_id)
+          .single();
+
+        if (!estateErr && estateRow) {
+          // show "Royal Suburbs - Tsavo" or "Nyayo Estate (Embakasi)"
+          const label = estateRow.location
+            ? `${estateRow.name} • ${estateRow.location}`
+            : estateRow.name;
+          setEstateName(label);
+        }
+      }
     } catch (error) {
       console.error('Error fetching profile:', error);
     } finally {
@@ -144,17 +163,29 @@ export default function NewVendorDashboard() {
     <div className="min-h-screen bg-gray-50">
       <header className="bg-white border-b sticky top-0 z-50">
         <div className="container mx-auto px-4 py-3">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-4 flex-wrap">
+            {/* LEFT */}
             <div className="flex items-center gap-4">
               <Store className="h-6 w-6 text-primary" />
               <div>
-                <h1 className="text-xl font-bold text-gray-900">
-                  {profile?.business_name}
+                <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2 flex-wrap">
+                  {profile?.business_name ?? 'My Store'}
+                  {/* estate tag */}
+                  {estateName && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary text-xs">
+                      📍 {estateName}
+                    </span>
+                  )}
                 </h1>
-                <div className="flex items-center gap-2 mt-1">
+                <div className="flex items-center gap-2 mt-1 flex-wrap">
                   <Badge variant={isOpen ? 'default' : 'secondary'} className="text-xs">
                     {isOpen ? '🟢 OPEN NOW' : '🔴 CLOSED'}
                   </Badge>
+                  {profile?.business_type && (
+                    <span className="text-xs text-gray-500">
+                      {profile.business_type}
+                    </span>
+                  )}
                   <span className="text-xs text-gray-500">
                     {currentTime.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
                   </span>
@@ -162,6 +193,7 @@ export default function NewVendorDashboard() {
               </div>
             </div>
 
+            {/* RIGHT */}
             <div className="flex items-center gap-2">
               <Button
                 variant="ghost"
@@ -186,6 +218,7 @@ export default function NewVendorDashboard() {
             </div>
           </div>
 
+          {/* quick actions */}
           <div className="flex items-center gap-2 mt-4 overflow-x-auto pb-2">
             <Button size="sm" className="gap-2" onClick={() => navigate('/vendor/products')}>
               Products
@@ -220,14 +253,11 @@ export default function NewVendorDashboard() {
 
       <main className="container mx-auto px-4 py-6 space-y-6">
         {stats && <DashboardMetrics stats={stats} />}
-
         <ActiveOrdersPanel vendorId={user?.id || ''} />
-
         <div className="grid gap-6 lg:grid-cols-2">
           <PerformanceChart vendorId={user?.id || ''} />
           <TopProducts vendorId={user?.id || ''} />
         </div>
-
         <div className="grid gap-6 lg:grid-cols-2">
           <RecentReviews vendorId={user?.id || ''} />
           <BusinessInsights />

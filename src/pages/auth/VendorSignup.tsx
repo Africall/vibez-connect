@@ -45,6 +45,7 @@ const VendorSignup = () => {
     if (error) {
       console.error('Error fetching estates:', error);
     } else {
+      console.log("Fetched estates:", data);
       setEstates(data || []);
     }
   };
