@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 
@@ -25,10 +24,16 @@ interface ProductFormDialogProps {
   product: Product | null;
   onClose: () => void;
   onSuccess: () => void;
-  vendorId: string;
+  // this might be the auth user id from parent, we will try to use DB vendor first
+  vendorId?: string;
 }
 
-export default function ProductFormDialog({ product, onClose, onSuccess, vendorId }: ProductFormDialogProps) {
+export default function ProductFormDialog({
+  product,
+  onClose,
+  onSuccess,
+  vendorId,
+}: ProductFormDialogProps) {
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -40,7 +45,56 @@ export default function ProductFormDialog({ product, onClose, onSuccess, vendorI
     image_url: '',
   });
   const [loading, setLoading] = useState(false);
+  const [realVendorId, setRealVendorId] = useState<string | null>(null);
+  const [vendorLoading, setVendorLoading] = useState(true);
 
+  // 1. load vendor_profile for logged-in user
+  useEffect(() => {
+    const loadVendor = async () => {
+      try {
+        const {
+          data: { user },
+          error: userErr,
+        } = await supabase.auth.getUser();
+
+        if (userErr) throw userErr;
+        if (!user) {
+          toast.error('Not logged in');
+          return;
+        }
+
+        // grab the vendor_profile that belongs to this user
+        const { data: vp, error: vpErr } = await supabase
+          .from('vendor_profiles')
+          .select('id')
+          .eq('user_id', user.id)
+          .eq('is_approved', true)
+          .maybeSingle();
+
+        if (vpErr) throw vpErr;
+
+        if (vp?.id) {
+          setRealVendorId(vp.id); // 👈 this is what RLS wants
+        } else {
+          // fallback to prop if parent passed correct id
+          if (vendorId) {
+            setRealVendorId(vendorId);
+          } else {
+            toast.error('No approved vendor profile found for this account.');
+          }
+        }
+      } catch (err) {
+        console.error('Error loading vendor profile:', err);
+        toast.error('Failed to load vendor profile');
+      } finally {
+        setVendorLoading(false);
+      }
+    };
+
+    loadVendor();
+  }, [vendorId]);
+
+  // 2. load product into form if editing
   useEffect(() => {
     if (product) {
       setFormData({
@@ -61,14 +115,20 @@ export default function ProductFormDialog({ product, onClose, onSuccess, vendorI
     setLoading(true);
 
     try {
+      // guard: we MUST have the correct vendor_profile.id
+      if (!realVendorId) {
+        toast.error('Vendor profile not found or not approved. Cannot save product.');
+        return;
+      }
+
       const productData = {
-        vendor_id: vendorId,
+        vendor_id: realVendorId, // 👈 IMPORTANT
         name: formData.name,
         description: formData.description,
         category: formData.category,
         price: parseFloat(formData.price),
-        stock_quantity: parseInt(formData.stock_quantity),
-        low_stock_threshold: parseInt(formData.low_stock_threshold),
+        stock_quantity: parseInt(formData.stock_quantity, 10),
+        low_stock_threshold: parseInt(formData.low_stock_threshold, 10),
         is_available: formData.is_available,
         image_url: formData.image_url || null,
       };
@@ -82,16 +142,14 @@ export default function ProductFormDialog({ product, onClose, onSuccess, vendorI
         if (error) throw error;
         toast.success('Product updated successfully');
       } else {
-        const { error } = await supabase
-          .from('products')
-          .insert([productData]);
-
+        const { error } = await supabase.from('products').insert([productData]);
         if (error) throw error;
         toast.success('Product created successfully');
       }
 
       onSuccess();
     } catch (error: any) {
+      console.error(error);
       toast.error('Failed to save product', {
         description: error.message,
       });
@@ -108,6 +166,16 @@ export default function ProductFormDialog({ product, onClose, onSuccess, vendorI
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {/* show small warning if vendor not loaded yet */}
+          {vendorLoading && (
+            <p className="text-xs text-muted-foreground">Loading vendor profile...</p>
+          )}
+          {!vendorLoading && !realVendorId && (
+            <p className="text-xs text-destructive">
+              No approved vendor profile found. Approve vendor first.
+            </p>
+          )}
+
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="name">Product Name *</Label>
@@ -122,23 +190,28 @@ export default function ProductFormDialog({ product, onClose, onSuccess, vendorI
 
             <div className="space-y-2">
               <Label htmlFor="category">Category *</Label>
-              <Select value={formData.category} onValueChange={(value) => setFormData({ ...formData, category: value })}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select category" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Food & Drinks">Food & Drinks</SelectItem>
-                  <SelectItem value="Fast Food">Fast Food</SelectItem>
-                  <SelectItem value="Beverages">Beverages</SelectItem>
-                  <SelectItem value="Fresh Produce">Fresh Produce</SelectItem>
-                  <SelectItem value="Essentials">Essentials</SelectItem>
-                  <SelectItem value="Beauty">Beauty</SelectItem>
-                  <SelectItem value="Health">Health</SelectItem>
-                  <SelectItem value="Home Services">Home Services</SelectItem>
-                  <SelectItem value="Shopping">Shopping</SelectItem>
-                  <SelectItem value="Other">Other</SelectItem>
-                </SelectContent>
-              </Select>
+              <select
+                id="category"
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                value={formData.category}
+                onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                required
+              >
+                <option value="" disabled>
+                  Select category
+                </option>
+                <option value="Food & Drinks">Food & Drinks</option>
+                <option value="Fast Food">Fast Food</option>
+                <option value="Beverages">Beverages</option>
+                <option value="Fresh Produce">Fresh Produce</option>
+                <option value="Essentials">Essentials</option>
+                <option value="Beauty">Beauty</option>
+                <option value="Health">Health</option>
+                <option value="Home Services">Home Services</option>
+                <option value="Shopping">Shopping</option>
+                <option value="Liquor Store">Liquor Store</option>
+                <option value="Other">Other</option>
+              </select>
             </div>
           </div>
 
@@ -218,7 +291,9 @@ export default function ProductFormDialog({ product, onClose, onSuccess, vendorI
 
           <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
             <div>
-              <Label htmlFor="is_available" className="font-medium">Product Available</Label>
+              <Label htmlFor="is_available" className="font-medium">
+                Product Available
+              </Label>
               <p className="text-sm text-gray-600">Allow customers to order this product</p>
             </div>
             <Switch
@@ -229,8 +304,8 @@ export default function ProductFormDialog({ product, onClose, onSuccess, vendorI
           </div>
 
           <div className="flex gap-2 pt-4 border-t">
-            <Button type="submit" disabled={loading} className="flex-1">
-              {loading ? 'Saving...' : (product ? 'Update Product' : 'Create Product')}
+            <Button type="submit" disabled={loading || vendorLoading} className="flex-1">
+              {loading ? 'Saving...' : product ? 'Update Product' : 'Create Product'}
             </Button>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
