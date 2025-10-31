@@ -1,17 +1,99 @@
 import { Link, useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Search, ShoppingBag, UtensilsCrossed, Pill, Sparkles, Home as HomeIcon, Car, Droplet, Gift, Building2, MapPin } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ApartmentSwitcher } from "@/components/ApartmentSwitcher";
 import { useApartment } from "@/contexts/ApartmentContext";
+import { supabase } from "@/integrations/supabase/client"
+import { toast } from "sonner";
 
 const Home = () => {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
   const [apartmentModalOpen, setApartmentModalOpen] = useState(false);
   const { currentApartment, setCurrentApartment } = useApartment();
+  const [loadingPref, setLoadingPref] = useState(true);
+
+  // fetch user's apartment from DB on mount
+  useEffect(() => {
+    const loadUserApartment = async () => {
+      try {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+
+        if (!user) {
+          // not logged in → keep localStorage apartment
+          setLoadingPref(false);
+          return;
+        }
+
+        // get their preference
+        const { data: pref, error } = await supabase
+          .from("user_preferences")
+          .select(
+            `
+            estate_id,
+            apartment_name,
+            house_name,
+            estates (
+              id,
+              name,
+              location
+            )
+          `
+          )
+          .eq("user_id", user.id)
+          .maybeSingle();
+
+        if (error) {
+          console.error("Error loading user_preferences:", error);
+          setLoadingPref(false);
+          return;
+        }
+
+        // if user picked "general location" earlier → estate_id is null
+        if (pref && !pref.estate_id) {
+          setCurrentApartment({
+            id: "general-location",
+            name: "General Location",
+            unitCount: 0,
+            hasPhases: false,
+          });
+          setLoadingPref(false);
+          return;
+        }
+
+        // if they have a real estate_id
+        if (pref && pref.estate_id) {
+          // prefer joined estate name if available
+          const estateName = pref.estates?.name || pref.apartment_name || "Selected Estate";
+
+          setCurrentApartment({
+            id: pref.estate_id,
+            name: estateName,
+            // we don't know phases from here yet, so keep them simple
+            unitCount: 0,
+            hasPhases: false,
+            house_name: pref.house_name || undefined,
+          });
+
+          setLoadingPref(false);
+          return;
+        }
+
+        // no pref row → leave current context/localStorage
+        setLoadingPref(false);
+      } catch (err) {
+        console.error("Error loading apartment preference:", err);
+        setLoadingPref(false);
+      }
+    };
+
+    loadUserApartment();
+  }, [setCurrentApartment]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();

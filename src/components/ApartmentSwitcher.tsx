@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Building2, Search, Check, Plus, MapPin } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Building2, Search, Check, Plus } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -10,14 +10,15 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 interface Apartment {
   id: string;
   name: string;
-  phase?: number;
-  unitCount: number;
-  hasPhases: boolean;
-  phaseCount?: number;
+  location?: string | null;
+  address?: string | null;
+  total_units?: number | null;
 }
 
 interface ApartmentSwitcherProps {
@@ -27,48 +28,6 @@ interface ApartmentSwitcherProps {
   onApartmentSelect: (apartment: Apartment) => void;
 }
 
-// Mock data - replace with real data from your backend
-const APARTMENTS: Apartment[] = [
-  {
-    id: "royal-suburbs-phase-1",
-    name: "Royal Suburbs by Tsavo",
-    phase: 1,
-    unitCount: 500,
-    hasPhases: true,
-    phaseCount: 4,
-  },
-  {
-    id: "royal-suburbs-phase-2",
-    name: "Royal Suburbs by Tsavo",
-    phase: 2,
-    unitCount: 500,
-    hasPhases: true,
-    phaseCount: 4,
-  },
-  {
-    id: "royal-suburbs-phase-3",
-    name: "Royal Suburbs by Tsavo",
-    phase: 3,
-    unitCount: 500,
-    hasPhases: true,
-    phaseCount: 4,
-  },
-  {
-    id: "royal-suburbs-phase-4",
-    name: "Royal Suburbs by Tsavo",
-    phase: 4,
-    unitCount: 500,
-    hasPhases: true,
-    phaseCount: 4,
-  },
-  {
-    id: "greenview-apartments",
-    name: "Greenview Apartments",
-    unitCount: 300,
-    hasPhases: false,
-  },
-];
-
 export function ApartmentSwitcher({
   open,
   onOpenChange,
@@ -77,16 +36,42 @@ export function ApartmentSwitcher({
 }: ApartmentSwitcherProps) {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
+  const [estates, setEstates] = useState<Apartment[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const filteredApartments = APARTMENTS.filter((apt) =>
-    `${apt.name}${apt.phase ? ` Phase ${apt.phase}` : ""}`
+  // fetch estates from DB
+  useEffect(() => {
+    if (!open) return; // only load when modal opens
+    const fetchEstates = async () => {
+      setLoading(true);
+      try {
+        const { data, error } = await supabase
+          .from("estates")
+          .select("id, name, location, address, total_units, is_approved")
+          .eq("is_approved", true)
+          .order("name", { ascending: true });
+
+        if (error) throw error;
+        setEstates(data || []);
+      } catch (err) {
+        console.error("Error loading estates:", err);
+        toast.error("Failed to load estates");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchEstates();
+  }, [open]);
+
+  const filtered = estates.filter((apt) =>
+    `${apt.name} ${apt.location ?? ""} ${apt.address ?? ""}`
       .toLowerCase()
       .includes(searchQuery.toLowerCase())
   );
 
   const handleSelect = (apartment: Apartment) => {
-    console.log("🏢 Apartment selected:", apartment);
-    onApartmentSelect(apartment);
+    onApartmentSelect(apartment);     // 👈 only update UI/context
     onOpenChange(false);
   };
 
@@ -113,44 +98,44 @@ export function ApartmentSwitcher({
 
         {/* Apartment List */}
         <div className="space-y-2 max-h-96 overflow-y-auto">
-          {filteredApartments.map((apartment) => {
-            const isSelected = currentApartment?.id === apartment.id;
-            return (
-              <button
-                key={apartment.id}
-                onClick={() => handleSelect(apartment)}
-                className={`w-full p-4 border rounded-lg hover:border-primary hover:bg-primary/5 transition-all text-left ${
-                  isSelected ? "border-primary bg-primary/5" : ""
-                }`}
-              >
-                <div className="flex items-start justify-between">
-                  <div className="flex items-start gap-3">
-                    <Building2 className="h-6 w-6 text-primary mt-1" />
-                    <div>
-                      <p className="font-medium text-foreground">
-                        {apartment.name}
-                        {apartment.phase && ` - Phase ${apartment.phase}`}
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        {apartment.hasPhases
-                          ? `${apartment.phaseCount} phases • `
-                          : ""}
-                        {apartment.unitCount} units
-                      </p>
-                      {apartment.hasPhases && (
-                        <p className="text-xs text-primary mt-1">
-                          Access to all phases & vendors
+          {loading ? (
+            <p className="text-sm text-muted-foreground">Loading apartments...</p>
+          ) : filtered.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No apartments found.</p>
+          ) : (
+            filtered.map((apartment) => {
+              const isSelected = currentApartment?.id === apartment.id;
+              return (
+                <button
+                  key={apartment.id}
+                  onClick={() => handleSelect(apartment)}
+                  className={`w-full p-4 border rounded-lg hover:border-primary hover:bg-primary/5 transition-all text-left ${
+                    isSelected ? "border-primary bg-primary/5" : ""
+                  }`}
+                >
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-start gap-3">
+                      <Building2 className="h-6 w-6 text-primary mt-1" />
+                      <div>
+                        <p className="font-medium text-foreground">
+                          {apartment.name}
                         </p>
-                      )}
+                        <p className="text-sm text-muted-foreground">
+                          {apartment.location || apartment.address || "No location"}
+                        </p>
+                        {typeof apartment.total_units === "number" && (
+                          <p className="text-xs text-muted-foreground mt-1">
+                            {apartment.total_units} units
+                          </p>
+                        )}
+                      </div>
                     </div>
+                    {isSelected && <Check className="h-5 w-5 text-primary flex-shrink-0" />}
                   </div>
-                  {isSelected && (
-                    <Check className="h-5 w-5 text-primary flex-shrink-0" />
-                  )}
-                </div>
-              </button>
-            );
-          })}
+                </button>
+              );
+            })
+          )}
         </div>
 
         {/* Register New Apartment */}

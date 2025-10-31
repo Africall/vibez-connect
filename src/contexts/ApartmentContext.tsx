@@ -7,6 +7,7 @@ interface Apartment {
   unitCount: number;
   hasPhases: boolean;
   phaseCount?: number;
+  house_name?: string;
 }
 
 interface ApartmentContextType {

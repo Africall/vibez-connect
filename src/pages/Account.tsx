@@ -38,7 +38,7 @@ const Account = () => {
     });
 
     setTimeout(() => {
-      navigate("/auth/login");
+      navigate("/");
     }, 500);
   };
 
