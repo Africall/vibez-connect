@@ -1,22 +1,94 @@
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Package, MapPin, CreditCard, Wallet, Star, Gift, Settings, HelpCircle, LogOut, ArrowLeft } from "lucide-react";
+import {
+  Package,
+  MapPin,
+  CreditCard,
+  Wallet,
+  Star,
+  Gift,
+  Settings,
+  HelpCircle,
+  LogOut,
+  ArrowLeft,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/lib/supabaseClient";
+
+interface ProfileData {
+  name: string;
+  email: string;
+  phone?: string;
+}
 
 const Account = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const [profile, setProfile] = useState<ProfileData | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+
     toast({
       title: "Logged out successfully",
       description: "Come back soon!",
     });
+
     setTimeout(() => {
-      navigate("/");
-    }, 1000);
+      navigate("/auth/login");
+    }, 500);
   };
+
+  // fetch current logged in user
+  useEffect(() => {
+    const fetchUser = async () => {
+      setLoading(true);
+      try {
+        const {
+          data: { user },
+          error,
+        } = await supabase.auth.getUser();
+
+        if (error) throw error;
+        if (!user) {
+          navigate("/auth/login");
+          return;
+        }
+
+        // try to read from user metadata first
+        const fullName =
+          (user.user_metadata as any)?.full_name ||
+          (user.user_metadata as any)?.name ||
+          user.email?.split("@")[0] ||
+          "MtaaLoop User";
+
+        const phone =
+          (user.user_metadata as any)?.phone ||
+          (user.user_metadata as any)?.phone_number ||
+          "";
+
+        setProfile({
+          name: fullName,
+          email: user.email ?? "",
+          phone,
+        });
+      } catch (err) {
+        console.error("Error loading user:", err);
+        toast({
+          title: "Could not load your account",
+          description: "Please login again.",
+          variant: "destructive",
+        });
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchUser();
+  }, [navigate, toast]);
 
   const stats = [
     { label: "Total Orders", value: 47 },
@@ -40,7 +112,7 @@ const Account = () => {
     <div className="min-h-screen bg-background">
       <div className="container px-4 py-6 max-w-4xl mx-auto">
         <div className="flex items-center gap-4 mb-6">
-          <Link to="/">
+          <Link to="/home">
             <Button variant="ghost" size="icon">
               <ArrowLeft className="h-5 w-5" />
             </Button>
@@ -51,15 +123,21 @@ const Account = () => {
         <Card className="p-6 mb-6">
           <div className="flex items-center gap-4 mb-4">
             <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center text-4xl">
-              👤
+              {profile?.name?.charAt(0)?.toUpperCase() ?? "👤"}
             </div>
             <div>
-              <h2 className="text-2xl font-bold">John Kamau</h2>
-              <p className="text-sm text-muted-foreground">john.kamau@email.com</p>
-              <p className="text-sm text-muted-foreground">0712345678</p>
+              <h2 className="text-2xl font-bold">
+                {loading ? "Loading..." : profile?.name ?? "MtaaLoop User"}
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                {loading ? "..." : profile?.email ?? ""}
+              </p>
+              {profile?.phone ? (
+                <p className="text-sm text-muted-foreground">{profile.phone}</p>
+              ) : null}
             </div>
           </div>
-          <Button variant="outline" className="w-full">
+          <Button variant="outline" className="w-full" onClick={() => navigate("/account/settings")}>
             Edit Profile
           </Button>
         </Card>
@@ -90,7 +168,7 @@ const Account = () => {
             </Link>
           ))}
 
-          <Card 
+          <Card
             className="p-4 hover:bg-destructive/10 transition-colors cursor-pointer border-destructive/20"
             onClick={handleLogout}
           >

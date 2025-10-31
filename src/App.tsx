@@ -131,19 +131,71 @@ const App = () => (
             <Route path="/auth/estate-signup" element={<EstateSignup />} />
             <Route path="/auth/rider-signup" element={<RiderSignup />} />
             <Route path="/pending-approval" element={<PendingApproval />} />
-            <Route path="/apartment-selection" element={<ApartmentSelection />} />
-            <Route path="/home" element={<Home />} />
-            <Route path="/cart" element={<Cart />} />
-            <Route path="/checkout" element={<Checkout />} />
-            <Route path="/orders/:orderId" element={<OrderTracking />} />
-            <Route path="/account" element={<Account />} />
-            <Route path="/account/addresses" element={<Addresses />} />
-            <Route path="/account/payments" element={<PaymentMethods />} />
-            <Route path="/account/reviews" element={<Reviews />} />
-            <Route path="/account/settings" element={<Settings />} />
-            <Route path="/account/wallet" element={<Wallet />} />
-            <Route path="/account/orders" element={<MyOrders />} />
-            <Route path="/refer" element={<Refer />} />
+            <Route path="/apartment-selection" element={
+              <ProtectedRoute>
+                <ApartmentSelection />
+              </ProtectedRoute>
+            } />
+            <Route path="/home" element={
+              <ProtectedRoute>
+                <Home />
+              </ProtectedRoute>
+            } />
+            <Route path="/cart" element={
+              <ProtectedRoute>
+                <Cart />
+              </ProtectedRoute>
+            } />
+            <Route path="/checkout" element={
+              <ProtectedRoute>
+                <Checkout />
+              </ProtectedRoute>
+            } />
+            <Route path="/orders/:orderId" element={
+              <ProtectedRoute>
+                <OrderTracking />
+              </ProtectedRoute>
+            } />
+            <Route path="/account" element={
+              <ProtectedRoute>
+                <Account />
+              </ProtectedRoute>
+            } />
+            <Route path="/account/addresses" element={
+              <ProtectedRoute>
+                <Addresses />
+              </ProtectedRoute>
+            } />
+            <Route path="/account/payments" element={
+              <ProtectedRoute>
+                <PaymentMethods />
+              </ProtectedRoute>
+            } />
+            <Route path="/account/reviews" element={
+              <ProtectedRoute>
+                <Reviews />
+              </ProtectedRoute>
+            } />
+            <Route path="/account/settings" element={
+              <ProtectedRoute>
+                <Settings />
+              </ProtectedRoute>
+            } />
+            <Route path="/account/wallet" element={
+              <ProtectedRoute>
+                <Wallet />
+              </ProtectedRoute>
+            } />
+            <Route path="/account/orders" element={
+              <ProtectedRoute>
+                <MyOrders />
+              </ProtectedRoute>
+            } />
+            <Route path="/refer" element={
+              <ProtectedRoute>
+                <Refer />
+              </ProtectedRoute>
+            } />
             <Route path="/help" element={<Help />} />
             <Route path="/food-drinks" element={<FoodDrinks />} />
             <Route path="/shopping" element={<Shopping />} />
