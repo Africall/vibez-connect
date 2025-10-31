@@ -14,14 +14,29 @@ const Login = () => {
   const [formData, setFormData] = useState({ email: "", password: "" });
   const [submitting, setSubmitting] = useState(false);
 
-  const routeByRole = (roles: string[] | null | undefined) => {
-    // Priority: vendor > rider > estate
+  const routeByRole = async (roles: string[] | null | undefined, userId: string) => {
+    // 1. role-based routes
     if (roles?.includes("vendor")) return navigate("/vendor/dashboard");
     if (roles?.includes("rider")) return navigate("/rider/dashboard");
-    if (roles?.includes("estate")) return navigate("/estate/dashboard");
-    // Default if no role row or not matched
+    if (roles?.includes("estate") || roles?.includes("estate_manager"))
+      return navigate("/estate/dashboard");
+
+    // 2. no role -> check if user has already picked estate
+    const { data: prefs, error: prefsErr } = await supabase
+      .from("user_preferences")
+      .select("estate_id")
+      .eq("user_id", userId)
+      .maybeSingle();
+
+    if (!prefsErr && prefs?.estate_id) {
+      // they already picked → send to home
+      return navigate("/home");
+    }
+
+    // 3. first time → force select
     return navigate("/apartment-selection");
   };
+
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -50,7 +65,7 @@ const Login = () => {
           // If RLS blocks or table missing, fail soft and keep default flow
           console.error("Roles fetch error:", rolesErr.message);
           toast.message("Welcome back!", { description: "Continuing without role mapping." });
-          return routeByRole(null);
+          return routeByRole(null, data.user.id);
         }
 
         const roles = (rolesRows || []).map(r => r.role);
@@ -74,7 +89,7 @@ const Login = () => {
       }
         
         toast.success("Welcome back!");
-        routeByRole(roles);
+        await routeByRole(roles, data.user.id);
       }
     } catch (err) {
       console.error("Login error:", err);
