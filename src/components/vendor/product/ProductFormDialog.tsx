@@ -7,12 +7,14 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
+import Essentials from '@/pages/categories/Essentials';
 
 interface Product {
   id: string;
   name: string;
   description: string;
   category: string;
+  subcategory?: string | null;
   price: number;
   stock_quantity: number;
   low_stock_threshold: number;
@@ -24,9 +26,55 @@ interface ProductFormDialogProps {
   product: Product | null;
   onClose: () => void;
   onSuccess: () => void;
-  // this might be the auth user id from parent, we will try to use DB vendor first
+  // might be passed from parent, but we prefer to look up vendor_profile
   vendorId?: string;
 }
+
+// 👇 your category → subcategory map
+const CATEGORY_MAP: Record<string, string[]> = {
+  'Food & Drinks': [
+    'Traditional Kenyan Food',
+    'Quick Bites & Street Food',
+    'Fast Food',
+    'Fresh Juices & Beverages',
+    'Butchery & Fresh Meat',
+    'Other',
+  ],
+  'Health & Wellness': [
+    'Pharmacy & Chemist',
+  ],
+  'Beauty & Spa': [
+    'Hair Services',
+    'Nails & Manicure',
+    'Massage & Spa',
+    'Makeup Services',
+  ],
+  'Auto Services': [
+    'Car Wash (Mobile)',
+    'Car Hire Services',
+    'Errands & Courier',
+  ],
+  'Liquor Store': [
+    'Liquor Hub',
+    'Jaba (Khat)',
+  ],
+  'Home Services': [
+    'House Cleaning',
+    'Laundry Services',
+    'Carpet & Upholstery Cleaning',
+    'Airbnb Cleaning Services',
+  ],
+  Repairs: [
+    'Phone & Computer Repairs',
+    'Appliance Repairs',
+    'Plumbing Repairs',
+    'Electrical Repairs',
+  ],
+  'Minimart (Shopping)': [],
+  'Fashion & Clothing': [],
+  Groceries: [],
+  Essentials: [],
+};
 
 export default function ProductFormDialog({
   product,
@@ -38,6 +86,7 @@ export default function ProductFormDialog({
     name: '',
     description: '',
     category: '',
+    subcategory: '',
     price: '',
     stock_quantity: '',
     low_stock_threshold: '10',
@@ -63,7 +112,6 @@ export default function ProductFormDialog({
           return;
         }
 
-        // grab the vendor_profile that belongs to this user
         const { data: vp, error: vpErr } = await supabase
           .from('vendor_profiles')
           .select('id')
@@ -74,14 +122,12 @@ export default function ProductFormDialog({
         if (vpErr) throw vpErr;
 
         if (vp?.id) {
-          setRealVendorId(vp.id); // 👈 this is what RLS wants
+          setRealVendorId(vp.id);
+        } else if (vendorId) {
+          // fallback
+          setRealVendorId(vendorId);
         } else {
-          // fallback to prop if parent passed correct id
-          if (vendorId) {
-            setRealVendorId(vendorId);
-          } else {
-            toast.error('No approved vendor profile found for this account.');
-          }
+          toast.error('No approved vendor profile found for this account.');
         }
       } catch (err) {
         console.error('Error loading vendor profile:', err);
@@ -101,6 +147,7 @@ export default function ProductFormDialog({
         name: product.name,
         description: product.description || '',
         category: product.category,
+        subcategory: product.subcategory || '',
         price: product.price.toString(),
         stock_quantity: product.stock_quantity.toString(),
         low_stock_threshold: product.low_stock_threshold.toString(),
@@ -110,19 +157,33 @@ export default function ProductFormDialog({
     }
   }, [product]);
 
+  // derive subcategories for current category
+  const currentSubcategories =
+    formData.category && CATEGORY_MAP[formData.category]
+      ? CATEGORY_MAP[formData.category]
+      : [];
+
+  const handleCategoryChange = (value: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      category: value,
+      // reset subcategory if category changes
+      subcategory: '',
+    }));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
 
     try {
-      // guard: we MUST have the correct vendor_profile.id
       if (!realVendorId) {
         toast.error('Vendor profile not found or not approved. Cannot save product.');
         return;
       }
 
-      const productData = {
-        vendor_id: realVendorId, // 👈 IMPORTANT
+      const productData: any = {
+        vendor_id: realVendorId,
         name: formData.name,
         description: formData.description,
         category: formData.category,
@@ -132,6 +193,11 @@ export default function ProductFormDialog({
         is_available: formData.is_available,
         image_url: formData.image_url || null,
       };
+
+      // only add subcategory if present
+      if (formData.subcategory) {
+        productData.subcategory = formData.subcategory;
+      }
 
       if (product) {
         const { error } = await supabase
@@ -166,7 +232,6 @@ export default function ProductFormDialog({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* show small warning if vendor not loaded yet */}
           {vendorLoading && (
             <p className="text-xs text-muted-foreground">Loading vendor profile...</p>
           )}
@@ -192,28 +257,48 @@ export default function ProductFormDialog({
               <Label htmlFor="category">Category *</Label>
               <select
                 id="category"
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                 value={formData.category}
-                onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                onChange={(e) => handleCategoryChange(e.target.value)}
                 required
               >
                 <option value="" disabled>
                   Select category
                 </option>
                 <option value="Food & Drinks">Food & Drinks</option>
-                <option value="Fast Food">Fast Food</option>
-                <option value="Beverages">Beverages</option>
-                <option value="Fresh Produce">Fresh Produce</option>
-                <option value="Essentials">Essentials</option>
-                <option value="Beauty">Beauty</option>
-                <option value="Health">Health</option>
-                <option value="Home Services">Home Services</option>
-                <option value="Shopping">Shopping</option>
+                <option value="Health & Wellness">Health & Wellness</option>
+                <option value="Beauty & Spa">Beauty & Spa</option>
+                <option value="Auto Services">Auto Services</option>
                 <option value="Liquor Store">Liquor Store</option>
-                <option value="Other">Other</option>
+                <option value="Home Services">Home Services</option>
+                <option value="Repairs">Repairs</option>
+                <option value="Minimart (Shopping)">Minimart (Shopping)</option>
+                <option value="Fashion & Clothing">Fashion & Clothing</option>
+                <option value="Groceries">Groceries</option>
+                <option value="Essentials">Essentials</option>
               </select>
             </div>
           </div>
+
+          {/* Subcategory (only show when category has children) */}
+          {formData.category && currentSubcategories.length > 0 && (
+            <div className="space-y-2">
+              <Label htmlFor="subcategory">Subcategory</Label>
+              <select
+                id="subcategory"
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                value={formData.subcategory}
+                onChange={(e) => setFormData({ ...formData, subcategory: e.target.value })}
+              >
+                <option value="">Select subcategory</option>
+                {currentSubcategories.map((sub) => (
+                  <option key={sub} value={sub}>
+                    {sub}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div className="space-y-2">
             <Label htmlFor="description">Description</Label>
