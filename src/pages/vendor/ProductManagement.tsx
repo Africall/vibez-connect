@@ -2,51 +2,78 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Edit, Trash2 } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Plus, Edit, Trash2, AlertCircle, ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
-
-interface Product {
-  id: string;
-  name: string;
-  description: string;
-  category: string;
-  price: number;
-  image_url: string | null;
-  is_available: boolean;
-}
+import ProductFormDialog from '@/components/vendor/product/ProductFormDialog';
+import { Product } from '@/types/database';
 
 interface ProductManagementProps {
   vendorId: string;
+  onSwitchToCategories?: () => void;
 }
 
-export default function ProductManagement({ vendorId }: ProductManagementProps) {
+export default function ProductManagement({ vendorId, onSwitchToCategories }: ProductManagementProps) {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
-  const [formData, setFormData] = useState({
-    name: '',
-    description: '',
-    category: '',
-    price: '',
-    image_url: '',
-  });
+  const [hasCategories, setHasCategories] = useState(false);
+  const [checkingCategories, setCheckingCategories] = useState(true);
+  const [realVendorId, setRealVendorId] = useState<string | null>(null);
 
   useEffect(() => {
-    fetchProducts();
+    loadVendorAndCheckCategories();
   }, [vendorId]);
 
-  const fetchProducts = async () => {
+  const loadVendorAndCheckCategories = async () => {
     try {
+      setCheckingCategories(true);
+      
+      // Get vendor profile ID from user_id
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { data: profile } = await supabase
+        .from('vendor_profiles')
+        .select('id')
+        .eq('user_id', user.id)
+        .single();
+
+      if (profile) {
+        setRealVendorId(profile.id);
+        
+        // Check if vendor has categories
+        const { data: categories } = await supabase
+          .from('vendor_categories')
+          .select('id')
+          .eq('vendor_id', profile.id)
+          .limit(1);
+
+        setHasCategories((categories?.length || 0) > 0);
+        
+        if ((categories?.length || 0) > 0) {
+          fetchProducts(profile.id);
+        }
+      }
+    } catch (error) {
+      console.error('Error checking categories:', error);
+    } finally {
+      setCheckingCategories(false);
+    }
+  };
+
+  const fetchProducts = async (vId?: string) => {
+    try {
+      setLoading(true);
+      const targetVendorId = vId || realVendorId;
+      if (!targetVendorId) return;
+
       const { data, error } = await supabase
         .from('products')
         .select('*')
-        .eq('vendor_id', vendorId)
+        .eq('vendor_id', targetVendorId)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -59,45 +86,6 @@ export default function ProductManagement({ vendorId }: ProductManagementProps) 
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    try {
-      const productData = {
-        vendor_id: vendorId,
-        name: formData.name,
-        description: formData.description,
-        category: formData.category,
-        price: parseFloat(formData.price),
-        image_url: formData.image_url || null,
-      };
-
-      if (editingProduct) {
-        const { error } = await supabase
-          .from('products')
-          .update(productData)
-          .eq('id', editingProduct.id);
-
-        if (error) throw error;
-        toast.success('Product updated successfully');
-      } else {
-        const { error } = await supabase
-          .from('products')
-          .insert([productData]);
-
-        if (error) throw error;
-        toast.success('Product added successfully');
-      }
-
-      setDialogOpen(false);
-      resetForm();
-      fetchProducts();
-    } catch (error: any) {
-      toast.error('Failed to save product', {
-        description: error.message,
-      });
-    }
-  };
 
   const toggleAvailability = async (product: Product) => {
     try {
@@ -133,107 +121,59 @@ export default function ProductManagement({ vendorId }: ProductManagementProps) 
 
   const openEditDialog = (product: Product) => {
     setEditingProduct(product);
-    setFormData({
-      name: product.name,
-      description: product.description || '',
-      category: product.category,
-      price: product.price.toString(),
-      image_url: product.image_url || '',
-    });
     setDialogOpen(true);
   };
 
-  const resetForm = () => {
+  const handleProductSuccess = () => {
+    setDialogOpen(false);
     setEditingProduct(null);
-    setFormData({
-      name: '',
-      description: '',
-      category: '',
-      price: '',
-      image_url: '',
-    });
+    fetchProducts();
   };
 
-  if (loading) {
-    return <div className="text-center py-8">Loading products...</div>;
+  if (checkingCategories || loading) {
+    return <div className="text-center py-8">Loading...</div>;
+  }
+
+  if (!hasCategories) {
+    return (
+      <Alert className="border-amber-500">
+        <AlertCircle className="h-5 w-5 text-amber-500" />
+        <AlertTitle className="text-lg font-semibold">Categories Required</AlertTitle>
+        <AlertDescription className="mt-2 space-y-3">
+          <p>
+            Before you can add products, you need to set up your product categories first.
+            Categories help organize your products (e.g., "Main Dishes", "Sides", "Beverages").
+          </p>
+          <Button onClick={onSwitchToCategories} variant="default">
+            <ArrowRight className="mr-2 h-4 w-4" />
+            Go to Category Management
+          </Button>
+        </AlertDescription>
+      </Alert>
+    );
   }
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold">Product Managementt</h2>
-        <Dialog open={dialogOpen} onOpenChange={(open) => {
-          setDialogOpen(open);
-          if (!open) resetForm();
-        }}>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
-              Add Product
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>
-                {editingProduct ? 'Edit Product' : 'Add New Product'}
-              </DialogTitle>
-            </DialogHeader>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="name">Product Name</Label>
-                <Input
-                  id="name"
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="category">Category</Label>
-                <Input
-                  id="category"
-                  value={formData.category}
-                  onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="price">Price (KES)</Label>
-                <Input
-                  id="price"
-                  type="number"
-                  step="0.01"
-                  value={formData.price}
-                  onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="description">Description</Label>
-                <Textarea
-                  id="description"
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  rows={3}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="image_url">Image URL</Label>
-                <Input
-                  id="image_url"
-                  type="url"
-                  value={formData.image_url}
-                  onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
-                  placeholder="https://..."
-                />
-              </div>
-              <Button type="submit" className="w-full">
-                {editingProduct ? 'Update Product' : 'Add Product'}
-              </Button>
-            </form>
-          </DialogContent>
-        </Dialog>
+        <h2 className="text-2xl font-bold">Product Management</h2>
+        <Button onClick={() => setDialogOpen(true)}>
+          <Plus className="mr-2 h-4 w-4" />
+          Add Product
+        </Button>
       </div>
+
+      {dialogOpen && (
+        <ProductFormDialog
+          product={editingProduct}
+          onClose={() => {
+            setDialogOpen(false);
+            setEditingProduct(null);
+          }}
+          onSuccess={handleProductSuccess}
+          vendorId={realVendorId || undefined}
+        />
+      )}
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {products.map((product) => (

@@ -10,7 +10,8 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Store, Package, ShoppingBag, Star, LogOut, Sparkles } from 'lucide-react';
 import ProductManagement from './ProductManagement';
 import OrdersManagement from './OrdersManagement';
-import CommunicationsfProducHub from './CommunicationsHub';
+import CommunicationsHub from './CommunicationsHub';
+import CategoryManagement from './CategoryManagement';
 
 interface VendorProfile {
   business_name: string;
@@ -25,6 +26,8 @@ export default function VendorDashboard() {
   const navigate = useNavigate();
   const [profile, setProfile] = useState<VendorProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState('overview');
+  const [realVendorId, setRealVendorId] = useState<string | null>(null);
 
   useEffect(() => {
     if (user) {
@@ -36,12 +39,13 @@ export default function VendorDashboard() {
     try {
       const { data, error } = await supabase
         .from('vendor_profiles')
-        .select('business_name, business_type, is_approved, rating, total_orders')
+        .select('id, business_name, business_type, is_approved, rating, total_orders')
         .eq('user_id', user?.id)
         .single();
 
       if (error) throw error;
       setProfile(data);
+      setRealVendorId(data?.id || null);
     } catch (error) {
       console.error('Error fetching profile:', error);
     } finally {
@@ -156,9 +160,10 @@ export default function VendorDashboard() {
         )}
 
         {profile?.is_approved && (
-          <Tabs defaultValue="overview" className="space-y-4">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
             <TabsList>
               <TabsTrigger value="overview">Overview</TabsTrigger>
+              <TabsTrigger value="categories">Categories</TabsTrigger>
               <TabsTrigger value="products">Products</TabsTrigger>
               <TabsTrigger value="orders">Orders</TabsTrigger>
             </TabsList>
@@ -183,15 +188,19 @@ export default function VendorDashboard() {
               </Card>
             </TabsContent>
 
+            <TabsContent value="categories">
+              <CategoryManagement vendorId={realVendorId || ''} />
+            </TabsContent>
+
             <TabsContent value="products">
-              <ProductManagement vendorId={user?.id || ''} />
+              <ProductManagement 
+                vendorId={realVendorId || ''} 
+                onSwitchToCategories={() => setActiveTab('categories')}
+              />
             </TabsContent>
 
             <TabsContent value="orders">
-              <OrdersManagement vendorId={user?.id || ''} />
-            </TabsContent>
-            <TabsContent value="orders">
-              <CommunicationsHub />
+              <OrdersManagement vendorId={realVendorId || ''} />
             </TabsContent>
           </Tabs>
         )}

@@ -7,10 +7,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   Search, Plus, Filter, Download, BarChart3, PackageSearch,
-  TrendingUp, AlertCircle, Eye, Edit, Trash2, Copy, ToggleLeft, ArrowLeft
+  TrendingUp, AlertCircle, Eye, Edit, Trash2, Copy, ToggleLeft, ArrowLeft, Layers
 } from 'lucide-react';
 import { toast } from 'sonner';
 import ProductFormDialog from '@/components/vendor/product/ProductFormDialog';
@@ -46,12 +47,58 @@ export default function AdvancedProductManagement() {
   const [showFormDialog, setShowFormDialog] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [showAnalytics, setShowAnalytics] = useState(false);
+  const [hasCategories, setHasCategories] = useState(false);
+  const [checkingCategories, setCheckingCategories] = useState(true);
 
   useEffect(() => {
     if (user) {
+      checkCategories();
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (user && hasCategories) {
       fetchProducts();
     }
-  }, [user, sortBy]);
+  }, [user, sortBy, hasCategories]);
+
+  const checkCategories = async () => {
+    try {
+      setCheckingCategories(true);
+      const vendorProfileId =
+        typeof window !== 'undefined'
+          ? localStorage.getItem('ml_vendor_profile_id')
+          : null;
+
+      if (!vendorProfileId) {
+        setCheckingCategories(false);
+        setLoading(false);
+        return;
+      }
+
+      const { data: categories } = await supabase
+        .from('vendor_categories')
+        .select('id')
+        .eq('vendor_id', vendorProfileId)
+        .limit(1);
+
+      const hasCats = (categories?.length || 0) > 0;
+      setHasCategories(hasCats);
+      
+      // Redirect to categories page if no categories exist
+      if (!hasCats) {
+        toast.error('Please set up your categories first');
+        setTimeout(() => {
+          navigate('/vendor/categories');
+        }, 1500);
+      }
+    } catch (error) {
+      console.error('Error checking categories:', error);
+    } finally {
+      setCheckingCategories(false);
+      setLoading(false);
+    }
+  };
 
   const fetchProducts = async () => {
   try {
@@ -191,10 +238,50 @@ export default function AdvancedProductManagement() {
   const stats = getProductStats();
   const filteredProducts = filterProducts();
 
-  if (loading) {
+  if (checkingCategories || loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  if (!hasCategories) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <header className="bg-white border-b sticky top-0 z-40">
+          <div className="container mx-auto px-4 py-4">
+            <div className="flex items-center gap-4">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => navigate('/vendor/portal')}
+              >
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
+              <h1 className="text-2xl font-bold text-gray-900">PRODUCT MANAGEMENT</h1>
+            </div>
+          </div>
+        </header>
+        <main className="container mx-auto px-4 py-6">
+          <Alert className="border-amber-500 max-w-2xl mx-auto mt-12">
+            <Layers className="h-5 w-5 text-amber-500" />
+            <AlertTitle className="text-lg font-semibold">Categories Required</AlertTitle>
+            <AlertDescription className="mt-2 space-y-3">
+              <p>
+                Before you can add products, you need to set up your product categories first.
+                Categories help organize your products (e.g., "Main Dishes", "Sides", "Beverages").
+              </p>
+              <p className="text-sm text-muted-foreground">
+                This is a one-time setup that will make managing your products much easier.
+              </p>
+              <Button onClick={() => navigate('/vendor/categories')} variant="default">
+                <Layers className="mr-2 h-4 w-4" />
+                Set Up Categories Now
+              </Button>
+            </AlertDescription>
+          </Alert>
+        </main>
       </div>
     );
   }

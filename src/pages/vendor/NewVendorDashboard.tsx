@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
   Store, Package, MessageSquare, Bell, Settings,
-  Megaphone, BarChart3, Users
+  Megaphone, BarChart3, Users, ShoppingBag
 } from 'lucide-react';
 import DashboardMetrics from '@/components/vendor/dashboard/DashboardMetrics';
 import ActiveOrdersPanel from '@/components/vendor/dashboard/ActiveOrdersPanel';
@@ -220,11 +220,16 @@ export default function NewVendorDashboard() {
 
           {/* quick actions */}
           <div className="flex items-center gap-2 mt-4 overflow-x-auto pb-2">
+            <Button size="sm" variant="outline" className="gap-2" onClick={() => navigate('/vendor/categories')}>
+              <Store className="h-4 w-4" />
+              Categories
+            </Button>
             <Button size="sm" className="gap-2" onClick={() => navigate('/vendor/products')}>
+              <Package className="h-4 w-4" />
               Products
             </Button>
             <Button size="sm" variant="outline" className="gap-2" onClick={() => navigate('/vendor/orders')}>
-              <Package className="h-4 w-4" />
+              <ShoppingBag className="h-4 w-4" />
               Active Orders: {stats?.activeOrders || 0}
             </Button>
             <Button size="sm" variant="outline" className="gap-2" onClick={() => navigate('/vendor/communications')}>

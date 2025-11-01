@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
-import Essentials from '@/pages/categories/Essentials';
+import { useVendorCategories } from '@/hooks/useVendorCategories';
 
 interface Product {
   id: string;
@@ -30,52 +30,6 @@ interface ProductFormDialogProps {
   vendorId?: string;
 }
 
-// 👇 your category → subcategory map
-const CATEGORY_MAP: Record<string, string[]> = {
-  'Food & Drinks': [
-    'Traditional Kenyan Food',
-    'Quick Bites & Street Food',
-    'Fast Food',
-    'Fresh Juices & Beverages',
-    'Butchery & Fresh Meat',
-    'Other',
-  ],
-  'Health & Wellness': [
-    'Pharmacy & Chemist',
-  ],
-  'Beauty & Spa': [
-    'Hair Services',
-    'Nails & Manicure',
-    'Massage & Spa',
-    'Makeup Services',
-  ],
-  'Auto Services': [
-    'Car Wash (Mobile)',
-    'Car Hire Services',
-    'Errands & Courier',
-  ],
-  'Liquor Store': [
-    'Liquor Hub',
-    'Jaba (Khat)',
-  ],
-  'Home Services': [
-    'House Cleaning',
-    'Laundry Services',
-    'Carpet & Upholstery Cleaning',
-    'Airbnb Cleaning Services',
-  ],
-  Repairs: [
-    'Phone & Computer Repairs',
-    'Appliance Repairs',
-    'Plumbing Repairs',
-    'Electrical Repairs',
-  ],
-  'Minimart (Shopping)': [],
-  'Fashion & Clothing': [],
-  Groceries: [],
-  Essentials: [],
-};
-
 export default function ProductFormDialog({
   product,
   onClose,
@@ -96,6 +50,9 @@ export default function ProductFormDialog({
   const [loading, setLoading] = useState(false);
   const [realVendorId, setRealVendorId] = useState<string | null>(null);
   const [vendorLoading, setVendorLoading] = useState(true);
+  
+  // Load dynamic vendor categories
+  const { categories, subcategories, loading: categoriesLoading } = useVendorCategories(realVendorId);
 
   // 1. load vendor_profile for logged-in user
   useEffect(() => {
@@ -157,11 +114,11 @@ export default function ProductFormDialog({
     }
   }, [product]);
 
-  // derive subcategories for current category
-  const currentSubcategories =
-    formData.category && CATEGORY_MAP[formData.category]
-      ? CATEGORY_MAP[formData.category]
-      : [];
+  // derive subcategories for current category from database
+  const selectedCategory = categories.find(cat => cat.name === formData.category);
+  const currentSubcategories = selectedCategory
+    ? subcategories.filter(sub => sub.category_id === selectedCategory.id)
+    : [];
 
   const handleCategoryChange = (value: string) => {
     setFormData((prev) => ({
@@ -261,22 +218,22 @@ export default function ProductFormDialog({
                 value={formData.category}
                 onChange={(e) => handleCategoryChange(e.target.value)}
                 required
+                disabled={categoriesLoading}
               >
                 <option value="" disabled>
-                  Select category
+                  {categoriesLoading ? 'Loading categories...' : 'Select category'}
                 </option>
-                <option value="Food & Drinks">Food & Drinks</option>
-                <option value="Health & Wellness">Health & Wellness</option>
-                <option value="Beauty & Spa">Beauty & Spa</option>
-                <option value="Auto Services">Auto Services</option>
-                <option value="Liquor Store">Liquor Store</option>
-                <option value="Home Services">Home Services</option>
-                <option value="Repairs">Repairs</option>
-                <option value="Minimart (Shopping)">Minimart (Shopping)</option>
-                <option value="Fashion & Clothing">Fashion & Clothing</option>
-                <option value="Groceries">Groceries</option>
-                <option value="Essentials">Essentials</option>
+                {categories.map((cat) => (
+                  <option key={cat.id} value={cat.name}>
+                    {cat.name}
+                  </option>
+                ))}
               </select>
+              {categories.length === 0 && !categoriesLoading && (
+                <p className="text-xs text-muted-foreground">
+                  No categories found. Please set up categories for your vendor first.
+                </p>
+              )}
             </div>
           </div>
 
@@ -289,11 +246,12 @@ export default function ProductFormDialog({
                 className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 value={formData.subcategory}
                 onChange={(e) => setFormData({ ...formData, subcategory: e.target.value })}
+                disabled={categoriesLoading}
               >
-                <option value="">Select subcategory</option>
+                <option value="">Select subcategory (optional)</option>
                 {currentSubcategories.map((sub) => (
-                  <option key={sub} value={sub}>
-                    {sub}
+                  <option key={sub.id} value={sub.name}>
+                    {sub.name}
                   </option>
                 ))}
               </select>

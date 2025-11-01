@@ -106,6 +106,7 @@ import Entertainment from "./pages/subcategories/Entertainment";
 import NewVendorDashboard from "./pages/vendor/NewVendorDashboard";
 import AdvancedOrdersManagement from "./pages/vendor/AdvancedOrdersManagement";
 import AdvancedProductManagement from "./pages/vendor/AdvancedProductManagement";
+import VendorCategoryManagement from "./pages/vendor/VendorCategoryManagement";
 import CustomerManagement from "./pages/vendor/CustomerManagement";
 import MarketingCampaigns from "./pages/vendor/MarketingCampaigns";
 import AnalyticsDashboard from "./pages/vendor/AnalyticsDashboard";
@@ -285,9 +286,19 @@ const App = () => (
                 <NewVendorDashboard />
               </ProtectedRoute>
             } />
+            <Route path="/vendor/portal" element={
+              <ProtectedRoute requiredRole="vendor" requireApproval>
+                <NewVendorDashboard />
+              </ProtectedRoute>
+            } />
             <Route path="/vendor/orders" element={
               <ProtectedRoute requiredRole="vendor" requireApproval>
                 <AdvancedOrdersManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/vendor/categories" element={
+              <ProtectedRoute requiredRole="vendor" requireApproval>
+                <VendorCategoryManagement />
               </ProtectedRoute>
             } />
             <Route path="/vendor/products" element={
