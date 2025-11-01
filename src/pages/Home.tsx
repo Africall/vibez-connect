@@ -150,7 +150,7 @@ const Home = () => {
       icon: UtensilsCrossed,
       name: "Food & Drinks",
       subtitle: "Traditional, Fast Food, Juices & More",
-      link: "/food-drinks",
+      link: "/food-drinks-db",
       gradient: "from-orange-500 to-red-500",
     },
     {
@@ -342,7 +342,7 @@ const Home = () => {
                   Top rated businesses in {currentApartment?.name || 'your area'}
                 </p>
               </div>
-              <Button variant="outline" onClick={() => navigate('/food-drinks')}>
+              <Button variant="outline" onClick={() => navigate('/food-drinks-db')}>
                 View All →
               </Button>
             </div>

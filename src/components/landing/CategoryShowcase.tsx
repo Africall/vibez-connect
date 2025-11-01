@@ -11,7 +11,7 @@ export const CategoryShowcase = () => {
       vendors: 72,
       size: "large",
       color: "from-orange-500/20 to-red-500/20",
-      link: "/food-drinks",
+      link: "/food-drinks-db",
     },
     { 
       icon: ShoppingBag, 

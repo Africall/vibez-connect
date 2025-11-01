@@ -55,33 +55,47 @@ export function VendorNavbar({ vendor }: VendorNavbarProps) {
           {/* Vendor Header */}
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-4">
-              <img 
-                src={vendor.logo || vendor.images?.[0] || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c"} 
-                alt={vendor.name}
+              <img
+                src={vendor.logo_url || vendor.cover_image_url || vendor.logo || vendor.images?.[0] || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c"}
+                alt={vendor.business_name || vendor.name}
                 className="w-14 h-14 rounded-full object-cover border-2 border-primary"
               />
               <div>
-                <h1 className="text-2xl font-bold">{vendor.name}</h1>
+                <h1 className="text-2xl font-bold">{vendor.business_name || vendor.name}</h1>
                 <div className="flex items-center gap-3 text-sm text-muted-foreground">
                   <div className="flex items-center gap-1">
                     <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-                    <span>{vendor.rating} ({vendor.reviewCount})</span>
+                    <span>{vendor.rating || 0} ({vendor.review_count || 0})</span>
                   </div>
                   <span>•</span>
-                  <span>{vendor.location || vendor.distance}</span>
-                  <span>•</span>
-                  <span className={vendor.isLive ? "text-primary" : "text-destructive"}>
-                    {vendor.isLive ? "Open" : "Closed"}
+                  <span>
+                    {vendor.estate_name && vendor.estate_location
+                      ? `${vendor.estate_name} • ${vendor.estate_location}`
+                      : vendor.business_address || vendor.location || vendor.distance || "Location not specified"
+                    }
                   </span>
+                  <span>•</span>
+                  <span className={vendor.is_open ? "text-primary" : "text-destructive"}>
+                    {vendor.is_open ? "Open" : "Closed"}
+                  </span>
+                  {vendor.delivery_time && (
+                    <>
+                      <span>•</span>
+                      <span>{vendor.delivery_time}</span>
+                    </>
+                  )}
                 </div>
+                {vendor.tagline && (
+                  <p className="text-sm text-muted-foreground mt-1">{vendor.tagline}</p>
+                )}
               </div>
             </div>
 
             <div className="flex-1 max-w-md mx-8 hidden md:block">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input 
-                  placeholder={`Search in ${vendor.name}...`}
+                <Input
+                  placeholder={`Search in ${vendor.business_name || vendor.name}...`}
                   className="pl-10"
                 />
               </div>
