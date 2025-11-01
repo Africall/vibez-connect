@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent } from '@/components/ui/card';
@@ -8,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Search, Plus, Send, Mail, MessageSquare, Users,
-  TrendingUp, Eye, Edit, Trash2, Copy, Calendar
+  TrendingUp, Eye, Edit, Trash2, Copy, Calendar, ArrowLeft
 } from 'lucide-react';
 import { toast } from 'sonner';
 import CampaignFormDialog from '@/components/vendor/marketing/CampaignFormDialog';
@@ -30,6 +31,7 @@ interface Campaign {
 
 export default function MarketingCampaigns() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -188,7 +190,16 @@ export default function MarketingCampaigns() {
       <header className="bg-white border-b sticky top-0 z-40">
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
-            <h1 className="text-2xl font-bold text-gray-900">MARKETING CAMPAIGNS</h1>
+            <div className="flex items-center gap-3">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => navigate('/vendor/portal')}
+              >
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
+              <h1 className="text-2xl font-bold text-gray-900">MARKETING CAMPAIGNS</h1>
+            </div>
             <Button onClick={() => setShowFormDialog(true)}>
               <Plus className="h-4 w-4 mr-2" />
               Create Campaign

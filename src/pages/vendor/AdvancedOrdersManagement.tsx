@@ -143,7 +143,7 @@ export default function AdvancedOrdersManagement() {
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => navigate('/vendor/dashboard')}
+              onClick={() => navigate('/vendor/portal')}
             >
               <ArrowLeft className="h-5 w-5" />
             </Button>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent } from '@/components/ui/card';
@@ -9,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   Search, Users, TrendingUp, Award, MessageSquare,
-  Mail, Phone, Eye, Star, ShoppingBag, DollarSign
+  Mail, Phone, Eye, Star, ShoppingBag, DollarSign, ArrowLeft
 } from 'lucide-react';
 import CustomerDetailPanel from '@/components/vendor/customer/CustomerDetailPanel';
 import CustomerSegments from '@/components/vendor/customer/CustomerSegments';
@@ -30,6 +31,7 @@ interface Customer {
 
 export default function CustomerManagement() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -196,7 +198,16 @@ export default function CustomerManagement() {
       <header className="bg-white border-b sticky top-0 z-40">
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
-            <h1 className="text-2xl font-bold text-gray-900">CUSTOMER MANAGEMENT</h1>
+            <div className="flex items-center gap-3">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => navigate('/vendor/portal')}
+              >
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
+              <h1 className="text-2xl font-bold text-gray-900">CUSTOMER MANAGEMENT</h1>
+            </div>
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => setShowSegments(true)}>
                 <Users className="h-4 w-4 mr-2" />
