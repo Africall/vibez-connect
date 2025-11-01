@@ -26,6 +26,78 @@ const MAIN_CATEGORIES = [
   'Groceries',
 ];
 
+// Common subcategories for each main category
+const SUBCATEGORY_OPTIONS: { [key: string]: string[] } = {
+  'Food & Drinks': [
+    'Main Dishes',
+    'Salads',
+    'Appetizers',
+    'Desserts',
+    'Beverages',
+    'Breakfast',
+    'Fast Food',
+    'Traditional Food',
+    'Street Food',
+    'Bakery & Pastries',
+  ],
+  'Health & Wellness': [
+    'Pharmacy',
+    'Medical Supplies',
+    'Vitamins & Supplements',
+    'First Aid',
+    'Health Devices',
+  ],
+  'Beauty & Spa': [
+    'Hair Services',
+    'Nails',
+    'Makeup',
+    'Massage',
+    'Facial Treatments',
+    'Spa Packages',
+  ],
+  'Auto Services': [
+    'Car Wash',
+    'Car Detailing',
+    'Oil Change',
+    'Tire Services',
+    'Car Repairs',
+  ],
+  'Liquor Store': [
+    'Beer',
+    'Wine',
+    'Spirits',
+    'Mixers',
+  ],
+  'Home Services': [
+    'House Cleaning',
+    'Laundry',
+    'Carpet Cleaning',
+    'Airbnb Cleaning',
+    'Pest Control',
+  ],
+  'Repairs': [
+    'Phone Repairs',
+    'Computer Repairs',
+    'Appliance Repairs',
+    'Plumbing',
+    'Electrical',
+  ],
+  'Fashion & Clothing': [
+    'Men\'s Clothing',
+    'Women\'s Clothing',
+    'Kids Clothing',
+    'Shoes',
+    'Accessories',
+  ],
+  'Groceries': [
+    'Fresh Produce',
+    'Dairy Products',
+    'Meat & Poultry',
+    'Packaged Foods',
+    'Beverages',
+  ],
+};
+
 export default function CategoryManagement({ vendorId }: CategoryManagementProps) {
   const [categories, setCategories] = useState<VendorCategory[]>([]);
   const [subcategories, setSubcategories] = useState<VendorSubcategory[]>([]);
@@ -42,7 +114,10 @@ export default function CategoryManagement({ vendorId }: CategoryManagementProps
 
   const [subcategoryForm, setSubcategoryForm] = useState({
     name: '',
+    isCustom: false,
   });
+  
+  const [selectedParentCategory, setSelectedParentCategory] = useState<string>('');
 
   useEffect(() => {
     if (vendorId) {
@@ -243,6 +318,7 @@ export default function CategoryManagement({ vendorId }: CategoryManagementProps
     setSelectedCategoryForSub(subcategory.category_id);
     setSubcategoryForm({
       name: subcategory.name,
+      isCustom: false,
     });
     setSubcategoryDialogOpen(true);
   };
@@ -260,7 +336,13 @@ export default function CategoryManagement({ vendorId }: CategoryManagementProps
   const resetSubcategoryForm = () => {
     setEditingSubcategory(null);
     setSelectedCategoryForSub(null);
-    setSubcategoryForm({ name: '' });
+    setSelectedParentCategory('');
+    setSubcategoryForm({ name: '', isCustom: false });
+  };
+  
+  const getSubcategoryOptions = () => {
+    if (!selectedParentCategory) return [];
+    return SUBCATEGORY_OPTIONS[selectedParentCategory] || [];
   };
 
   if (loading) {
@@ -443,7 +525,12 @@ export default function CategoryManagement({ vendorId }: CategoryManagementProps
                   id="sub-category"
                   className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                   value={selectedCategoryForSub || ''}
-                  onChange={(e) => setSelectedCategoryForSub(e.target.value)}
+                  onChange={(e) => {
+                    setSelectedCategoryForSub(e.target.value);
+                    const selectedCat = categories.find(c => c.id === e.target.value);
+                    setSelectedParentCategory(selectedCat?.name || '');
+                    setSubcategoryForm({ name: '', isCustom: false });
+                  }}
                   required
                 >
                   <option value="">Select parent category</option>
@@ -455,19 +542,65 @@ export default function CategoryManagement({ vendorId }: CategoryManagementProps
                 </select>
               </div>
             )}
-            <div className="space-y-2">
-              <Label htmlFor="sub-name">Subcategory Name *</Label>
-              <Input
-                id="sub-name"
-                value={subcategoryForm.name}
-                onChange={(e) => setSubcategoryForm({ ...subcategoryForm, name: e.target.value })}
-                placeholder="e.g., Main Dishes, Salads, Pastries, Haircuts, Car Detailing"
-                required
-              />
-              <p className="text-xs text-muted-foreground">
-                Type the specific subcategory for organizing your products
-              </p>
-            </div>
+            
+            {selectedCategoryForSub && (
+              <div className="space-y-2">
+                <Label htmlFor="sub-name">Subcategory *</Label>
+                
+                {!subcategoryForm.isCustom ? (
+                  <div className="space-y-2">
+                    <select
+                      id="sub-name"
+                      className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                      value={subcategoryForm.name}
+                      onChange={(e) => {
+                        if (e.target.value === 'custom') {
+                          setSubcategoryForm({ name: '', isCustom: true });
+                        } else {
+                          setSubcategoryForm({ name: e.target.value, isCustom: false });
+                        }
+                      }}
+                      required
+                    >
+                      <option value="">Select subcategory</option>
+                      {getSubcategoryOptions().map((sub) => (
+                        <option key={sub} value={sub}>
+                          {sub}
+                        </option>
+                      ))}
+                      <option value="custom">✏️ Type Custom Subcategory</option>
+                    </select>
+                    <p className="text-xs text-muted-foreground">
+                      Select from common options or choose "Type Custom" to add your own
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <Input
+                      id="sub-name-custom"
+                      value={subcategoryForm.name}
+                      onChange={(e) => setSubcategoryForm({ ...subcategoryForm, name: e.target.value })}
+                      placeholder="e.g., Main Dishes, Salads, Pastries"
+                      required
+                      autoFocus
+                    />
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs text-muted-foreground">
+                        Type your custom subcategory name
+                      </p>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setSubcategoryForm({ name: '', isCustom: false })}
+                      >
+                        Back to dropdown
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
             <Button type="submit" className="w-full">
               {editingSubcategory ? 'Update Subcategory' : 'Create Subcategory'}
             </Button>

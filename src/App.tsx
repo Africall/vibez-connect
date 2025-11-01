@@ -47,6 +47,7 @@ import Refer from "./pages/Refer";
 import MyOrders from "./pages/MyOrders";
 import Help from "./pages/Help";
 import FoodDrinks from "./pages/categories/FoodDrinks";
+import FoodDrinks2 from "./pages/categories/FoodDrinks2";
 import Shopping from "./pages/categories/Shopping";
 import Health from "./pages/categories/Health";
 import Beauty from "./pages/categories/Beauty";
@@ -199,6 +200,11 @@ const App = () => (
             } />
             <Route path="/help" element={<Help />} />
             <Route path="/food-drinks" element={<FoodDrinks />} />
+            <Route path="/food-drinks-db" element={
+              <ProtectedRoute>
+                <FoodDrinks2 />
+              </ProtectedRoute>
+            } />
             <Route path="/shopping" element={<Shopping />} />
             <Route path="/health" element={<Health />} />
             <Route path="/beauty" element={<Beauty />} />
@@ -342,7 +348,6 @@ const App = () => (
             } />
 
             {/* Vendor Storefront routes (for customers) - Must come AFTER vendor portal routes */}
-            <Route path="/vendor/:vendorId" element={<VendorDetail />} />
             <Route path="/vendor/:vendorSlug" element={<VendorHome />} />
             <Route path="/vendor/:vendorSlug/category/:categorySlug" element={<VendorCategory />} />
             <Route path="/vendor/:vendorSlug/category/:categorySlug/:subcategorySlug" element={<VendorSubcategory />} />

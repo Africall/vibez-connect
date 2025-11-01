@@ -1,13 +1,15 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { Search, ShoppingBag, UtensilsCrossed, Pill, Sparkles, Home as HomeIcon, Car, Droplet, Gift, Building2, MapPin } from "lucide-react";
+import { Search, ShoppingBag, UtensilsCrossed, Pill, Sparkles, Home as HomeIcon, Car, Droplet, Gift, Building2, MapPin, Star, Clock, TrendingUp } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { ApartmentSwitcher } from "@/components/ApartmentSwitcher";
 import { useApartment } from "@/contexts/ApartmentContext";
-import { supabase } from "@/integrations/supabase/client"
+import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { VendorProfile } from "@/types/database";
 
 const Home = () => {
   const navigate = useNavigate();
@@ -15,6 +17,8 @@ const Home = () => {
   const [apartmentModalOpen, setApartmentModalOpen] = useState(false);
   const { currentApartment, setCurrentApartment } = useApartment();
   const [loadingPref, setLoadingPref] = useState(true);
+  const [vendors, setVendors] = useState<VendorProfile[]>([]);
+  const [loadingVendors, setLoadingVendors] = useState(true);
 
   // fetch user's apartment from DB on mount
   useEffect(() => {
@@ -94,6 +98,45 @@ const Home = () => {
 
     loadUserApartment();
   }, [setCurrentApartment]);
+
+  // Fetch vendors from database
+  useEffect(() => {
+    const fetchVendors = async () => {
+      try {
+        setLoadingVendors(true);
+        
+        let query = supabase
+          .from('vendor_profiles')
+          .select('*')
+          .eq('is_approved', true)
+          .eq('is_active', true)
+          .order('rating', { ascending: false });
+
+        // Filter by estate if user has selected one
+        if (currentApartment && currentApartment.id !== 'general-location') {
+          query = query.eq('estate_id', currentApartment.id);
+        }
+
+        const { data, error } = await query.limit(12);
+
+        if (error) {
+          console.error('Error fetching vendors:', error);
+          throw error;
+        }
+
+        setVendors(data || []);
+      } catch (error) {
+        console.error('Failed to load vendors:', error);
+        // Don't show toast error, just silently fail
+      } finally {
+        setLoadingVendors(false);
+      }
+    };
+
+    if (!loadingPref) {
+      fetchVendors();
+    }
+  }, [currentApartment, loadingPref]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -288,6 +331,152 @@ const Home = () => {
             ))}
           </div>
         </div>
+
+        {/* Featured Vendors Section */}
+        {!loadingVendors && vendors.length > 0 && (
+          <div className="mb-8">
+            <div className="flex items-center justify-between mb-6">
+              <div>
+                <h2 className="text-2xl font-bold">Popular Vendors Near You</h2>
+                <p className="text-sm text-muted-foreground">
+                  Top rated businesses in {currentApartment?.name || 'your area'}
+                </p>
+              </div>
+              <Button variant="outline" onClick={() => navigate('/food-drinks')}>
+                View All →
+              </Button>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {vendors.slice(0, 6).map((vendor) => (
+                <Card
+                  key={vendor.id}
+                  className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                  onClick={() => navigate(`/vendor/${vendor.slug}`)}
+                >
+                  {/* Vendor Image/Banner */}
+                  <div className="relative h-40 overflow-hidden bg-gradient-to-br from-primary/20 to-primary/5">
+                    {vendor.cover_image_url || vendor.logo_url ? (
+                      <img
+                        src={vendor.cover_image_url || vendor.logo_url}
+                        alt={vendor.business_name}
+                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-6xl">
+                        🏪
+                      </div>
+                    )}
+                    
+                    {/* Open/Closed Badge */}
+                    <div className="absolute top-3 right-3">
+                      {vendor.is_open ? (
+                        <Badge className="bg-green-600 hover:bg-green-700">
+                          🟢 Open
+                        </Badge>
+                      ) : (
+                        <Badge variant="destructive">
+                          🔴 Closed
+                        </Badge>
+                      )}
+                    </div>
+
+                    {/* Logo Overlay */}
+                    {vendor.logo_url && vendor.cover_image_url && (
+                      <div className="absolute -bottom-6 left-4">
+                        <img
+                          src={vendor.logo_url}
+                          alt={vendor.business_name}
+                          className="w-16 h-16 rounded-xl border-4 border-background object-cover shadow-lg"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Vendor Info */}
+                  <div className="p-4">
+                    <div className="flex items-start justify-between mb-2">
+                      <div className="flex-1">
+                        <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                          {vendor.business_name}
+                        </h3>
+                        {vendor.tagline && (
+                          <p className="text-sm text-muted-foreground line-clamp-1">
+                            {vendor.tagline}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Stats Row */}
+                    <div className="flex items-center gap-4 text-sm mb-3">
+                      <div className="flex items-center gap-1">
+                        <Star className="w-4 h-4 fill-warning text-warning" />
+                        <span className="font-semibold">
+                          {vendor.rating?.toFixed(1) || '4.0'}
+                        </span>
+                        {vendor.review_count > 0 && (
+                          <span className="text-muted-foreground">
+                            ({vendor.review_count})
+                          </span>
+                        )}
+                      </div>
+
+                      {vendor.delivery_time && (
+                        <>
+                          <span className="text-muted-foreground">•</span>
+                          <div className="flex items-center gap-1">
+                            <Clock className="w-4 h-4" />
+                            <span>{vendor.delivery_time}</span>
+                          </div>
+                        </>
+                      )}
+                    </div>
+
+                    {/* Business Type Badge */}
+                    <div className="flex items-center gap-2">
+                      <Badge variant="secondary" className="text-xs">
+                        {vendor.business_type}
+                      </Badge>
+                      {vendor.delivery_fee !== null && (
+                        <span className="text-xs text-muted-foreground">
+                          KSh {vendor.delivery_fee} delivery
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Popular indicator if high rating and orders */}
+                    {vendor.rating >= 4.5 && vendor.total_orders > 50 && (
+                      <div className="flex items-center gap-1 mt-3 text-xs text-primary font-medium">
+                        <TrendingUp className="w-3 h-3" />
+                        <span>Popular in your building</span>
+                      </div>
+                    )}
+                  </div>
+                </Card>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Loading State for Vendors */}
+        {loadingVendors && (
+          <div className="mb-8">
+            <h2 className="text-2xl font-bold mb-6">Loading vendors...</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {[1, 2, 3].map((i) => (
+                <Card key={i} className="overflow-hidden">
+                  <div className="h-40 bg-muted animate-pulse" />
+                  <div className="p-4 space-y-3">
+                    <div className="h-6 bg-muted rounded animate-pulse" />
+                    <div className="h-4 bg-muted rounded animate-pulse w-2/3" />
+                    <div className="h-4 bg-muted rounded animate-pulse w-1/2" />
+                  </div>
+                </Card>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Quick Access Features */}
         <div className="grid md:grid-cols-3 gap-4">
