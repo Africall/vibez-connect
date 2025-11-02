@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useRiderStore } from '../../store/riderStore';
+import { useRiderStatusStore } from '../../store/riderStatusStore';
 import { useLocationTracking } from '../../hooks/useLocationTracking';
+import { useActiveDelivery } from '../../hooks/useActiveDelivery';
+import { getCurrentRiderStatus, setRiderOnlineStatus } from '../../lib/riderStatus';
+import { getMyWallet } from '../../lib/wallet';
 import {
   Card,
   CardHeader,
@@ -22,6 +26,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../../components/ui/dialog';
+import { Switch } from '../../components/ui/switch';
+import { Label } from '../../components/ui/label';
 import {
   Bike,
   Package,
@@ -44,7 +50,9 @@ import RiderCustomerManagement from './RiderCustomerManagement';
 import RiderAnalytics from './RiderAnalytics';
 import RiderBusinessInsights from './RiderBusinessInsights';
 import RiderNotifications from './RiderNotifications';
+import { RiderOffersList } from '../../components/rider/RiderOffersList';
 import { useAuth } from '../../hooks/useAuth';
+import { supabase } from '../../integrations/supabase/client';
 
 export default function RiderDashboard() {
   const { user, signOut } = useAuth();
@@ -64,7 +72,58 @@ export default function RiderDashboard() {
   const { isTracking, startTracking, stopTracking } = useLocationTracking();
 
   const [activeView, setActiveView] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState('overview');
   const [currentTime, setCurrentTime] = useState(new Date());
+
+  const { online, lastOnlineAt, setStatus } = useRiderStatusStore();
+  const [loading, setLoading] = useState(false);
+  const [walletBalance, setWalletBalance] = useState<number | null>(null);
+
+  const { delivery, loading: deliveryLoading, updating, error: deliveryError, advance } = useActiveDelivery();
+
+  // load initial status from Supabase once
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const data = await getCurrentRiderStatus();
+        if (!active) return;
+        setStatus(data.online, data.last_online_at ?? null);
+      } catch (err) {
+        console.error("Failed to load rider status", err);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [setStatus]);
+
+  // Realtime sync
+  useEffect(() => {
+    const channel = supabase
+      .channel("rider-status")
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "rider_status",
+        },
+        (payload) => {
+          // only update if it's me
+          const myId = supabase.auth.getUser().then((u) => {
+            if (u.data.user?.id === payload.new.rider_id) {
+              setStatus(payload.new.online, payload.new.last_online_at);
+            }
+          });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [setStatus]);
 
   useEffect(() => {
     // Initialize rider status if not set
@@ -80,10 +139,26 @@ export default function RiderDashboard() {
     return () => clearInterval(timer);
   }, [user, status]);
 
+  // Load wallet balance
+  useEffect(() => {
+    const loadWallet = async () => {
+      try {
+        const wallet = await getMyWallet();
+        setWalletBalance(wallet?.balance || 0);
+      } catch (err) {
+        console.error("Failed to load wallet", err);
+        setWalletBalance(0);
+      }
+    };
+    if (user) {
+      loadWallet();
+    }
+  }, [user]);
+
   // Mock profile data for now
   const profile = {
     id: user?.id || '',
-    full_name: user?.name || 'John Doe',
+    full_name: user?.user_metadata?.full_name || 'John Doe',
     vehicle_type: 'motorcycle',
     is_approved: true,
     rating: 4.8,
@@ -109,32 +184,46 @@ export default function RiderDashboard() {
     lowBattery: status?.batteryPct !== undefined && status.batteryPct < 20,
   };
 
-  const handleOnlineToggle = (online: boolean) => {
-    // TODO: Update rider status in store and database
-    console.log('Toggle online:', online);
+  const handleOnlineToggle = async (online: boolean) => {
+    if (loading) return;
+    setLoading(true);
+    try {
+      const data = await setRiderOnlineStatus(online);
+      setStatus(data.online, data.last_online_at);
+    } catch (err) {
+      console.error("Failed to update status", err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div className="min-h-screen bg-gray-50">
       {/* HEADER */}
       <header className="bg-white border-b sticky top-0 z-50">
-        <div className="container mx-auto px-4 py-3">
+        <div className="container mx-auto px-2 sm:px-4 py-2 sm:py-3">
           <div className="flex items-center justify-between">
             {/* Left: Profile */}
-            <div className="flex items-center gap-4">
-              <Bike className="h-6 w-6 text-primary" />
-              <div>
-                <h1 className="text-xl font-bold text-gray-900">
+            <div className="flex items-center gap-2 sm:gap-4 min-w-0 flex-1">
+              <Bike className="h-5 w-5 sm:h-6 sm:w-6 text-primary flex-shrink-0" />
+              <div className="min-w-0 flex-1">
+                <h1 className="text-lg sm:text-xl font-bold text-gray-900 truncate">
                   {profile.full_name}
                 </h1>
-                <div className="flex items-center gap-2 mt-1">
-                  <Badge
-                    variant={status?.online ? 'default' : 'secondary'}
-                    className="text-xs"
-                  >
-                    {status?.online ? '🟢 ONLINE' : '🔴 OFFLINE'}
-                  </Badge>
-                  <span className="text-xs text-gray-500">
+                <div className="flex items-center gap-1 sm:gap-2 mt-1">
+                  <div className="flex items-center gap-1 sm:gap-2">
+                    <Label htmlFor="online-toggle" className="text-xs">
+                      {online ? '🟢 ONLINE' : '🔴 OFFLINE'}
+                    </Label>
+                    <Switch
+                      id="online-toggle"
+                      checked={online}
+                      onCheckedChange={handleOnlineToggle}
+                      disabled={loading}
+                      className="scale-75 sm:scale-100"
+                    />
+                  </div>
+                  <span className="text-xs text-gray-500 hidden sm:inline">
                     {currentTime.toLocaleTimeString('en-US', {
                       hour: '2-digit',
                       minute: '2-digit',
@@ -145,259 +234,145 @@ export default function RiderDashboard() {
             </div>
 
             {/* Right: actions */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
               <Button
                 variant="ghost"
                 size="icon"
-                className="relative"
+                className="relative h-8 w-8 sm:h-10 sm:w-10"
                 onClick={() =>
                   setActiveView(
                     activeView === 'notifications' ? null : 'notifications'
                   )
                 }
               >
-                <Bell className="h-5 w-5" />
+                <Bell className="h-4 w-4 sm:h-5 sm:w-5" />
                 {(stats.pendingDeliveries + (stats.lowBattery ? 1 : 0)) > 0 && (
-                  <span className="absolute top-1 right-1 h-2 w-2 bg-red-500 rounded-full" />
+                  <span className="absolute top-1 right-1 h-1.5 w-1.5 sm:h-2 sm:w-2 bg-red-500 rounded-full" />
                 )}
               </Button>
               <Button
                 variant="ghost"
                 size="icon"
+                className="h-8 w-8 sm:h-10 sm:w-10"
                 onClick={() =>
                   setActiveView(
                     activeView === 'communications' ? null : 'communications'
                   )
                 }
               >
-                <MessageSquare className="h-5 w-5" />
+                <MessageSquare className="h-4 w-4 sm:h-5 sm:w-5" />
               </Button>
-              <Button variant="ghost" size="icon">
-                <Settings className="h-5 w-5" />
+              <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10">
+                <Settings className="h-4 w-4 sm:h-5 sm:w-5" />
               </Button>
-              <Button onClick={signOut} variant="outline" size="sm">
+              <Button onClick={signOut} variant="outline" size="sm" className="hidden sm:inline-flex">
                 Sign Out
               </Button>
             </div>
           </div>
 
-          {/* Shortcuts */}
-          <div className="flex items-center gap-2 mt-4 overflow-x-auto pb-2">
-            <Button size="sm" className="gap-2">
-              <Package className="h-4 w-4" />
-              Available Deliveries
-            </Button>
-            <Button size="sm" variant="outline" className="gap-2">
-              <TrendingUp className="h-4 w-4" />
-              Active: {stats.activeDeliveries}
-            </Button>
-            <Button size="sm" variant="outline" className="gap-2">
-              <Wallet className="h-4 w-4" />
-              Earnings: KES {stats.todayEarnings}
-            </Button>
-            <Button size="sm" variant="outline" className="gap-2">
-              <BarChart3 className="h-4 w-4" />
-              Performance
-            </Button>
-            <Button size="sm" variant="outline" className="gap-2">
-              <MapPin className="h-4 w-4" />
-              Location: {isTracking ? 'Tracking' : 'Off'}
-            </Button>
-            <Button size="sm" variant="outline" className="gap-2">
-              <Activity className="h-4 w-4" />
-              Status
-            </Button>
+          {/* Navigation Tabs */}
+          <div className="mt-2 sm:mt-4">
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+              <TabsList className="grid w-full grid-cols-5 h-auto">
+                <TabsTrigger value="overview" className="text-xs sm:text-sm px-1 sm:px-3">Overview</TabsTrigger>
+                <TabsTrigger value="active-orders" className="text-xs sm:text-sm px-1 sm:px-3">Active Orders</TabsTrigger>
+                <TabsTrigger value="customers" className="text-xs sm:text-sm px-1 sm:px-3">Customers</TabsTrigger>
+                <TabsTrigger value="analytics" className="text-xs sm:text-sm px-1 sm:px-3">Analytics</TabsTrigger>
+                <TabsTrigger value="insights" className="text-xs sm:text-sm px-1 sm:px-3">Insights</TabsTrigger>
+              </TabsList>
+            </Tabs>
           </div>
         </div>
       </header>
 
       {/* MAIN */}
-      <main className="container mx-auto px-4 py-6 space-y-6">
-        {/* Announcement / feature banner */}
-        <Alert className="bg-gradient-to-r from-blue-50 to-purple-50 border-blue-200">
-          <Sparkles className="h-5 w-5 text-blue-600" />
-          <AlertTitle className="text-blue-900 font-semibold">
-            🎉 Enhanced Rider Portal Available!
-          </AlertTitle>
-          <AlertDescription className="text-blue-800">
-            <p className="mb-3">
-              We've built a comprehensive rider dashboard with advanced features including:
-            </p>
-            <ul className="list-disc list-inside space-y-1 mb-3">
-              <li>Real-time delivery offers and tracking</li>
-              <li>GPS location monitoring and background tracking</li>
-              <li>Advanced earnings analytics and goals</li>
-              <li>Wallet management and MPesa payouts</li>
-              <li>Performance metrics and achievements</li>
-            </ul>
-            <Button className="mt-2" size="sm">
-              Explore New Features →
-            </Button>
-          </AlertDescription>
-        </Alert>
-
-        {/* Top Stats */}
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            {/* Today Deliveries */}
-            <Card className="hover:shadow-lg transition-shadow">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-gray-600">
-                  Today's Deliveries
-                </CardTitle>
-                <Package className="h-4 w-4 text-gray-500" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-3xl font-bold">
-                  {stats.todayDeliveries}
+      <main className="container mx-auto px-2 sm:px-4 py-4 sm:py-6 space-y-4 sm:space-y-6">
+        {/* Active Delivery Section */}
+        {delivery && (
+          <Card className="border-blue-200 bg-blue-50/50">
+            <CardHeader>
+              <CardTitle className="text-blue-900 flex items-center gap-2 text-base sm:text-lg">
+                <Package className="h-4 w-4 sm:h-5 sm:w-5" />
+                Active Delivery
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2">
+                <div>
+                  <p className="text-xs sm:text-sm font-medium text-gray-700">Vendor</p>
+                  <p className="text-sm sm:text-lg truncate">{delivery.vendor_name || 'N/A'}</p>
                 </div>
-                <div className="flex items-center gap-2 mt-2">
-                  <TrendingUp className="h-4 w-4 text-green-600" />
-                  <p className="text-xs text-green-600 font-medium">
-                    15% from yesterday
-                  </p>
+                <div>
+                  <p className="text-xs sm:text-sm font-medium text-gray-700">Pickup Address</p>
+                  <p className="text-sm sm:text-lg truncate">{delivery.pickup_address || 'N/A'}</p>
                 </div>
-                <div className="mt-3 pt-3 border-t flex items-center justify-between text-sm">
-                  <span className="text-gray-600">
-                    Active: {stats.activeDeliveries}
-                  </span>
-                  <span className="text-gray-600">
-                    Completed: {stats.completedDeliveries}
-                  </span>
+                <div>
+                  <p className="text-xs sm:text-sm font-medium text-gray-700">Delivery Address</p>
+                  <p className="text-sm sm:text-lg truncate">{delivery.delivery_address || 'N/A'}</p>
                 </div>
-                <Button
-                  variant="link"
-                  className="w-full mt-2 text-xs p-0 h-auto"
-                  size="sm"
-                >
-                  View All Deliveries →
-                </Button>
-              </CardContent>
-            </Card>
-
-            {/* Today's Earnings */}
-            <Card className="hover:shadow-lg transition-shadow">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-gray-600">
-                  Today's Earnings
-                </CardTitle>
-                <DollarSign className="h-4 w-4 text-gray-500" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-3xl font-bold">
-                  KES {stats.todayEarnings.toLocaleString()}
+                <div>
+                  <p className="text-xs sm:text-sm font-medium text-gray-700">Status</p>
+                  <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 text-xs">
+                    {delivery.status}
+                  </Badge>
                 </div>
-                <div className="flex items-center gap-2 mt-2">
-                  <TrendingUp className="h-4 w-4 text-green-600" />
-                  <p className="text-xs text-green-600 font-medium">
-                    8% from yesterday
-                  </p>
-                </div>
-                <div className="mt-3 pt-3 border-t">
-                  <p className="text-sm text-gray-600">
-                    Weekly: KES {stats.weeklyEarnings.toLocaleString()}
-                  </p>
-                </div>
-                <Button
-                  variant="link"
-                  className="w-full mt-2 text-xs p-0 h-auto"
-                  size="sm"
-                >
-                  View Breakdown →
-                </Button>
-              </CardContent>
-            </Card>
-
-            {/* Performance Rating */}
-            <Card className="hover:shadow-lg transition-shadow">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-gray-600">
-                  Performance Rating
-                </CardTitle>
-                <Star className="h-4 w-4 text-gray-500" />
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-center gap-2">
-                  <div className="text-3xl font-bold">
-                    {stats.rating.toFixed(1)}
-                  </div>
-                  <span className="text-2xl">⭐</span>
-                </div>
-                <p className="text-sm text-gray-600 mt-2">
-                  {stats.totalDeliveries} total deliveries
-                </p>
-                <div className="mt-3 pt-3 border-t">
-                  <p className="text-sm text-gray-600">
-                    Monthly: KES {stats.monthlyEarnings.toLocaleString()}
-                  </p>
-                </div>
-                <Button
-                  variant="link"
-                  className="w-full mt-2 text-xs p-0 h-auto"
-                  size="sm"
-                >
-                  View Analytics →
-                </Button>
-              </CardContent>
-            </Card>
-
-            {/* Attention Needed */}
-            <Card className="hover:shadow-lg transition-shadow border-amber-200 bg-amber-50/50">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-gray-600">
-                  Attention Needed
-                </CardTitle>
-                <AlertCircle className="h-4 w-4 text-amber-600" />
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  {stats.pendingDeliveries > 0 && (
-                    <div className="flex items-center gap-2">
-                      <Badge
-                        variant="outline"
-                        className="bg-red-50 text-red-700 border-red-200"
-                      >
-                        ⚠️
-                      </Badge>
-                      <span className="text-sm">
-                        {stats.pendingDeliveries} Pending Deliveries
-                      </span>
-                    </div>
-                  )}
-                  {stats.lowBattery && (
-                    <div className="flex items-center gap-2">
-                      <Badge
-                        variant="outline"
-                        className="bg-amber-50 text-amber-700 border-amber-200"
-                      >
-                        🔋
-                      </Badge>
-                      <span className="text-sm">
-                        Low Battery ({status?.batteryPct}%)
-                      </span>
-                    </div>
-                  )}
-                  <div className="flex items-center gap-2">
-                    <Badge
-                      variant="outline"
-                      className="bg-blue-50 text-blue-700 border-blue-200"
-                    >
-                      ℹ️
-                    </Badge>
-                    <span className="text-sm">
-                      Location {isTracking ? 'Active' : 'Inactive'}
-                    </span>
-                  </div>
-                </div>
-                <Button
-                  variant="link"
-                  className="w-full mt-3 text-xs p-0 h-auto"
-                  size="sm"
-                >
-                  View Details →
-                </Button>
-              </CardContent>
-            </Card>
-        </div>
+              </div>
+              <div className="mt-3 sm:mt-4 flex gap-2 overflow-x-auto">
+                {delivery.status === 'assigned' && (
+                  <Button
+                    onClick={() => advance('heading_to_pickup')}
+                    disabled={updating}
+                    className="bg-blue-600 hover:bg-blue-700 text-xs sm:text-sm px-2 sm:px-4 py-1 sm:py-2 h-auto whitespace-nowrap"
+                    size="sm"
+                  >
+                    Start to Pickup
+                  </Button>
+                )}
+                {delivery.status === 'heading_to_pickup' && (
+                  <Button
+                    onClick={() => advance('at_vendor')}
+                    disabled={updating}
+                    className="bg-blue-600 hover:bg-blue-700 text-xs sm:text-sm px-2 sm:px-4 py-1 sm:py-2 h-auto whitespace-nowrap"
+                    size="sm"
+                  >
+                    Arrived at Vendor
+                  </Button>
+                )}
+                {delivery.status === 'at_vendor' && (
+                  <Button
+                    onClick={() => advance('picked')}
+                    disabled={updating}
+                    className="bg-blue-600 hover:bg-blue-700 text-xs sm:text-sm px-2 sm:px-4 py-1 sm:py-2 h-auto whitespace-nowrap"
+                    size="sm"
+                  >
+                    Picked Order
+                  </Button>
+                )}
+                {delivery.status === 'picked' && (
+                  <Button
+                    onClick={() => advance('enroute')}
+                    disabled={updating}
+                    className="bg-blue-600 hover:bg-blue-700 text-xs sm:text-sm px-2 sm:px-4 py-1 sm:py-2 h-auto whitespace-nowrap"
+                    size="sm"
+                  >
+                    En Route to Customer
+                  </Button>
+                )}
+                {delivery.status === 'enroute' && (
+                  <Button
+                    onClick={() => advance('delivered')}
+                    disabled={updating}
+                    className="bg-green-600 hover:bg-green-700 text-xs sm:text-sm px-2 sm:px-4 py-1 sm:py-2 h-auto whitespace-nowrap"
+                    size="sm"
+                  >
+                    Mark Delivered
+                  </Button>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* approval gate */}
         {!profile.is_approved && (
@@ -418,16 +393,207 @@ export default function RiderDashboard() {
         {/* main tabs - only when approved */}
         {profile.is_approved && (
           <>
-            <Tabs defaultValue="overview" className="space-y-4">
-              <TabsList>
-                <TabsTrigger value="overview">Overview</TabsTrigger>
-                <TabsTrigger value="active-orders">Active Orders</TabsTrigger>
-                <TabsTrigger value="customers">Customers</TabsTrigger>
-                <TabsTrigger value="analytics">Analytics</TabsTrigger>
-                <TabsTrigger value="insights">Insights</TabsTrigger>
-              </TabsList>
+            {activeTab === 'overview' && (
+              <>
+                {/* Top Stats */}
+                <div className="grid gap-3 sm:gap-4 grid-cols-1 xs:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+                    {/* Today Deliveries */}
+                    <Card className="hover:shadow-lg transition-shadow">
+                      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-xs sm:text-sm font-medium text-gray-600">
+                          Today's Deliveries
+                        </CardTitle>
+                        <Package className="h-3 w-3 sm:h-4 sm:w-4 text-gray-500" />
+                      </CardHeader>
+                      <CardContent className="pt-0">
+                        <div className="text-2xl sm:text-3xl font-bold">
+                          {stats.todayDeliveries}
+                        </div>
+                        <div className="flex items-center gap-1 sm:gap-2 mt-1 sm:mt-2">
+                          <TrendingUp className="h-3 w-3 sm:h-4 sm:w-4 text-green-600" />
+                          <p className="text-xs text-green-600 font-medium">
+                            15% from yesterday
+                          </p>
+                        </div>
+                        <div className="mt-2 sm:mt-3 pt-2 sm:pt-3 border-t flex items-center justify-between text-xs sm:text-sm">
+                          <span className="text-gray-600">
+                            Active: {stats.activeDeliveries}
+                          </span>
+                          <span className="text-gray-600">
+                            Completed: {stats.completedDeliveries}
+                          </span>
+                        </div>
+                        <Button
+                          variant="link"
+                          className="w-full mt-1 sm:mt-2 text-xs p-0 h-auto"
+                          size="sm"
+                        >
+                          View All Deliveries →
+                        </Button>
+                      </CardContent>
+                    </Card>
 
-              <TabsContent value="overview">
+                    {/* Today's Earnings */}
+                    <Card className="hover:shadow-lg transition-shadow">
+                      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-xs sm:text-sm font-medium text-gray-600">
+                          Today's Earnings
+                        </CardTitle>
+                        <DollarSign className="h-3 w-3 sm:h-4 sm:w-4 text-gray-500" />
+                      </CardHeader>
+                      <CardContent className="pt-0">
+                        <div className="text-2xl sm:text-3xl font-bold">
+                          KES {stats.todayEarnings.toLocaleString()}
+                        </div>
+                        <div className="flex items-center gap-1 sm:gap-2 mt-1 sm:mt-2">
+                          <TrendingUp className="h-3 w-3 sm:h-4 sm:w-4 text-green-600" />
+                          <p className="text-xs text-green-600 font-medium">
+                            8% from yesterday
+                          </p>
+                        </div>
+                        <div className="mt-2 sm:mt-3 pt-2 sm:pt-3 border-t">
+                          <p className="text-xs sm:text-sm text-gray-600">
+                            Weekly: KES {stats.weeklyEarnings.toLocaleString()}
+                          </p>
+                        </div>
+                        <Button
+                          variant="link"
+                          className="w-full mt-1 sm:mt-2 text-xs p-0 h-auto"
+                          size="sm"
+                        >
+                          View Breakdown →
+                        </Button>
+                      </CardContent>
+                    </Card>
+
+                    {/* Wallet Balance */}
+                    <Card className="hover:shadow-lg transition-shadow">
+                      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-xs sm:text-sm font-medium text-gray-600">
+                          Wallet Balance
+                        </CardTitle>
+                        <Wallet className="h-3 w-3 sm:h-4 sm:w-4 text-gray-500" />
+                      </CardHeader>
+                      <CardContent className="pt-0">
+                        <div className="text-2xl sm:text-3xl font-bold">
+                          KES {walletBalance?.toLocaleString() || '0'}
+                        </div>
+                        <p className="text-xs sm:text-sm text-gray-600 mt-1 sm:mt-2">
+                          Available for withdrawal
+                        </p>
+                        <div className="mt-2 sm:mt-3 pt-2 sm:pt-3 border-t">
+                          <p className="text-xs sm:text-sm text-gray-600">
+                            Pending: KES 0
+                          </p>
+                        </div>
+                        <Button
+                          variant="link"
+                          className="w-full mt-1 sm:mt-2 text-xs p-0 h-auto"
+                          size="sm"
+                        >
+                          View Wallet →
+                        </Button>
+                      </CardContent>
+                    </Card>
+
+                    {/* Performance Rating */}
+                    <Card className="hover:shadow-lg transition-shadow">
+                      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-xs sm:text-sm font-medium text-gray-600">
+                          Performance Rating
+                        </CardTitle>
+                        <Star className="h-3 w-3 sm:h-4 sm:w-4 text-gray-500" />
+                      </CardHeader>
+                      <CardContent className="pt-0">
+                        <div className="flex items-center gap-1 sm:gap-2">
+                          <div className="text-2xl sm:text-3xl font-bold">
+                            {stats.rating.toFixed(1)}
+                          </div>
+                          <span className="text-lg sm:text-2xl">⭐</span>
+                        </div>
+                        <p className="text-xs sm:text-sm text-gray-600 mt-1 sm:mt-2">
+                          {stats.totalDeliveries} total deliveries
+                        </p>
+                        <div className="mt-2 sm:mt-3 pt-2 sm:pt-3 border-t">
+                          <p className="text-xs sm:text-sm text-gray-600">
+                            Monthly: KES {stats.monthlyEarnings.toLocaleString()}
+                          </p>
+                        </div>
+                        <Button
+                          variant="link"
+                          className="w-full mt-1 sm:mt-2 text-xs p-0 h-auto"
+                          size="sm"
+                        >
+                          View Analytics →
+                        </Button>
+                      </CardContent>
+                    </Card>
+
+                    {/* Attention Needed */}
+                    <Card className="hover:shadow-lg transition-shadow border-amber-200 bg-amber-50/50">
+                      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-xs sm:text-sm font-medium text-gray-600">
+                          Attention Needed
+                        </CardTitle>
+                        <AlertCircle className="h-3 w-3 sm:h-4 sm:w-4 text-amber-600" />
+                      </CardHeader>
+                      <CardContent className="pt-0">
+                        <div className="space-y-1 sm:space-y-2">
+                          {stats.pendingDeliveries > 0 && (
+                            <div className="flex items-center gap-1 sm:gap-2">
+                              <Badge
+                                variant="outline"
+                                className="bg-red-50 text-red-700 border-red-200 text-xs px-1 py-0"
+                              >
+                                ⚠️
+                              </Badge>
+                              <span className="text-xs sm:text-sm">
+                                {stats.pendingDeliveries} Pending Deliveries
+                              </span>
+                            </div>
+                          )}
+                          {stats.lowBattery && (
+                            <div className="flex items-center gap-1 sm:gap-2">
+                              <Badge
+                                variant="outline"
+                                className="bg-amber-50 text-amber-700 border-amber-200 text-xs px-1 py-0"
+                              >
+                                🔋
+                              </Badge>
+                              <span className="text-xs sm:text-sm">
+                                Low Battery ({status?.batteryPct}%)
+                              </span>
+                            </div>
+                          )}
+                          <div className="flex items-center gap-1 sm:gap-2">
+                            <Badge
+                              variant="outline"
+                              className="bg-blue-50 text-blue-700 border-blue-200 text-xs px-1 py-0"
+                            >
+                              ℹ️
+                            </Badge>
+                            <span className="text-xs sm:text-sm">
+                              Location {isTracking ? 'Active' : 'Inactive'}
+                            </span>
+                          </div>
+                        </div>
+                        <Button
+                          variant="link"
+                          className="w-full mt-2 sm:mt-3 text-xs p-0 h-auto"
+                          size="sm"
+                        >
+                          View Details →
+                        </Button>
+                      </CardContent>
+                    </Card>
+                </div>
+
+                {/* Available Deliveries Near You */}
+                <RiderOffersList onAccepted={() => {
+                  // Refresh active delivery when an offer is accepted
+                  window.location.reload();
+                }} />
+
                 <div className="grid gap-6 md:grid-cols-2">
                   <Card>
                     <CardHeader>
@@ -479,24 +645,24 @@ export default function RiderDashboard() {
                     </CardContent>
                   </Card>
                 </div>
-              </TabsContent>
+              </>
+            )}
 
-              <TabsContent value="active-orders">
-                <RiderActiveOrders riderId={profile.id} />
-              </TabsContent>
+            {activeTab === 'active-orders' && (
+              <RiderActiveOrders riderId={profile.id} />
+            )}
 
-              <TabsContent value="customers">
-                <RiderCustomerManagement />
-              </TabsContent>
+            {activeTab === 'customers' && (
+              <RiderCustomerManagement />
+            )}
 
-              <TabsContent value="analytics">
-                <RiderAnalytics />
-              </TabsContent>
+            {activeTab === 'analytics' && (
+              <RiderAnalytics />
+            )}
 
-              <TabsContent value="insights">
-                <RiderBusinessInsights />
-              </TabsContent>
-            </Tabs>
+            {activeTab === 'insights' && (
+              <RiderBusinessInsights />
+            )}
 
             {/* Communications */}
             <Dialog
