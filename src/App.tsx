@@ -112,6 +112,7 @@ import CustomerManagement from "./pages/vendor/CustomerManagement";
 import MarketingCampaigns from "./pages/vendor/MarketingCampaigns";
 import AnalyticsDashboard from "./pages/vendor/AnalyticsDashboard";
 import CommunicationsHub from "./pages/vendor/CommunicationsHub";
+import VendorStaff from "./pages/vendor/VendorStaff";
 
 const queryClient = new QueryClient();
 
@@ -332,6 +333,15 @@ const App = () => (
                 <CommunicationsHub />
               </ProtectedRoute>
             } />
+            {/* 👇 NEW STAFF ROUTE */}
+            <Route
+              path="/vendor/staff"
+              element={
+                <ProtectedRoute requiredRole="vendor" requireApproval>
+                  <VendorStaff />
+                </ProtectedRoute>
+              }
+            />
 
             {/* Estate routes */}
             <Route path="/estate/dashboard" element={

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
 import { toast } from 'sonner';
 
 interface Campaign {
@@ -116,32 +116,34 @@ export default function CampaignFormDialog({ campaign, onClose, onSuccess, vendo
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="type">Campaign Type *</Label>
-              <Select value={formData.type} onValueChange={(value) => setFormData({ ...formData, type: value })}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="email">Email</SelectItem>
-                  <SelectItem value="sms">SMS</SelectItem>
-                  <SelectItem value="push">Push Notification</SelectItem>
-                </SelectContent>
-              </Select>
+              <select
+                id="type"
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                value={formData.type}
+                onChange={(e) => setFormData({ ...formData, type: e.target.value })}
+                required
+              >
+                <option value="email">Email</option>
+                <option value="sms">SMS</option>
+                <option value="push">Push Notification</option>
+              </select>
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="target_segment">Target Audience *</Label>
-              <Select value={formData.target_segment} onValueChange={(value) => setFormData({ ...formData, target_segment: value })}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Customers</SelectItem>
-                  <SelectItem value="vip">VIP Customers</SelectItem>
-                  <SelectItem value="regular">Regular Customers</SelectItem>
-                  <SelectItem value="returning">Returning Customers</SelectItem>
-                  <SelectItem value="new">New Customers</SelectItem>
-                </SelectContent>
-              </Select>
+              <select
+                id="target_segment"
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                value={formData.target_segment}
+                onChange={(e) => setFormData({ ...formData, target_segment: e.target.value })}
+                required
+              >
+                <option value="all">All Customers</option>
+                <option value="vip">VIP Customers</option>
+                <option value="regular">Regular Customers</option>
+                <option value="returning">Returning Customers</option>
+                <option value="new">New Customers</option>
+              </select>
             </div>
           </div>
 
@@ -163,15 +165,16 @@ export default function CampaignFormDialog({ campaign, onClose, onSuccess, vendo
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="status">Status *</Label>
-              <Select value={formData.status} onValueChange={(value) => setFormData({ ...formData, status: value })}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="draft">Save as Draft</SelectItem>
-                  <SelectItem value="scheduled">Schedule Campaign</SelectItem>
-                </SelectContent>
-              </Select>
+              <select
+                id="status"
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                value={formData.status}
+                onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                required
+              >
+                <option value="draft">Save as Draft</option>
+                <option value="scheduled">Schedule Campaign</option>
+              </select>
             </div>
 
             {formData.status === 'scheduled' && (

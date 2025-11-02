@@ -40,6 +40,7 @@ export default function MarketingCampaigns() {
   const [editingCampaign, setEditingCampaign] = useState<Campaign | null>(null);
   const [showAnalytics, setShowAnalytics] = useState(false);
   const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(null);
+  const [vendorProfileId, setVendorProfileId] = useState<string | null>(null);
 
   useEffect(() => {
     if (user) {
@@ -47,12 +48,46 @@ export default function MarketingCampaigns() {
     }
   }, [user]);
 
+  useEffect(() => {
+    const loadVendor = async () => {
+      if (!user) return;
+      const { data, error } = await supabase
+        .from('vendor_profiles')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('is_approved', true)
+        .maybeSingle();
+
+      if (!error && data) {
+        setVendorProfileId(data.id);
+      }
+    };
+    loadVendor();
+  }, [user]);
+
   const fetchCampaigns = async () => {
     try {
+      // 1) get the vendor profile for this logged-in user
+      const { data: vendorProfile, error: vpError } = await supabase
+        .from('vendor_profiles')
+        .select('id')
+        .eq('user_id', user?.id)
+        .eq('is_approved', true)
+        .maybeSingle();
+
+      if (vpError) throw vpError;
+
+      if (!vendorProfile) {
+        // no approved vendor -> nothing to show
+        setCampaigns([]);
+        return;
+      }
+
+      // 2) now fetch campaigns using the REAL vendor_id
       const { data, error } = await supabase
         .from('marketing_campaigns')
         .select('*')
-        .eq('vendor_id', user?.id)
+        .eq('vendor_id', vendorProfile.id)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -64,6 +99,7 @@ export default function MarketingCampaigns() {
       setLoading(false);
     }
   };
+
 
   const getCampaignStats = () => {
     const total = campaigns.length;
@@ -394,7 +430,7 @@ export default function MarketingCampaigns() {
             setShowFormDialog(false);
             setEditingCampaign(null);
           }}
-          vendorId={user?.id || ''}
+          vendorId={vendorProfileId || ''}
         />
       )}
 
