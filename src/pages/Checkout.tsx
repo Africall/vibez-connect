@@ -8,11 +8,14 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useCart } from "@/contexts/CartContext";
+import { useAddress } from "@/contexts/AddressContext";
+import AddressSelector from "@/components/AddressSelector";
 import { toast } from "sonner";
 
 const Checkout = () => {
   const navigate = useNavigate();
   const { items, getTotal, clearCart } = useCart();
+  const { selectedAddress } = useAddress();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [deliveryType, setDeliveryType] = useState("asap");
   const [paymentMethod, setPaymentMethod] = useState("mpesa");
@@ -70,32 +73,7 @@ const Checkout = () => {
           <Card className="p-6 space-y-6">
             <h2 className="text-2xl font-bold">📍 Delivery Details</h2>
 
-            <div className="space-y-4">
-              <RadioGroup value="saved" defaultValue="saved">
-                <div className="flex items-start space-x-2 p-4 border rounded-lg">
-                  <RadioGroupItem value="saved" id="saved" />
-                  <div className="flex-1">
-                    <Label htmlFor="saved" className="font-semibold cursor-pointer">
-                      Kilimani, Riara Road
-                    </Label>
-                    <div className="text-sm text-muted-foreground mt-1">
-                      Estate: Riara Heights
-                      <br />
-                      Phase/Block: Phase 2
-                      <br />
-                      House Number: B204
-                    </div>
-                    <Button variant="ghost" size="sm" className="mt-2">
-                      Edit
-                    </Button>
-                  </div>
-                </div>
-              </RadioGroup>
-
-              <Button variant="outline" className="w-full">
-                + Add New Address
-              </Button>
-            </div>
+            <AddressSelector compact />
 
             <div className="space-y-3">
               <Label>📝 Delivery Instructions</Label>
@@ -231,9 +209,17 @@ const Checkout = () => {
               <div>
                 <div className="font-semibold mb-2">DELIVERING TO:</div>
                 <div className="text-sm">
-                  Riara Heights, Phase 2, B204
-                  {instructions && (
-                    <div className="text-muted-foreground mt-1">"{instructions}"</div>
+                  {selectedAddress ? (
+                    <>
+                      {selectedAddress.estate_name}
+                      {selectedAddress.phase_block && `, ${selectedAddress.phase_block}`}
+                      {selectedAddress.house_number && `, ${selectedAddress.house_number}`}
+                      {instructions && (
+                        <div className="text-muted-foreground mt-1">"{instructions}"</div>
+                      )}
+                    </>
+                  ) : (
+                    "No address selected"
                   )}
                 </div>
               </div>

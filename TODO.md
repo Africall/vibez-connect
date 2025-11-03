@@ -1,3 +1,4 @@
+<<<<<<< Updated upstream
 # Estate Dashboard Improvements
 
 ## Phase 1: Core Functionality Fixes ✅
@@ -47,3 +48,72 @@
 - [ ] Optimize database queries
 - [ ] Add proper TypeScript types
 - [ ] Ensure accessibility compliance
+=======
+# MtaaLoop Connect - Cart & Checkout Improvements
+
+## Phase 2: Enhanced Cart Features ✅
+- [x] Multi-Vendor Cart Support - Group items by vendor with separate checkouts and vendor-specific rules
+
+## Phase 2: Enhanced Cart Features (In Progress)
+- [x] Save for Later functionality - Move items to wishlist
+- [x] Cart Sharing - Generate shareable links
+- [x] Bulk Actions - Select multiple items for batch operations
+- [ ] Recommendations - Show complementary item suggestions
+- [x] Cart Persistence - Save cart state across sessions
+
+## Phase 3: Checkout Flow Improvements
+- [ ] Address Management - Real address CRUD with validation
+- [ ] Time Slot Scheduling - Allow scheduled deliveries
+- [ ] Promo Codes - Discount system with validation
+- [ ] Split Payments - Multiple payment methods per order
+
+## Implementation Steps
+
+### Phase 2.1: Save for Later ✅
+- [x] Extend CartContext with savedItems state
+- [x] Add saveForLater/removeFromSaved functions
+- [x] Update Cart.tsx to show saved items section
+- [x] Add move to cart / save for later buttons
+
+### Phase 2.2: Cart Sharing ✅
+- [x] Create CartSharingModal component
+- [x] Add generateShareLink function to CartContext
+- [x] Add share button to Cart.tsx
+- [x] Implement URL parsing for shared carts
+
+### Phase 2.3: Bulk Actions ✅
+- [x] Add selection state to CartContext
+- [x] Update Cart.tsx with checkboxes and bulk action buttons
+- [x] Implement select all, bulk remove, bulk save functionality
+
+### Phase 2.4: Recommendations
+- [ ] Create CartRecommendations component
+- [ ] Add recommendation logic based on cart items
+- [ ] Integrate recommendations into Cart.tsx
+
+### Phase 2.5: Cart Persistence ✅
+- [x] Add localStorage persistence to CartContext
+- [x] Load saved cart on app initialization
+- [x] Handle cart merging when user logs in
+
+### Phase 3.1: Address Management
+- [x] Create AddressContext with CRUD operations
+- [x] Create AddressSelector component
+- [x] Add address validation and geocoding
+- [x] Update Checkout.tsx to use real addresses
+
+### Phase 3.2: Time Slot Scheduling
+- [ ] Create TimeSlotPicker component
+- [ ] Add time slot logic to Checkout.tsx
+- [ ] Integrate with vendor availability
+
+### Phase 3.3: Promo Codes
+- [ ] Create PromoContext for code validation
+- [ ] Create PromoCodeInput component
+- [ ] Add discount calculations to checkout
+
+### Phase 3.4: Split Payments
+- [ ] Extend payment logic for multiple methods
+- [ ] Update Checkout.tsx payment step
+- [ ] Add payment splitting UI
+>>>>>>> Stashed changes
