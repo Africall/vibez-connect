@@ -14,14 +14,27 @@ const Login = () => {
   const [formData, setFormData] = useState({ email: "", password: "" });
   const [submitting, setSubmitting] = useState(false);
 
-  const routeByRole = async (roles: string[] | null | undefined, userId: string) => {
+  // we add `staffMapping` here so we can route staff too
+  const routeByRole = async (
+    roles: string[] | null | undefined,
+    userId: string,
+    staffMapping?: { vendor_id: string } | null
+  ) => {
+    // 0. staff wins before customer flow
+    if (staffMapping?.vendor_id) {
+      // store which vendor they belong to
+      localStorage.setItem("ml_vendor_profile_id", staffMapping.vendor_id);
+      localStorage.setItem("ml_vendor_staff", "true");
+      return navigate("/vendor/dashboard");
+    }
+
     // 1. role-based routes
     if (roles?.includes("vendor")) return navigate("/vendor/dashboard");
     if (roles?.includes("rider")) return navigate("/rider/dashboard");
     if (roles?.includes("estate") || roles?.includes("estate_manager"))
       return navigate("/estate/dashboard");
 
-    // 2. no role -> check if user has already picked estate
+    // 2. no role -> check if user has already picked estate/apartment
     const { data: prefs, error: prefsErr } = await supabase
       .from("user_preferences")
       .select("estate_id")
@@ -29,14 +42,12 @@ const Login = () => {
       .maybeSingle();
 
     if (!prefsErr && prefs?.estate_id) {
-      // they already picked → send to home
       return navigate("/home");
     }
 
     // 3. first time → force select
     return navigate("/apartment-selection");
   };
-
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,42 +65,42 @@ const Login = () => {
       }
 
       if (data.user) {
-        // Fetch roles for this user; requires a SELECT policy like:
-        // USING (user_id = auth.uid())
+        // 1) fetch roles (your old code)
         const { data: rolesRows, error: rolesErr } = await supabase
           .from("user_roles")
           .select("role")
           .eq("user_id", data.user.id);
 
-        if (rolesErr) {
-          // If RLS blocks or table missing, fail soft and keep default flow
-          console.error("Roles fetch error:", rolesErr.message);
-          toast.message("Welcome back!", { description: "Continuing without role mapping." });
-          return routeByRole(null, data.user.id);
-        }
+        const roles = (rolesRows || []).map((r) => r.role);
 
-        const roles = (rolesRows || []).map(r => r.role);
-
-        // 2) if vendor → fetch vendor_profile and store its id
-      if (roles.includes("vendor")) {
-        const { data: vp, error: vpErr } = await supabase
-          .from("vendor_profiles")
-          .select("id")
+        // 2) check if this user is STAFF of a vendor (new part)
+        // this table is the one we created for accepted invites
+        const { data: staffMap, error: staffErr } = await supabase
+          .from("vendor_user_map")
+          .select("vendor_id, role")
           .eq("user_id", data.user.id)
-          .single();
+          .maybeSingle();
 
-        if (vpErr) {
-          console.error("Vendor profile fetch error:", vpErr.message);
-          toast.error("Your vendor profile was not found. Contact admin.");
-          // you can still route, but your inserts will fail
-        } else {
-          // store for later use (product form, dashboard, etc.)
-          localStorage.setItem("ml_vendor_profile_id", vp.id);
+        // 3) if user is real vendor, keep your old vendor-profile fetch
+        if (roles.includes("vendor")) {
+          const { data: vp, error: vpErr } = await supabase
+            .from("vendor_profiles")
+            .select("id")
+            .eq("user_id", data.user.id)
+            .single();
+
+          if (vpErr) {
+            console.error("Vendor profile fetch error:", vpErr.message);
+            toast.error("Your vendor profile was not found. Contact admin.");
+          } else {
+            localStorage.setItem("ml_vendor_profile_id", vp.id);
+            localStorage.removeItem("ml_vendor_staff");
+          }
         }
-      }
-        
+
+        // 4) toast + route
         toast.success("Welcome back!");
-        await routeByRole(roles, data.user.id);
+        await routeByRole(roles, data.user.id, staffMap);
       }
     } catch (err) {
       console.error("Login error:", err);

@@ -15,50 +15,59 @@ interface StaffFormDialogProps {
 export default function StaffFormDialog({ vendorId, onClose, onSuccess }: StaffFormDialogProps) {
   const [staffName, setStaffName] = useState('');
   const [staffEmail, setStaffEmail] = useState('');
+  const [inviteLink, setInviteLink] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     try {
-        const { error } = await supabase.from('vendor_staff').insert([
+      // 1) make a token
+      const token = crypto.randomUUID(); // fine for invite links
+
+      // 2) insert invite
+      const { data: user } = await supabase.auth.getUser();
+
+      const { error } = await supabase.from('vendor_staff_invites').insert([
         {
-            vendor_id: vendorId,
-            staff_name: staffName,
-            staff_email: staffEmail,
+          vendor_id: vendorId,
+          email: staffEmail || null,
+          token,
+          created_by: user.user?.id ?? null,
         },
-        ]);
+      ]);
 
-        if (error) throw error;
-        toast.success('Staff added');
-        onSuccess();
+      if (error) throw error;
+
+      const url = `${window.location.origin}/staff-invite/${token}`;
+      setInviteLink(url);
+      toast.success('Invite created. Copy the link and send to your staff.');
+      onSuccess();
     } catch (err: any) {
-        toast.error('Failed to add staff', { description: err.message });
+      toast.error('Failed to create invite', { description: err.message });
     } finally {
-        setLoading(false);
+      setLoading(false);
     }
-    };
-
+  };
 
   return (
     <Dialog open onOpenChange={onClose}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Add Staff Member</DialogTitle>
+          <DialogTitle>Invite Staff Member</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="staffName">Full Name</Label>
+            <Label htmlFor="staffName">Full Name (optional)</Label>
             <Input
               id="staffName"
               value={staffName}
               onChange={(e) => setStaffName(e.target.value)}
               placeholder="e.g. Jane Wanjiru"
-              required
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="staffEmail">Email (for login invite)</Label>
+            <Label htmlFor="staffEmail">Email (recommended)</Label>
             <Input
               id="staffEmail"
               type="email"
@@ -66,15 +75,37 @@ export default function StaffFormDialog({ vendorId, onClose, onSuccess }: StaffF
               onChange={(e) => setStaffEmail(e.target.value)}
               placeholder="jane@example.com"
             />
+            <p className="text-xs text-muted-foreground">
+              If you set an email, we can later enforce that only this email may accept the invite.
+            </p>
           </div>
           <div className="flex gap-2 justify-end pt-2">
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" disabled={loading}>
-              {loading ? 'Saving...' : 'Save Staff'}
+              {loading ? 'Creating...' : 'Create Invite'}
             </Button>
           </div>
+
+          {inviteLink && (
+            <div className="space-y-2 pt-2">
+              <Label className="text-xs">Invite link</Label>
+              <div className="flex gap-2">
+                <Input readOnly value={inviteLink} className="text-xs" />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    navigator.clipboard.writeText(inviteLink);
+                    toast.success('Copied link to clipboard');
+                  }}
+                >
+                  Copy
+                </Button>
+              </div>
+            </div>
+          )}
         </form>
       </DialogContent>
     </Dialog>
