@@ -30,7 +30,7 @@ export default function DeliveryManagement({ riderId }: DeliveryManagementProps)
 
   useEffect(() => {
     fetchDeliveries();
-    
+
     // Subscribe to real-time updates
     const channel = supabase
       .channel('rider-deliveries')
@@ -79,7 +79,7 @@ export default function DeliveryManagement({ riderId }: DeliveryManagementProps)
   const updateDeliveryStatus = async (deliveryId: string, newStatus: string) => {
     try {
       const updates: any = { status: newStatus };
-      
+
       if (newStatus === 'picked_up') {
         updates.pickup_time = new Date().toISOString();
       } else if (newStatus === 'delivered') {
@@ -92,47 +92,53 @@ export default function DeliveryManagement({ riderId }: DeliveryManagementProps)
         .eq('id', deliveryId);
 
       if (error) throw error;
-      toast.success(`Delivery ${newStatus.replace('_', ' ')}`);
+      toast.success(`Delivery status updated to ${newStatus.replace('_', ' ')}`);
       fetchDeliveries();
-    } catch (error: any) {
-      toast.error('Failed to update delivery');
+    } catch (error) {
+      console.error('Error updating delivery status:', error);
+      toast.error('Failed to update delivery status');
     }
   };
 
   const getStatusBadge = (status: string) => {
     const statusColors: Record<string, string> = {
-      assigned: 'secondary',
-      picked_up: 'default',
-      in_transit: 'default',
-      delivered: 'default',
+      assigned: 'bg-blue-100 text-blue-800',
+      picked_up: 'bg-yellow-100 text-yellow-800',
+      in_transit: 'bg-orange-100 text-orange-800',
+      delivered: 'bg-green-100 text-green-800',
+      cancelled: 'bg-red-100 text-red-800',
     };
-    return <Badge variant={statusColors[status] as any}>{status.replace('_', ' ').toUpperCase()}</Badge>;
+
+    return (
+      <Badge className={statusColors[status] || 'bg-gray-100 text-gray-800'}>
+        {status.replace('_', ' ')}
+      </Badge>
+    );
   };
 
-  const filterDeliveries = (status: string) => {
-    if (status === 'active') {
-      return deliveries.filter(d => ['assigned', 'picked_up', 'in_transit'].includes(d.status));
-    }
-    if (status === 'completed') {
-      return deliveries.filter(d => d.status === 'delivered');
-    }
-    return deliveries;
-  };
+  const activeDeliveries = deliveries.filter(d => ['assigned', 'picked_up', 'in_transit'].includes(d.status));
+  const completedDeliveries = deliveries.filter(d => d.status === 'delivered');
 
   if (loading) {
-    return <div className="text-center py-8">Loading deliveries...</div>;
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
+      </div>
+    );
   }
-
-  const activeDeliveries = filterDeliveries('active');
-  const completedDeliveries = filterDeliveries('completed');
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold">Delivery Management</h2>
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold">Delivery Management</h1>
+        <Button onClick={fetchDeliveries} variant="outline">
+          Refresh
+        </Button>
+      </div>
 
-      <Tabs defaultValue="active">
+      <Tabs defaultValue="active" className="space-y-4">
         <TabsList>
-          <TabsTrigger value="active">Active ({activeDeliveries.length})</TabsTrigger>
+          <TabsTrigger value="active">Active Deliveries ({activeDeliveries.length})</TabsTrigger>
           <TabsTrigger value="completed">Completed ({completedDeliveries.length})</TabsTrigger>
         </TabsList>
 
@@ -141,31 +147,21 @@ export default function DeliveryManagement({ riderId }: DeliveryManagementProps)
             <Card key={delivery.id}>
               <CardHeader>
                 <div className="flex items-center justify-between">
-                  <CardTitle className="text-lg flex items-center gap-2">
-                    <Package className="h-5 w-5" />
-                    Delivery #{delivery.id.slice(0, 8)}
-                  </CardTitle>
+                  <CardTitle className="text-lg">Delivery #{delivery.id.slice(0, 8)}</CardTitle>
                   {getStatusBadge(delivery.status)}
                 </div>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid gap-2">
-                  <div className="flex items-start gap-2">
-                    <MapPin className="h-5 w-5 text-muted-foreground mt-0.5" />
-                    <div>
-                      <p className="font-medium">Delivery Address</p>
-                      <p className="text-sm text-muted-foreground">{delivery.orders.delivery_address}</p>
-                    </div>
-                  </div>
-                  <div>
-                    <span className="font-medium">Order Amount:</span> KES {delivery.orders.total_amount}
-                  </div>
-                  <div>
-                    <span className="font-medium">Delivery Fee:</span> KES {delivery.delivery_fee}
-                  </div>
+              <CardContent className="space-y-2">
+                <div>
+                  <span className="font-medium">Address:</span> {delivery.orders.delivery_address}
                 </div>
-
-                <div className="flex gap-2 flex-wrap">
+                <div>
+                  <span className="font-medium">Order Value:</span> KES {delivery.orders.total_amount}
+                </div>
+                <div>
+                  <span className="font-medium">Delivery Fee:</span> KES {delivery.delivery_fee}
+                </div>
+                <div className="flex gap-2 pt-4">
                   {delivery.status === 'assigned' && (
                     <Button size="sm" onClick={() => updateDeliveryStatus(delivery.id, 'picked_up')}>
                       Mark as Picked Up

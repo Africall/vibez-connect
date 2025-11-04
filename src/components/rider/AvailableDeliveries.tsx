@@ -45,9 +45,7 @@ export function AvailableDeliveries({ onDeliveryAccepted, isOnline = true }: Ava
     try {
       await acceptDelivery(deliveryId);
       toast.success('Delivery accepted successfully!');
-      // Refresh the list
       await loadDeliveries();
-      // Notify parent component
       onDeliveryAccepted?.();
     } catch (error: any) {
       console.error('Failed to accept delivery:', error);
@@ -114,11 +112,16 @@ export function AvailableDeliveries({ onDeliveryAccepted, isOnline = true }: Ava
         ) : (
           <div className="space-y-4">
             {deliveries.map((delivery) => {
+              // orders can be null because of RLS
+              const order = delivery.orders;
+              const customer = order?.customer;
+              const vendor = order?.vendor;
+
               const customerName =
-                delivery.orders.customer?.first_name ??
-                delivery.orders.customer?.last_name ??
-                delivery.orders.customer?.email ??
-                "Customer";
+                (customer?.first_name && customer?.last_name
+                  ? `${customer.first_name} ${customer.last_name}`
+                  : customer?.first_name || customer?.last_name || customer?.email) ||
+                'Customer';
 
               const timeAgo = new Date(delivery.created_at).toLocaleString();
 
@@ -131,7 +134,7 @@ export function AvailableDeliveries({ onDeliveryAccepted, isOnline = true }: Ava
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-2">
                         <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
-                          #{delivery.orders.order_number}
+                          #{order?.order_number ?? 'N/A'}
                         </Badge>
                         <span className="text-xs text-gray-500 flex items-center gap-1">
                           <Clock className="h-3 w-3" />
@@ -149,12 +152,15 @@ export function AvailableDeliveries({ onDeliveryAccepted, isOnline = true }: Ava
                           <MapPin className="h-4 w-4 text-gray-400 mt-0.5 flex-shrink-0" />
                           <div>
                             <div className="text-gray-900 font-medium">Delivery Address</div>
-                            <div className="text-gray-600 text-sm">{delivery.orders.delivery_address}</div>
+                            <div className="text-gray-600 text-sm">
+                              {order?.delivery_address ?? 'Hidden by RLS'}
+                            </div>
                           </div>
                         </div>
 
                         <div className="text-gray-600">
-                          <span className="font-medium">Vendor:</span> {delivery.orders.vendor?.business_name}
+                          <span className="font-medium">Vendor:</span>{' '}
+                          {vendor?.business_name ?? 'N/A'}
                         </div>
                       </div>
                     </div>

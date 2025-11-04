@@ -1,3 +1,6 @@
+// NOTE: This rider flow uses `deliveries` (orders → deliveries).
+// Do NOT use `delivery_order` here. That is a separate workflow.
+
 import { useEffect, useState } from 'react';
 import { useRiderStore } from '../../store/riderStore';
 import { useRiderStatusStore } from '../../store/riderStatusStore';
@@ -55,6 +58,7 @@ import { AvailableDeliveries } from '../../components/rider/AvailableDeliveries'
 import { ActiveDeliveries } from '../../components/rider/ActiveDeliveries';
 import { useAuth } from '../../hooks/useAuth';
 import { supabase } from '../../integrations/supabase/client';
+import { getRiderProfileId, fetchActiveDeliveries, type ActiveDelivery } from '../../lib/riderDeliveries';
 
 export default function RiderDashboard() {
   const { user, signOut } = useAuth();
@@ -80,6 +84,11 @@ export default function RiderDashboard() {
   const { online, lastOnlineAt, setStatus } = useRiderStatusStore();
   const [loading, setLoading] = useState(false);
   const [walletBalance, setWalletBalance] = useState<number | null>(null);
+
+  // Active deliveries state
+  const [riderProfileId, setRiderProfileId] = useState<string | null>(null);
+  const [activeDeliveries, setActiveDeliveries] = useState<ActiveDelivery[]>([]);
+  const [loadingActive, setLoadingActive] = useState(false);
 
   const { delivery, loading: deliveryLoading, updating, error: deliveryError, advance } = useActiveDelivery();
 
@@ -157,6 +166,41 @@ export default function RiderDashboard() {
     }
   }, [user]);
 
+  // Load rider profile ID and active deliveries
+  useEffect(() => {
+    const loadRiderProfile = async () => {
+      try {
+        const profileId = await getRiderProfileId();
+        setRiderProfileId(profileId);
+      } catch (err) {
+        console.error("Failed to load rider profile", err);
+      }
+    };
+    if (user) {
+      loadRiderProfile();
+    }
+  }, [user]);
+
+  // Load active deliveries when riderProfileId is available
+  useEffect(() => {
+    if (riderProfileId) {
+      loadActiveDeliveries();
+    }
+  }, [riderProfileId]);
+
+  const loadActiveDeliveries = async () => {
+    if (!riderProfileId) return;
+    setLoadingActive(true);
+    try {
+      const data = await fetchActiveDeliveries(riderProfileId);
+      setActiveDeliveries(data);
+    } catch (error) {
+      console.error('Failed to load active deliveries:', error);
+    } finally {
+      setLoadingActive(false);
+    }
+  };
+
   // Mock profile data for now
   const profile = {
     id: user?.id || '',
@@ -176,7 +220,7 @@ export default function RiderDashboard() {
   const stats = {
     todayDeliveries: safeTodaysDeliveries,
     todayEarnings: safeTodaysEarnings,
-    activeDeliveries: activeDelivery ? 1 : 0,
+    activeDeliveries: activeDeliveries.length,
     completedDeliveries: 12,
     weeklyEarnings: safeWeeklyEarnings,
     monthlyEarnings: safeMonthlyEarnings,

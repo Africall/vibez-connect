@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/ca
 import { Button } from '../../components/ui/button';
 import { Badge } from '../../components/ui/badge';
 import { Clock, Eye, Check, X, Phone, MessageSquare, MapPin, Navigation, Package } from 'lucide-react';
-import { fetchActiveDeliveries, getRiderProfileId, type ActiveDelivery } from '../../lib/riderDeliveries';
+import { fetchActiveDeliveries, getRiderProfileId, updateDeliveryStatus, type ActiveDelivery } from '../../lib/riderDeliveries';
 import { toast } from 'sonner';
 
 interface ActiveDeliveriesProps {
@@ -14,6 +14,7 @@ export function ActiveDeliveries({ riderId }: ActiveDeliveriesProps) {
   const [deliveries, setDeliveries] = useState<ActiveDelivery[]>([]);
   const [loading, setLoading] = useState(true);
   const [riderProfileId, setRiderProfileId] = useState<string | null>(riderId || null);
+  const [updating, setUpdating] = useState<string | null>(null);
 
   const loadDeliveries = async () => {
     try {
@@ -37,15 +38,37 @@ export function ActiveDeliveries({ riderId }: ActiveDeliveriesProps) {
     loadDeliveries();
   }, [riderId]);
 
+  const handleStatusUpdate = async (deliveryId: string, nextStatus: string) => {
+    if (updating) return;
+    setUpdating(deliveryId);
+
+    try {
+      await updateDeliveryStatus(deliveryId, nextStatus);
+      toast.success(`Delivery status updated to ${nextStatus.replace('_', ' ').toUpperCase()}`);
+      // Refresh the list
+      await loadDeliveries();
+    } catch (error: any) {
+      console.error('Failed to update delivery status:', error);
+      toast.error('Failed to update delivery status');
+    } finally {
+      setUpdating(null);
+    }
+  };
+
   const getStatusInfo = (status: string) => {
     const configs: Record<string, { icon: string; color: string; label: string }> = {
       assigned: { icon: '📦', color: 'bg-blue-50 text-blue-700 border-blue-200', label: 'ASSIGNED' },
-      heading_to_pickup: { icon: '🚴', color: 'bg-orange-50 text-orange-700 border-orange-200', label: 'HEADING TO PICKUP' },
-      at_vendor: { icon: '🏪', color: 'bg-purple-50 text-purple-700 border-purple-200', label: 'AT VENDOR' },
-      picked: { icon: '📦', color: 'bg-green-50 text-green-700 border-green-200', label: 'PICKED UP' },
-      enroute: { icon: '🚴‍♂️', color: 'bg-indigo-50 text-indigo-700 border-indigo-200', label: 'EN ROUTE' }
+      picked: { icon: '📦', color: 'bg-green-50 text-green-700 border-green-200', label: 'PICKED UP' }
     };
     return configs[status] || configs.assigned;
+  };
+
+  const getNextAction = (status: string) => {
+    const actions: Record<string, { label: string; nextStatus: string; icon: string }> = {
+      assigned: { label: 'Picked Up', nextStatus: 'picked', icon: '📦' },
+      picked: { label: 'Mark as Delivered', nextStatus: 'delivered', icon: '✅' }
+    };
+    return actions[status];
   };
 
   const getTimeAgo = (timestamp: string) => {
@@ -89,6 +112,7 @@ export function ActiveDeliveries({ riderId }: ActiveDeliveriesProps) {
         <div className="grid gap-4">
           {deliveries.map((delivery) => {
             const statusInfo = getStatusInfo(delivery.status);
+            const nextAction = getNextAction(delivery.status);
             const customerName =
               delivery.orders.customer?.first_name ??
               delivery.orders.customer?.last_name ??
@@ -157,6 +181,26 @@ export function ActiveDeliveries({ riderId }: ActiveDeliveriesProps) {
                   </div>
 
                   <div className="flex gap-2 flex-wrap pt-4 border-t">
+                    {nextAction && (
+                      <Button
+                        size="sm"
+                        onClick={() => handleStatusUpdate(delivery.id, nextAction.nextStatus)}
+                        disabled={updating === delivery.id}
+                        className="gap-2 bg-blue-600 hover:bg-blue-700"
+                      >
+                        {updating === delivery.id ? (
+                          <>
+                            <Package className="h-4 w-4 animate-spin" />
+                            Updating...
+                          </>
+                        ) : (
+                          <>
+                            {nextAction.icon} {nextAction.label}
+                          </>
+                        )}
+                      </Button>
+                    )}
+
                     <Button size="sm" variant="outline" className="gap-1">
                       <Navigation className="h-4 w-4" />
                       Navigate

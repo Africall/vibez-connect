@@ -1,5 +1,8 @@
 import { supabase } from '../integrations/supabase/client';
 
+// NOTE: This rider flow uses `deliveries` (orders → deliveries).
+// Do NOT use `delivery_order` here. That is a separate workflow.
+
 export interface AvailableDelivery {
   id: string;
   status: string;
@@ -115,7 +118,7 @@ export async function fetchActiveDeliveries(riderProfileId: string): Promise<Act
       )
     `)
     .eq("rider_id", riderProfileId)
-    .in("status", ["assigned", "heading_to_pickup", "at_vendor", "picked", "enroute"])
+    .in("status", ["assigned", "picked"])
     .order("created_at", { ascending: false });
 
   if (error) throw error;
@@ -146,6 +149,17 @@ export async function acceptDelivery(deliveryId: string): Promise<void> {
     .eq("id", deliveryId);
 
   if (updateErr) throw updateErr;
+}
+
+export async function updateDeliveryStatus(deliveryId: string, nextStatus: string): Promise<void> {
+  // Update delivery status
+  // The database trigger will automatically sync the order status
+  const { error } = await supabase
+    .from("deliveries")
+    .update({ status: nextStatus })
+    .eq("id", deliveryId);
+
+  if (error) throw error;
 }
 
 export async function getRiderProfileId(): Promise<string> {
