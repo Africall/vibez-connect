@@ -1,9 +1,46 @@
 import { Link } from "react-router-dom";
-import { UtensilsCrossed, ShoppingBag, Sparkles, Car, Wine, Heart, Pill, Home, Wrench, Leaf, Briefcase, GraduationCap, Calendar, Users, Building, Truck, MapPin, Gift, Zap, Shield, Church, Palette, Hammer, Tractor, Recycle, HeartHandshake, PartyPopper } from "lucide-react";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
-import { MAIN_CATEGORIES, SUBCATEGORY_OPTIONS } from "@/pages/vendor/CategoryManagement";
+import { VendorCategory, VendorSubcategory } from "@/types/database";
 
 export const CategoryShowcase = () => {
+  const [categories, setCategories] = useState<VendorCategory[]>([]);
+  const [subcategories, setSubcategories] = useState<VendorSubcategory[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchCategoriesAndSubcategories();
+  }, []);
+
+  const fetchCategoriesAndSubcategories = async () => {
+    try {
+      setLoading(true);
+      const { data: categoriesData, error: categoriesError } = await supabase
+        .from('vendor_categories')
+        .select('*')
+        .eq('is_active', true)
+        .order('display_order', { ascending: true });
+
+      if (categoriesError) throw categoriesError;
+
+      const { data: subcategoriesData, error: subcategoriesError } = await supabase
+        .from('vendor_subcategories')
+        .select('*')
+        .eq('is_active', true)
+        .order('display_order', { ascending: true });
+
+      if (subcategoriesError) throw subcategoriesError;
+
+      setCategories(categoriesData || []);
+      setSubcategories(subcategoriesData || []);
+    } catch (error) {
+      console.error("Error fetching categories for showcase:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const getImageForCategory = (categoryName: string) => {
     const imageMap: Record<string, string> = {
       "Food & Drinks": "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=32&h=32&fit=crop",
@@ -40,40 +77,19 @@ export const CategoryShowcase = () => {
     return imageMap[categoryName] || "https://via.placeholder.com/32x32?text=Category";
   };
 
-  const getExamplesForCategory = (categoryName: string) => {
-    const subcategories = SUBCATEGORY_OPTIONS[categoryName] || [];
-    if (subcategories.length >= 3) {
-      return subcategories.slice(0, 3).join(", ");
-    } else if (subcategories.length > 0) {
-      return subcategories.join(", ");
+  const getExamplesForCategory = (categoryId: string) => {
+    const categorySubs = subcategories.filter(sub => sub.category_id === categoryId);
+    if (categorySubs.length >= 3) {
+      return categorySubs.slice(0, 3).map(sub => sub.name).join(", ");
+    } else if (categorySubs.length > 0) {
+      return categorySubs.map(sub => sub.name).join(", ");
     }
     return "Various services";
   };
 
-  const categories = MAIN_CATEGORIES.slice(0, 9).map((categoryName, index) => {
-    const imageUrl = getImageForCategory(categoryName);
-    const examples = getExamplesForCategory(categoryName);
-
-    return {
-      image: imageUrl,
-      name: categoryName,
-      examples: examples,
-      vendors: Math.floor(Math.random() * 50) + 10, // Random vendor count for demo
-      size: index < 2 ? "large" : "medium",
-      color: [
-        "from-orange-500/20 to-red-500/20",
-        "from-blue-500/20 to-cyan-500/20",
-        "from-green-500/20 to-emerald-500/20",
-        "from-pink-500/20 to-purple-500/20",
-        "from-slate-500/20 to-gray-500/20",
-        "from-amber-500/20 to-yellow-500/20",
-        "from-teal-500/20 to-green-500/20",
-        "from-red-500/20 to-pink-500/20",
-        "from-indigo-500/20 to-blue-500/20",
-      ][index % 9],
-      link: `/categories/${categoryName.toLowerCase().replace(/\s+&\s+/g, '-').replace(/\s+/g, '-')}`,
-    };
-  });
+  if (loading) {
+    return <div className="text-center py-8">Loading categories...</div>;
+  }
 
   return (
     <section className="py-24 bg-muted/30">
@@ -86,35 +102,45 @@ export const CategoryShowcase = () => {
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
-          {categories.map((category, index) => (
-            <Link key={category.name} to={category.link}>
+          {categories.slice(0, 9).map((category, index) => (
+            <Link key={category.id} to={`/categories/${category.slug}`}>
               <Card
                 className={`
                   group relative overflow-hidden cursor-pointer 
                   border-2 border-border hover:border-primary/50
                   transition-all duration-300 hover:shadow-lg hover:-translate-y-1
-                  ${category.size === "large" ? "md:col-span-2 lg:col-span-1" : ""}
+                  ${index < 2 ? "md:col-span-2 lg:col-span-1" : ""}
                 `}
                 style={{
                   animation: `slide-up 0.5s ease-out ${index * 0.05}s both`,
                 }}
               >
-                <div className={`absolute inset-0 bg-gradient-to-br ${category.color} opacity-0 group-hover:opacity-100 transition-opacity duration-300`} />
+                <div className={`absolute inset-0 bg-gradient-to-br ${[
+                  "from-orange-500/20 to-red-500/20",
+                  "from-blue-500/20 to-cyan-500/20",
+                  "from-green-500/20 to-emerald-500/20",
+                  "from-pink-500/20 to-purple-500/20",
+                  "from-slate-500/20 to-gray-500/20",
+                  "from-amber-500/20 to-yellow-500/20",
+                  "from-teal-500/20 to-green-500/20",
+                  "from-red-500/20 to-pink-500/20",
+                  "from-indigo-500/20 to-blue-500/20",
+                ][index % 9]} opacity-0 group-hover:opacity-100 transition-opacity duration-300`} />
                 
                 <div className="relative p-6 space-y-4">
                   <div className="flex items-start justify-between">
                     <div className="p-3 rounded-xl bg-primary/10 group-hover:bg-primary/20 transition-colors">
-                      <img src={category.image} alt={category.name} className="w-8 h-8 object-cover" />
+                      <img src={getImageForCategory(category.name)} alt={category.name} className="w-8 h-8 object-cover" />
                     </div>
                     <div className="text-right">
-                      <div className="text-2xl font-bold text-primary">{category.vendors}</div>
+                      <div className="text-2xl font-bold text-primary">{Math.floor(Math.random() * 50) + 10}</div>
                       <div className="text-xs text-muted-foreground">vendors</div>
                     </div>
                   </div>
 
                   <div>
                     <h3 className="text-xl font-bold mb-2">{category.name}</h3>
-                    <p className="text-sm text-muted-foreground">{category.examples}</p>
+                    <p className="text-sm text-muted-foreground">{getExamplesForCategory(category.id)}</p>
                   </div>
 
                   <div className="flex items-center text-sm font-medium text-primary opacity-0 group-hover:opacity-100 transition-opacity">
@@ -128,7 +154,7 @@ export const CategoryShowcase = () => {
 
         <div className="text-center mt-12">
           <button className="text-primary font-semibold text-lg hover:underline">
-            See All 30+ Categories →
+            See All {categories.length}+ Categories →
           </button>
         </div>
       </div>
