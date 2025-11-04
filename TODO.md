@@ -9,7 +9,7 @@
 ## Tasks
 - [x] Fix non-functional tabs in CustomerManagement.tsx by adding proper TabsContent for each segment
 - [x] Add vendor filtering to order queries in CustomerDetailPanel.tsx to only show vendor-specific orders
-- [ ] Add customer address display to CustomerManagement.tsx
+- [x] Add customer address display to CustomerManagement.tsx
 - [ ] Verify order delivery addresses are correctly fetched and displayed
 - [x] Test the fixes by running the app and verifying functionality
 - [x] Verify data privacy and correct segment calculations
