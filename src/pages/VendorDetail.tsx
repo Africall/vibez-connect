@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, Share2, Heart, Star, MapPin, Clock, DollarSign, CheckCircle, Phone, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { getVendorById, MenuItem } from "@/data/vendors";
+import { Skeleton } from "@/components/ui/skeleton";
+import { getVendorById, MenuItem, Vendor } from "@/data/vendors";
 import { MenuItemCard } from "@/components/vendor/MenuItemCard";
 import { CustomizationModal } from "@/components/vendor/CustomizationModal";
 import { ReviewsSection } from "@/components/vendor/ReviewsSection";
@@ -16,14 +17,92 @@ import { useCart } from "@/contexts/CartContext";
 const VendorDetail = () => {
   const { vendorId } = useParams();
   const navigate = useNavigate();
-  const vendor = vendorId ? getVendorById(vendorId) : null;
+  const [vendor, setVendor] = useState<Vendor | null>(null);
+  const [loading, setLoading] = useState(true);
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
   const { getItemCount, getTotal } = useCart();
+
+  useEffect(() => {
+    const loadVendor = async () => {
+      if (!vendorId) {
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
+      try {
+        // Simulate API call delay for better UX
+        await new Promise(resolve => setTimeout(resolve, 500));
+        const vendorData = getVendorById(vendorId);
+        setVendor(vendorData);
+      } catch (error) {
+        console.error('Error loading vendor:', error);
+        setVendor(null);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadVendor();
+  }, [vendorId]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background">
+        {/* Hero Skeleton */}
+        <div className="relative h-64 md:h-96 overflow-hidden bg-muted">
+          <Skeleton className="w-full h-full" />
+          <div className="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent" />
+        </div>
+
+        <div className="container px-4 py-6 max-w-6xl mx-auto">
+          {/* Vendor Info Card Skeleton */}
+          <Card className="p-6 mb-6 border-primary/20">
+            <Skeleton className="h-8 w-3/4 mb-2" />
+            <Skeleton className="h-4 w-1/2 mb-4" />
+            <div className="flex gap-3 mb-4">
+              <Skeleton className="h-5 w-20" />
+              <Skeleton className="h-6 w-16" />
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-full" />
+            </div>
+          </Card>
+
+          {/* Menu Skeleton */}
+          <div className="space-y-4">
+            <Skeleton className="h-6 w-48 mb-4" />
+            <div className="grid grid-cols-1 gap-4">
+              {[1, 2, 3].map((i) => (
+                <Card key={i} className="p-4">
+                  <div className="flex gap-4">
+                    <Skeleton className="w-24 h-24 rounded-lg flex-shrink-0" />
+                    <div className="flex-1 space-y-2">
+                      <Skeleton className="h-6 w-3/4" />
+                      <Skeleton className="h-4 w-full" />
+                      <Skeleton className="h-4 w-2/3" />
+                      <div className="flex justify-between items-center">
+                        <Skeleton className="h-6 w-16" />
+                        <Skeleton className="h-8 w-24" />
+                      </div>
+                    </div>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (!vendor) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-      <div className="text-center">
+        <div className="text-center">
           <h1 className="text-2xl font-bold mb-4">Vendor not found</h1>
           <Button onClick={() => navigate(-1)}>Go Back</Button>
         </div>
@@ -31,7 +110,7 @@ const VendorDetail = () => {
     );
   }
 
-  const categories = Array.from(new Set(vendor.menu.map((item) => item.category)));
+  const categories: string[] = vendor.menu ? Array.from(new Set(vendor.menu.map((item) => item.category))) : [];
 
   return (
     <div className="min-h-screen bg-background">
@@ -131,7 +210,7 @@ const VendorDetail = () => {
         </Card>
 
         {/* Menu */}
-        <Tabs defaultValue={categories[0]} className="mb-8">
+        <Tabs defaultValue={categories.length > 0 ? categories[0] : "popular"} className="mb-8">
           <TabsList className="w-full justify-start overflow-x-auto">
             {categories.map((category) => (
               <TabsTrigger key={category} value={category}>
@@ -215,7 +294,7 @@ const VendorDetail = () => {
 
       {/* Floating Cart */}
       {getItemCount() > 0 && (
-        <FloatingCartButton itemCount={getItemCount()} total={getTotal()} />
+        <FloatingCartButton />
       )}
     </div>
   );

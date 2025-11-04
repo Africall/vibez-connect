@@ -4,21 +4,76 @@ import { ArrowLeft, Phone, MessageCircle, CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import DeliveryMap from "@/components/DeliveryMap";
+import { supabase } from "@/integrations/supabase/client";
 
 const OrderTracking = () => {
   const { orderId } = useParams();
   const [progress, setProgress] = useState(80);
   const [isDelivered, setIsDelivered] = useState(false);
+  const [deliveryStatus, setDeliveryStatus] = useState('in_transit');
+  const [orderData, setOrderData] = useState<{
+    vendorName: string;
+    items: string[];
+    total: number;
+  } | null>(null);
+
+  // Mock vendor and customer locations (replace with real data from API)
+  const vendorLocation = { lat: -1.2864, lng: 36.8172 }; // Nairobi CBD
+  const customerLocation = { lat: -1.2921, lng: 36.8219 }; // Westlands area
 
   useEffect(() => {
-    // Simulate delivery completion after 10 seconds
+    // Fetch order data and delivery status
+    fetchOrderData();
+
+    // Subscribe to delivery status updates
+    const channel = supabase
+      .channel(`order-${orderId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'deliveries',
+          filter: `order_id=eq.${orderId}`
+        },
+        (payload) => {
+          const newStatus = payload.new.status;
+          setDeliveryStatus(newStatus);
+
+          if (newStatus === 'delivered') {
+            setIsDelivered(true);
+            setProgress(100);
+          }
+        }
+      )
+      .subscribe();
+
+    // Simulate delivery completion after 10 seconds (for demo)
     const timer = setTimeout(() => {
       setIsDelivered(true);
       setProgress(100);
+      setDeliveryStatus('delivered');
     }, 10000);
 
-    return () => clearTimeout(timer);
-  }, []);
+    return () => {
+      clearTimeout(timer);
+      supabase.removeChannel(channel);
+    };
+  }, [orderId]);
+
+  const fetchOrderData = async () => {
+    try {
+      // Mock order data - replace with real API call
+      setOrderData({
+        vendorName: 'Traditional Stews',
+        items: ['Githeri & Yellow Beans (customized)', 'Fresh Passion Juice'],
+        total: 420
+      });
+    } catch (error) {
+      console.error('Error fetching order data:', error);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -106,16 +161,13 @@ const OrderTracking = () => {
               <Progress value={progress} className="h-2" />
             </Card>
 
-            {/* Map Placeholder */}
-            <Card className="p-4">
-              <div className="aspect-video bg-muted rounded-lg flex items-center justify-center relative overflow-hidden">
-                <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-accent/10" />
-                <div className="relative z-10 text-center">
-                  <div className="text-4xl mb-2">🗺️</div>
-                  <p className="text-sm text-muted-foreground">Live map tracking coming soon</p>
-                </div>
-              </div>
-            </Card>
+            {/* Live Delivery Map */}
+            <DeliveryMap
+              orderId={orderId!}
+              vendorLocation={vendorLocation}
+              customerLocation={customerLocation}
+              deliveryStatus={deliveryStatus}
+            />
 
             {/* Timeline */}
             <Card className="p-6">

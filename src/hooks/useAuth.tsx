@@ -20,31 +20,57 @@ export function useAuth() {
   useEffect(() => {
     // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        setState(prev => ({
-          ...prev,
-          session,
-          user: session?.user ?? null,
-        }));
-        
-        if (session?.user) {
-          setTimeout(() => {
+      (event, session) => {
+        console.log('Auth event:', event, session?.user?.id);
+
+        // Only clear user state on explicit sign out
+        if (event === 'SIGNED_OUT') {
+          setState(prev => ({
+            ...prev,
+            session: null,
+            user: null,
+            roles: [],
+            loading: false,
+          }));
+        } else if (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') {
+          // Update session but don't trigger role fetch again unnecessarily
+          setState(prev => ({
+            ...prev,
+            session,
+            user: session?.user ?? null,
+          }));
+
+          if (session?.user && !state.roles.length) {
             fetchUserRoles(session.user.id);
-          }, 0);
-        } else {
-          setState(prev => ({ ...prev, roles: [], loading: false }));
+          }
+        } else if (session?.user) {
+          setState(prev => ({
+            ...prev,
+            session,
+            user: session.user,
+          }));
+
+          if (!state.roles.length) {
+            fetchUserRoles(session.user.id);
+          }
         }
       }
     );
 
     // THEN check for existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    supabase.auth.getSession().then(({ data: { session }, error }) => {
+      if (error) {
+        console.error('Error getting session:', error);
+        setState(prev => ({ ...prev, loading: false }));
+        return;
+      }
+
       setState(prev => ({
         ...prev,
         session,
         user: session?.user ?? null,
       }));
-      
+
       if (session?.user) {
         fetchUserRoles(session.user.id);
       } else {
