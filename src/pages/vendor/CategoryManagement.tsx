@@ -94,7 +94,9 @@ export const MAIN_CATEGORIES = [
 // 2. Subcategories per main category
 export const SUBCATEGORY_OPTIONS: Record<string, string[]> = {
   "Food & Drinks": [
+    "Githeri",
     "Fast Food",
+    "Fresh Juice",
     "Restaurants",
     "Cafes & Coffee Shops",
     "Bakery & Pastries",

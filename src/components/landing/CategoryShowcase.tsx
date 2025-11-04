@@ -4,40 +4,40 @@ import { Card } from "@/components/ui/card";
 import { MAIN_CATEGORIES, SUBCATEGORY_OPTIONS } from "@/pages/vendor/CategoryManagement";
 
 export const CategoryShowcase = () => {
-  const getIconForCategory = (categoryName: string) => {
-    const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
-      "Food & Drinks": UtensilsCrossed,
-      "Groceries & Essentials": ShoppingBag,
-      "Health & Wellness": Pill,
-      "Beauty & Spa": Sparkles,
-      "Auto Services": Car,
-      "Liquor Store": Wine,
-      "Home Services": Home,
-      "Repairs & Maintenance": Wrench,
-      "Fashion & Clothing": Heart,
-      "Electronics & Gadgets": Zap,
-      "Fitness & Sports": Heart,
-      "Education & Tutoring": GraduationCap,
-      "Events & Entertainment": Calendar,
-      "Professional Services": Briefcase,
-      "Pet Services": Heart,
-      "Home & Garden": Leaf,
-      "Books & Stationery": GraduationCap,
-      "Baby & Kids": Heart,
-      "Transport & Logistics": Truck,
-      "Accommodation": Building,
-      "Flowers & Gifts": Gift,
-      "Utilities & Services": Zap,
-      "Security Services": Shield,
-      "Religious Services": Church,
-      "Creative Services": Palette,
-      "Construction Services": Hammer,
-      "Agriculture & Farming": Tractor,
-      "Waste & Recycling": Recycle,
-      "Wedding Services": HeartHandshake,
-      "Special Occasions": PartyPopper,
+  const getImageForCategory = (categoryName: string) => {
+    const imageMap: Record<string, string> = {
+      "Food & Drinks": "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=32&h=32&fit=crop",
+      "Groceries & Essentials": "https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=32&h=32&fit=crop",
+      "Health & Wellness": "https://images.unsplash.com/photo-1559757148-5c350d0d3c56?w=32&h=32&fit=crop",
+      "Beauty & Spa": "https://images.unsplash.com/photo-1560750588-73207b1ef5b8?w=32&h=32&fit=crop",
+      "Auto Services": "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=32&h=32&fit=crop",
+      "Liquor Store": "https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?w=32&h=32&fit=crop",
+      "Home Services": "https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=32&h=32&fit=crop",
+      "Repairs & Maintenance": "https://images.unsplash.com/photo-1581094794329-c8112a89af12?w=32&h=32&fit=crop",
+      "Fashion & Clothing": "https://images.unsplash.com/photo-1445205170230-053b83016050?w=32&h=32&fit=crop",
+      "Electronics & Gadgets": "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=32&h=32&fit=crop",
+      "Fitness & Sports": "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=32&h=32&fit=crop",
+      "Education & Tutoring": "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=32&h=32&fit=crop",
+      "Events & Entertainment": "https://images.unsplash.com/photo-1511578314322-379afb476865?w=32&h=32&fit=crop",
+      "Professional Services": "https://images.unsplash.com/photo-1552664730-d307ca884978?w=32&h=32&fit=crop",
+      "Pet Services": "https://images.unsplash.com/photo-1544568100-847a948585b9?w=32&h=32&fit=crop",
+      "Home & Garden": "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=32&h=32&fit=crop",
+      "Books & Stationery": "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=32&h=32&fit=crop",
+      "Baby & Kids": "https://images.unsplash.com/photo-1555252333-9f8e92e65df9?w=32&h=32&fit=crop",
+      "Transport & Logistics": "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?w=32&h=32&fit=crop",
+      "Accommodation": "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=32&h=32&fit=crop",
+      "Flowers & Gifts": "https://images.unsplash.com/photo-1518895949257-7621c3c786d7?w=32&h=32&fit=crop",
+      "Utilities & Services": "https://images.unsplash.com/photo-1558618047-3c8c76ca7d13?w=32&h=32&fit=crop",
+      "Security Services": "https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=32&h=32&fit=crop",
+      "Religious Services": "https://images.unsplash.com/photo-1507692049790-de58290a4354?w=32&h=32&fit=crop",
+      "Creative Services": "https://images.unsplash.com/photo-1513475382585-d06e58bcb0e0?w=32&h=32&fit=crop",
+      "Construction Services": "https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=32&h=32&fit=crop",
+      "Agriculture & Farming": "https://images.unsplash.com/photo-1500651230702-0e2d8a49d4ad?w=32&h=32&fit=crop",
+      "Waste & Recycling": "https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?w=32&h=32&fit=crop",
+      "Wedding Services": "https://images.unsplash.com/photo-1519741497674-611481863552?w=32&h=32&fit=crop",
+      "Special Occasions": "https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?w=32&h=32&fit=crop",
     };
-    return iconMap[categoryName] || ShoppingBag;
+    return imageMap[categoryName] || "https://via.placeholder.com/32x32?text=Category";
   };
 
   const getExamplesForCategory = (categoryName: string) => {
@@ -51,14 +51,11 @@ export const CategoryShowcase = () => {
   };
 
   const categories = MAIN_CATEGORIES.slice(0, 9).map((categoryName, index) => {
-    const IconComponent = getIconForCategory(categoryName);
-    // Special handling for Food & Drinks - use old hardcoded examples
-    const examples = categoryName === "Food & Drinks"
-      ? "Quick Bites, Fast Food, Beverages, Traditional Kenyan Food"
-      : getExamplesForCategory(categoryName);
+    const imageUrl = getImageForCategory(categoryName);
+    const examples = getExamplesForCategory(categoryName);
 
     return {
-      icon: IconComponent,
+      image: imageUrl,
       name: categoryName,
       examples: examples,
       vendors: Math.floor(Math.random() * 50) + 10, // Random vendor count for demo
@@ -107,7 +104,7 @@ export const CategoryShowcase = () => {
                 <div className="relative p-6 space-y-4">
                   <div className="flex items-start justify-between">
                     <div className="p-3 rounded-xl bg-primary/10 group-hover:bg-primary/20 transition-colors">
-                      <category.icon className="w-8 h-8 text-primary" />
+                      <img src={category.image} alt={category.name} className="w-8 h-8 object-cover" />
                     </div>
                     <div className="text-right">
                       <div className="text-2xl font-bold text-primary">{category.vendors}</div>
