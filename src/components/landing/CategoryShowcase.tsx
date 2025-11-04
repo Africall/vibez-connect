@@ -1,92 +1,77 @@
 import { Link } from "react-router-dom";
-import { UtensilsCrossed, ShoppingBag, Sparkles, Car, Wine, Heart, Pill, Home, Wrench, Leaf } from "lucide-react";
+import { UtensilsCrossed, ShoppingBag, Sparkles, Car, Wine, Heart, Pill, Home, Wrench, Leaf, Briefcase, GraduationCap, Calendar, Users, Building, Truck, MapPin, Gift, Zap, Shield, Church, Palette, Hammer, Tractor, Recycle, HeartHandshake, PartyPopper } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { MAIN_CATEGORIES, SUBCATEGORY_OPTIONS } from "@/pages/vendor/CategoryManagement";
 
 export const CategoryShowcase = () => {
-  const categories = [
-    { 
-      icon: UtensilsCrossed, 
-      name: "Food & Drinks", 
-      examples: "Githeri, Fast Food, Fresh Juice",
-      vendors: 72,
-      size: "large",
-      color: "from-orange-500/20 to-red-500/20",
-      link: "/food-drinks-db",
-    },
-    { 
-      icon: ShoppingBag, 
-      name: "Shopping", 
-      examples: "Groceries, Electronics, Fashion",
-      vendors: 45,
-      size: "medium",
-      color: "from-blue-500/20 to-cyan-500/20",
-      link: "/shopping",
-    },
-    { 
-      icon: Pill, 
-      name: "Pharmacy", 
-      examples: "Medicine, Supplements, First Aid",
-      vendors: 18,
-      size: "medium",
-      color: "from-green-500/20 to-emerald-500/20",
-      link: "/health",
-    },
-    { 
-      icon: Sparkles, 
-      name: "Beauty & Spa", 
-      examples: "Hair, Nails, Massage",
-      vendors: 34,
-      size: "medium",
-      color: "from-pink-500/20 to-purple-500/20",
-      link: "/beauty",
-    },
-    { 
-      icon: Car, 
-      name: "Auto Services", 
-      examples: "Car Wash, Mechanics, Parts",
-      vendors: 28,
-      size: "medium",
-      color: "from-slate-500/20 to-gray-500/20",
-      link: "/transport",
-    },
-    {
-      icon: Wine,
-      name: "Liquor Store",
-      examples: "Beer, Wine, Spirits",
-      vendors: 15,
-      size: "large",
-      color: "from-amber-500/20 to-yellow-500/20",
-      link: "/liquor",
-    },
-    { 
-      icon: Home, 
-      name: "Home Services", 
-      examples: "Cleaning, Plumbing, Electrical",
-      vendors: 22,
-      size: "medium",
-      color: "from-teal-500/20 to-green-500/20",
-      link: "/home-services",
-    },
-    { 
-      icon: Heart, 
-      name: "Health & Fitness", 
-      examples: "Gym, Yoga, Nutrition",
-      vendors: 12,
-      size: "medium",
-      color: "from-red-500/20 to-pink-500/20",
-      link: "/health",
-    },
-    {
-      icon: Wrench,
-      name: "Repairs",
-      examples: "Phone, Computer, Appliances",
-      vendors: 19,
-      size: "medium",
-      color: "from-indigo-500/20 to-blue-500/20",
-      link: "/repairs",
-    },
+  const getIconForCategory = (categoryName: string) => {
+    const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
+      "Food & Drinks": UtensilsCrossed,
+      "Groceries & Essentials": ShoppingBag,
+      "Health & Wellness": Pill,
+      "Beauty & Spa": Sparkles,
+      "Auto Services": Car,
+      "Liquor Store": Wine,
+      "Home Services": Home,
+      "Repairs & Maintenance": Wrench,
+      "Fashion & Clothing": Heart,
+      "Electronics & Gadgets": Zap,
+      "Fitness & Sports": Heart,
+      "Education & Tutoring": GraduationCap,
+      "Events & Entertainment": Calendar,
+      "Professional Services": Briefcase,
+      "Pet Services": Heart,
+      "Home & Garden": Leaf,
+      "Books & Stationery": GraduationCap,
+      "Baby & Kids": Heart,
+      "Transport & Logistics": Truck,
+      "Accommodation": Building,
+      "Flowers & Gifts": Gift,
+      "Utilities & Services": Zap,
+      "Security Services": Shield,
+      "Religious Services": Church,
+      "Creative Services": Palette,
+      "Construction Services": Hammer,
+      "Agriculture & Farming": Tractor,
+      "Waste & Recycling": Recycle,
+      "Wedding Services": HeartHandshake,
+      "Special Occasions": PartyPopper,
+    };
+    return iconMap[categoryName] || ShoppingBag;
+  };
 
-  ];
+  const getExamplesForCategory = (categoryName: string) => {
+    const subcategories = SUBCATEGORY_OPTIONS[categoryName] || [];
+    if (subcategories.length >= 3) {
+      return subcategories.slice(0, 3).join(", ");
+    } else if (subcategories.length > 0) {
+      return subcategories.join(", ");
+    }
+    return "Various services";
+  };
+
+  const categories = MAIN_CATEGORIES.slice(0, 9).map((categoryName, index) => {
+    const IconComponent = getIconForCategory(categoryName);
+    return {
+      icon: IconComponent,
+      name: categoryName,
+      examples: getExamplesForCategory(categoryName),
+      vendors: Math.floor(Math.random() * 50) + 10, // Random vendor count for demo
+      size: index < 2 ? "large" : "medium",
+      color: [
+        "from-orange-500/20 to-red-500/20",
+        "from-blue-500/20 to-cyan-500/20",
+        "from-green-500/20 to-emerald-500/20",
+        "from-pink-500/20 to-purple-500/20",
+        "from-slate-500/20 to-gray-500/20",
+        "from-amber-500/20 to-yellow-500/20",
+        "from-teal-500/20 to-green-500/20",
+        "from-red-500/20 to-pink-500/20",
+        "from-indigo-500/20 to-blue-500/20",
+      ][index % 9],
+      link: `/categories/${categoryName.toLowerCase().replace(/\s+&\s+/g, '-').replace(/\s+/g, '-')}`,
+    };
+  });
 
   return (
     <section className="py-24 bg-muted/30">
