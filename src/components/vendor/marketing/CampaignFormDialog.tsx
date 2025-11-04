@@ -85,10 +85,14 @@ export default function CampaignFormDialog({ campaign, onClose, onSuccess, vendo
       }
 
       onSuccess();
-    } catch (error: any) {
-      toast.error('Failed to save campaign', {
-        description: error.message,
-      });
+    } catch (error: unknown) {
+      if (error instanceof Error) {
+        toast.error('Failed to save campaign', {
+          description: error.message,
+        });
+      } else {
+        toast.error('Failed to save campaign');
+      }
     } finally {
       setLoading(false);
     }

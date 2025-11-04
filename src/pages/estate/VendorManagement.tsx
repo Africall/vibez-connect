@@ -1,3 +1,4 @@
+import React from 'react';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -24,7 +25,7 @@ interface Vendor {
   total_revenue: number;
   created_at: string;
   categories: string[];
-  operating_hours: any;
+  operating_hours: { start: string; end: string };
 }
 
 interface VendorManagementProps {
@@ -36,11 +37,7 @@ export default function VendorManagement({ estateId }: VendorManagementProps) {
   const [loading, setLoading] = useState(true);
   const [selectedVendor, setSelectedVendor] = useState<Vendor | null>(null);
 
-  useEffect(() => {
-    fetchVendors();
-  }, [estateId]);
-
-  const fetchVendors = async () => {
+  const fetchVendors = React.useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('vendors')
@@ -50,12 +47,22 @@ export default function VendorManagement({ estateId }: VendorManagementProps) {
 
       if (error) throw error;
       setVendors(data || []);
-    } catch (error) {
-      console.error('Error fetching vendors:', error);
+    } catch (error: unknown) {
+      if (error instanceof Error) {
+        console.error('Error fetching vendors:', error);
+      } else {
+        console.error('Error fetching vendors:', error);
+      }
     } finally {
       setLoading(false);
     }
-  };
+  }, [estateId]);
+
+  useEffect(() => {
+    fetchVendors();
+  }, [estateId, fetchVendors]);
+
+  // Removed duplicate fetchVendors; now only useCallback version exists
 
   const approveVendor = async (vendorId: string) => {
     try {
@@ -67,8 +74,12 @@ export default function VendorManagement({ estateId }: VendorManagementProps) {
       if (error) throw error;
       toast.success('Vendor approved');
       fetchVendors();
-    } catch (error: any) {
-      toast.error('Failed to approve vendor');
+    } catch (error: unknown) {
+      if (error instanceof Error) {
+        toast.error('Failed to approve vendor');
+      } else {
+        toast.error('Failed to approve vendor');
+      }
     }
   };
 
@@ -84,8 +95,12 @@ export default function VendorManagement({ estateId }: VendorManagementProps) {
       if (error) throw error;
       toast.success('Vendor rejected');
       fetchVendors();
-    } catch (error: any) {
-      toast.error('Failed to reject vendor');
+    } catch (error: unknown) {
+      if (error instanceof Error) {
+        toast.error('Failed to reject vendor');
+      } else {
+        toast.error('Failed to reject vendor');
+      }
     }
   };
 

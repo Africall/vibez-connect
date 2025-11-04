@@ -103,6 +103,7 @@ import Cakes from "./pages/subcategories/Cakes";
 import PartySupplies from "./pages/subcategories/PartySupplies";
 import Photography from "./pages/subcategories/Photography";
 import Entertainment from "./pages/subcategories/Entertainment";
+import CategoryPage from "./pages/categories/[category]";
 
 // New Vendor Portal Pages
 import NewVendorDashboard from "./pages/vendor/NewVendorDashboard";
@@ -223,6 +224,7 @@ const App = () => (
             <Route path="/transport" element={<Transport />} />
             <Route path="/essentials" element={<Essentials />} />
             <Route path="/special-occasions" element={<SpecialOccasions />} />
+            <Route path="/categories/:category" element={<CategoryPage />} />
             <Route path="/search" element={<SearchResults />} />
             <Route path="/subcategory/quick-bites" element={<QuickBites />} />
             <Route path="/subcategory/fast-food" element={<FastFood />} />

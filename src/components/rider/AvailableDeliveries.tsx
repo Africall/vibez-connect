@@ -21,9 +21,14 @@ export function AvailableDeliveries({ onDeliveryAccepted, isOnline = true }: Ava
     try {
       const data = await fetchAvailableDeliveries();
       setDeliveries(data);
-    } catch (error: any) {
-      console.error('Failed to load available deliveries:', error);
-      toast.error('Failed to load available deliveries');
+    } catch (error: unknown) {
+      if (error instanceof Error) {
+        console.error('Failed to load available deliveries:', error);
+        toast.error('Failed to load available deliveries');
+      } else {
+        console.error('Failed to load available deliveries:', error);
+        toast.error('Failed to load available deliveries');
+      }
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -49,9 +54,14 @@ export function AvailableDeliveries({ onDeliveryAccepted, isOnline = true }: Ava
       await loadDeliveries();
       // Notify parent component
       onDeliveryAccepted?.();
-    } catch (error: any) {
-      console.error('Failed to accept delivery:', error);
-      toast.error(error.message || 'Failed to accept delivery');
+    } catch (error: unknown) {
+      if (error instanceof Error) {
+        console.error('Failed to accept delivery:', error);
+        toast.error(error.message || 'Failed to accept delivery');
+      } else {
+        console.error('Failed to accept delivery:', error);
+        toast.error('Failed to accept delivery');
+      }
     } finally {
       setAccepting(null);
     }

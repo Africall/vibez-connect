@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { Badge } from '../../components/ui/badge';
@@ -15,7 +15,7 @@ export function ActiveDeliveries({ riderId }: ActiveDeliveriesProps) {
   const [loading, setLoading] = useState(true);
   const [riderProfileId, setRiderProfileId] = useState<string | null>(riderId || null);
 
-  const loadDeliveries = async () => {
+  const loadDeliveries = useCallback(async () => {
     try {
       let profileId = riderProfileId;
       if (!profileId) {
@@ -25,17 +25,22 @@ export function ActiveDeliveries({ riderId }: ActiveDeliveriesProps) {
 
       const data = await fetchActiveDeliveries(profileId);
       setDeliveries(data);
-    } catch (error: any) {
-      console.error('Failed to load active deliveries:', error);
-      toast.error('Failed to load active deliveries');
+    } catch (error: unknown) {
+      if (error instanceof Error) {
+        console.error('Failed to load active deliveries:', error);
+        toast.error('Failed to load active deliveries');
+      } else {
+        console.error('Failed to load active deliveries:', error);
+        toast.error('Failed to load active deliveries');
+      }
     } finally {
       setLoading(false);
     }
-  };
+  }, [riderProfileId]);
 
   useEffect(() => {
     loadDeliveries();
-  }, [riderId]);
+  }, [riderId, loadDeliveries]);
 
   const getStatusInfo = (status: string) => {
     const configs: Record<string, { icon: string; color: string; label: string }> = {

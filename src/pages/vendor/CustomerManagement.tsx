@@ -1,3 +1,4 @@
+import React from 'react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -41,6 +42,7 @@ export default function CustomerManagement() {
   const [selectedCustomer, setSelectedCustomer] = useState<string | null>(null);
   const [showSegments, setShowSegments] = useState(false);
 
+<<<<<<< HEAD
   useEffect(() => {
     if (user) {
       fetchCustomers();
@@ -49,6 +51,9 @@ export default function CustomerManagement() {
 
   const fetchCustomers = async () => {
     setLoading(true);
+=======
+  const fetchCustomers = React.useCallback(async () => {
+>>>>>>> 15a35229fb32068fca87819ef4d1a8684348b422
     try {
       if (!user) return;
 
@@ -102,10 +107,18 @@ export default function CustomerManagement() {
             orders: []
           });
         }
+<<<<<<< HEAD
         const c = customerMap.get(customerId)!;
         c.orderCount += 1;
         c.totalSpent += Number(order.total_amount);
         c.orders.push(order);
+=======
+
+        const customerData = customerMap.get(customerId)!;
+        customerData.orderCount++;
+        customerData.totalSpent += Number(order.total_amount);
+        customerData.orders.push(order);
+>>>>>>> 15a35229fb32068fca87819ef4d1a8684348b422
       });
 
       const aggregated = Array.from(customerMap.values());
@@ -130,6 +143,7 @@ const enrichedCustomers: Customer[] = aggregated.map((c) => {
     segment = 'Returning';
   }
 
+<<<<<<< HEAD
   return {
     id: c.id,
     // we don't have names/emails from orders, so leave them blank-ish
@@ -148,13 +162,56 @@ const enrichedCustomers: Customer[] = aggregated.map((c) => {
 });
 
 setCustomers(enrichedCustomers);
+=======
+      const enrichedCustomers = customerProfiles?.map(profile => {
+        const stats = customerMap.get(profile.id)!;
+        const avgOrderValue = stats.orderCount > 0 ? stats.totalSpent / stats.orderCount : 0;
+
+        const lastOrder = stats.orders.sort((a: Order, b: Order) =>
+          new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+        )[0];
+
+        let segment = 'New';
+        if (stats.orderCount >= 10 && avgOrderValue >= 2000) {
+          segment = 'VIP';
+        } else if (stats.orderCount >= 5) {
+          segment = 'Regular';
+        } else if (stats.orderCount >= 2) {
+          segment = 'Returning';
+        }
+
+        // Get default address
+  const defaultAddress = profile.customer_addresses?.find((addr: { is_default?: boolean; building?: string; estate_name?: string; apartment?: string }) => addr.is_default);
+        const address = defaultAddress ? `${defaultAddress.building || ''} ${defaultAddress.estate_name || ''} ${defaultAddress.apartment || ''}`.trim() : '';
+
+        return {
+          ...profile,
+          order_count: stats.orderCount,
+          total_spent: stats.totalSpent,
+          avg_order_value: avgOrderValue,
+          last_order_date: lastOrder?.created_at || null,
+          segment,
+          address
+        };
+      }) || [];
+
+      setCustomers(enrichedCustomers);
+>>>>>>> 15a35229fb32068fca87819ef4d1a8684348b422
     } catch (error) {
       console.error('Error fetching customers:', error);
       setCustomers([]);
     } finally {
       setLoading(false);
     }
-  };
+  }, [user]);
+
+  useEffect(() => {
+    if (user) {
+      fetchCustomers();
+    }
+  }, [user, fetchCustomers]);
+
+  // Removed duplicate fetchCustomers; now only useCallback version exists
 
   const getCustomerStats = () => {
     const total = customers.length;
