@@ -52,10 +52,15 @@ export const CategoryShowcase = () => {
 
   const categories = MAIN_CATEGORIES.slice(0, 9).map((categoryName, index) => {
     const IconComponent = getIconForCategory(categoryName);
+    // Special handling for Food & Drinks - use old hardcoded examples
+    const examples = categoryName === "Food & Drinks"
+      ? "Quick Bites, Fast Food, Beverages, Traditional Kenyan Food"
+      : getExamplesForCategory(categoryName);
+
     return {
       icon: IconComponent,
       name: categoryName,
-      examples: getExamplesForCategory(categoryName),
+      examples: examples,
       vendors: Math.floor(Math.random() * 50) + 10, // Random vendor count for demo
       size: index < 2 ? "large" : "medium",
       color: [
