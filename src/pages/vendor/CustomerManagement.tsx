@@ -27,6 +27,7 @@ interface Customer {
   avg_order_value: number;
   last_order_date: string | null;
   segment: string;
+  address?: string;
 }
 
 interface Order {
@@ -95,7 +96,7 @@ export default function CustomerManagement() {
 
       const { data: customerProfiles } = await supabase
         .from('customers')
-        .select('*')
+        .select('*, customer_addresses(*)')
         .in('id', customerIds);
 
       const enrichedCustomers = customerProfiles?.map(profile => {
@@ -115,13 +116,18 @@ export default function CustomerManagement() {
           segment = 'Returning';
         }
 
+        // Get default address
+        const defaultAddress = profile.customer_addresses?.find(addr => addr.is_default);
+        const address = defaultAddress ? `${defaultAddress.building || ''} ${defaultAddress.estate_name || ''} ${defaultAddress.apartment || ''}`.trim() : '';
+
         return {
           ...profile,
           order_count: stats.orderCount,
           total_spent: stats.totalSpent,
           avg_order_value: avgOrderValue,
           last_order_date: lastOrder?.created_at || null,
-          segment
+          segment,
+          address
         };
       }) || [];
 
@@ -354,6 +360,12 @@ export default function CustomerManagement() {
                                   <Phone className="h-3 w-3" />
                                   {customer.phone}
                                 </div>
+                                {customer.address && (
+                                  <div className="flex items-center gap-2 text-sm text-gray-600">
+                                    <span className="text-xs">📍</span>
+                                    {customer.address}
+                                  </div>
+                                )}
                               </div>
                             </div>
 
