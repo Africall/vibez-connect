@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   Search, Users, TrendingUp, Award, MessageSquare,
-  Mail, Phone, Eye, Star, ShoppingBag, DollarSign, ArrowLeft
+  Mail, Phone, Eye, ShoppingBag, DollarSign, ArrowLeft
 } from 'lucide-react';
 import CustomerDetailPanel from '@/components/vendor/customer/CustomerDetailPanel';
 import CustomerSegments from '@/components/vendor/customer/CustomerSegments';
@@ -30,19 +30,13 @@ interface Customer {
   address?: string;
 }
 
-interface Order {
-  customer_id: string;
-  total_amount: number;
-  created_at: string;
-  status: string;
-}
-
 export default function CustomerManagement() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [segmentFilter, setSegmentFilter] = useState('all');
   const [sortBy, setSortBy] = useState('recent');
   const [selectedCustomer, setSelectedCustomer] = useState<string | null>(null);
   const [showSegments, setShowSegments] = useState(false);
@@ -54,23 +48,52 @@ export default function CustomerManagement() {
   }, [user]);
 
   const fetchCustomers = async () => {
+    setLoading(true);
     try {
-      const { data: orders } = await supabase
+      if (!user) return;
+
+      // 1) get vendor_profile for this user
+      const { data: vendorProfile, error: vpError } = await supabase
+        .from('vendor_profiles')
+        .select('id')
+        .eq('user_id', user.id)
+        .single();
+
+      if (vpError || !vendorProfile) {
+        console.error('Vendor profile not found', vpError);
+        setCustomers([]);
+        return;
+      }
+
+      // 2) fetch orders for this vendor
+      const { data: orders, error: ordersError } = await supabase
         .from('orders')
         .select('customer_id, total_amount, created_at, status')
-        .eq('vendor_id', user?.id);
+        .eq('vendor_id', vendorProfile.id);
 
-      interface CustomerStats {
+      if (ordersError) {
+        console.error('Error fetching orders:', ordersError);
+        setCustomers([]);
+        return;
+      }
+
+      // no orders => no customers
+      if (!orders || orders.length === 0) {
+        setCustomers([]);
+        return;
+      }
+
+      // 3) aggregate by customer_id
+      const customerMap = new Map<string, {
         id: string;
         orderCount: number;
         totalSpent: number;
-        orders: Order[];
-      }
+        orders: any[];
+      }>();
 
-      const customerMap = new Map<string, CustomerStats>();
-
-      orders?.forEach(order => {
+      orders.forEach((order) => {
         const customerId = order.customer_id;
+        if (!customerId) return; // skip anonymous
         if (!customerMap.has(customerId)) {
           customerMap.set(customerId, {
             id: customerId,
@@ -79,15 +102,15 @@ export default function CustomerManagement() {
             orders: []
           });
         }
-
-        const customerData = customerMap.get(customerId);
-        customerData.orderCount++;
-        customerData.totalSpent += Number(order.total_amount);
-        customerData.orders.push(order);
+        const c = customerMap.get(customerId)!;
+        c.orderCount += 1;
+        c.totalSpent += Number(order.total_amount);
+        c.orders.push(order);
       });
 
-      const customerIds = Array.from(customerMap.keys());
+      const aggregated = Array.from(customerMap.values());
 
+<<<<<<< Updated upstream
       if (customerIds.length === 0) {
         setCustomers([]);
         setLoading(false);
@@ -106,13 +129,25 @@ export default function CustomerManagement() {
         const lastOrder = stats.orders.sort((a: Order, b: Order) =>
           new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
         )[0];
+=======
+      // 4) since we don't have a real "customers" table in your schema,
+      // build minimal customer objects from the order info.
+      // In a real app you'd now query a profile table with these IDs.
+      const enrichedCustomers: Customer[] = aggregated.map((c) => {
+        const sortedOrders = c.orders.sort(
+          (a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+        );
+        const lastOrder = sortedOrders[0];
+        const avgOrderValue = c.orderCount > 0 ? c.totalSpent / c.orderCount : 0;
+>>>>>>> Stashed changes
 
+        // simple segmentation
         let segment = 'New';
-        if (stats.orderCount >= 10 && avgOrderValue >= 2000) {
+        if (c.orderCount >= 10 && avgOrderValue >= 2000) {
           segment = 'VIP';
-        } else if (stats.orderCount >= 5) {
+        } else if (c.orderCount >= 5) {
           segment = 'Regular';
-        } else if (stats.orderCount >= 2) {
+        } else if (c.orderCount >= 2) {
           segment = 'Returning';
         }
 
@@ -121,19 +156,31 @@ export default function CustomerManagement() {
         const address = defaultAddress ? `${defaultAddress.building || ''} ${defaultAddress.estate_name || ''} ${defaultAddress.apartment || ''}`.trim() : '';
 
         return {
-          ...profile,
-          order_count: stats.orderCount,
-          total_spent: stats.totalSpent,
+          id: c.id,
+          // we don't have names/emails from orders, so leave them blank-ish
+          first_name: null,
+          last_name: null,
+          email: 'unknown@example.com',
+          phone: '',
+          created_at: lastOrder?.created_at ?? new Date().toISOString(),
+          order_count: c.orderCount,
+          total_spent: c.totalSpent,
           avg_order_value: avgOrderValue,
+<<<<<<< Updated upstream
           last_order_date: lastOrder?.created_at || null,
           segment,
           address
+=======
+          last_order_date: lastOrder?.created_at ?? null,
+          segment,
+>>>>>>> Stashed changes
         };
-      }) || [];
+      });
 
       setCustomers(enrichedCustomers);
     } catch (error) {
       console.error('Error fetching customers:', error);
+      setCustomers([]);
     } finally {
       setLoading(false);
     }
@@ -151,31 +198,14 @@ export default function CustomerManagement() {
     return { total, vip, regular, returning, newCustomers, totalRevenue, avgLifetimeValue };
   };
 
-  const filterCustomers = () => {
-    let filtered = customers;
-
-    if (searchTerm) {
-      filtered = filtered.filter(c => {
-        const name = `${c.first_name || ''} ${c.last_name || ''}`.toLowerCase();
-        return name.includes(searchTerm.toLowerCase()) ||
-               c.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-               c.phone.includes(searchTerm);
-      });
-    }
-
-    if (sortBy === 'spending_high') {
-      filtered = [...filtered].sort((a, b) => b.total_spent - a.total_spent);
-    } else if (sortBy === 'orders_high') {
-      filtered = [...filtered].sort((a, b) => b.order_count - a.order_count);
-    } else if (sortBy === 'recent') {
-      filtered = [...filtered].sort((a, b) => {
-        if (!a.last_order_date) return 1;
-        if (!b.last_order_date) return -1;
-        return new Date(b.last_order_date).getTime() - new Date(a.last_order_date).getTime();
-      });
-    }
-
-    return filtered;
+  const getTimeAgo = (date: string | null) => {
+    if (!date) return 'Never';
+    const days = Math.floor((Date.now() - new Date(date).getTime()) / (1000 * 60 * 60 * 24));
+    if (days === 0) return 'Today';
+    if (days === 1) return 'Yesterday';
+    if (days < 7) return `${days} days ago`;
+    if (days < 30) return `${Math.floor(days / 7)} weeks ago`;
+    return `${Math.floor(days / 30)} months ago`;
   };
 
   const getSegmentBadge = (segment: string) => {
@@ -188,18 +218,37 @@ export default function CustomerManagement() {
     return styles[segment] || styles['New'];
   };
 
-  const getTimeAgo = (date: string | null) => {
-    if (!date) return 'Never';
-    const days = Math.floor((new Date().getTime() - new Date(date).getTime()) / (1000 * 60 * 60 * 24));
-    if (days === 0) return 'Today';
-    if (days === 1) return 'Yesterday';
-    if (days < 7) return `${days} days ago`;
-    if (days < 30) return `${Math.floor(days / 7)} weeks ago`;
-    return `${Math.floor(days / 30)} months ago`;
-  };
-
   const stats = getCustomerStats();
-  const filteredCustomers = filterCustomers();
+
+  // filters
+  let filteredCustomers = [...customers];
+
+  if (segmentFilter !== 'all') {
+    filteredCustomers = filteredCustomers.filter(
+      c => c.segment.toLowerCase() === segmentFilter
+    );
+  }
+
+  if (searchTerm) {
+    filteredCustomers = filteredCustomers.filter(c => {
+      const name = `${c.first_name || ''} ${c.last_name || ''}`.toLowerCase();
+      return name.includes(searchTerm.toLowerCase()) ||
+        c.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        c.phone.includes(searchTerm);
+    });
+  }
+
+  if (sortBy === 'spending_high') {
+    filteredCustomers.sort((a, b) => b.total_spent - a.total_spent);
+  } else if (sortBy === 'orders_high') {
+    filteredCustomers.sort((a, b) => b.order_count - a.order_count);
+  } else if (sortBy === 'recent') {
+    filteredCustomers.sort((a, b) => {
+      if (!a.last_order_date) return 1;
+      if (!b.last_order_date) return -1;
+      return new Date(b.last_order_date).getTime() - new Date(a.last_order_date).getTime();
+    });
+  }
 
   if (loading) {
     return (

@@ -131,6 +131,7 @@ export default function AdvancedOrdersManagement() {
       ready: orders.filter((o) => o.status === 'ready').length,
       delivering: orders.filter((o) => o.status === 'out_for_delivery').length,
       completed: orders.filter((o) => o.status === 'delivered').length,
+      rejected: orders.filter((o) => o.status === 'rejected').length,
     };
   };
 
@@ -303,6 +304,9 @@ export default function AdvancedOrdersManagement() {
             <TabsTrigger value="delivered" className="gap-2">
               ✓ Completed <Badge variant="secondary">{counts.completed}</Badge>
             </TabsTrigger>
+            <TabsTrigger value="rejected" className="gap-2">
+              ❌ Rejected <Badge variant="secondary">{counts.rejected}</Badge>
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value={statusFilter} className="space-y-4 mt-4">
@@ -398,12 +402,12 @@ export default function AdvancedOrdersManagement() {
 
                                 if (orderError) throw orderError;
 
-                                // 2. Create delivery record
+                                // 2. Create delivery record with pending status until rider is assigned
                                 const { error: deliveryError } = await supabase
                                   .from('deliveries')
                                   .insert({
                                     order_id: order.id,
-                                    status: 'assigned',
+                                    status: 'pending',
                                     delivery_fee: 50, // Default delivery fee, can be adjusted
                                   });
 
@@ -421,6 +425,29 @@ export default function AdvancedOrdersManagement() {
                             }}
                           >
                             Accept Order
+                          </Button>
+                        )}
+                        {(order.status === 'pending' || order.status === 'accepted') && (
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            onClick={async () => {
+                              try {
+                                const { error } = await supabase
+                                  .from('orders')
+                                  .update({ status: 'rejected' })
+                                  .eq('id', order.id);
+
+                                if (error) throw error;
+
+                                // Refresh orders
+                                fetchOrders();
+                              } catch (error) {
+                                console.error('Error rejecting order:', error);
+                              }
+                            }}
+                          >
+                            Reject Delivery
                           </Button>
                         )}
                         <Button size="sm" variant="outline">

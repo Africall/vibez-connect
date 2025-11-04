@@ -84,11 +84,7 @@ export default function OrdersManagement({ vendorId }: OrdersManagementProps) {
     const statusColors: Record<string, string> = {
       pending: 'secondary',
       accepted: 'default',
-      preparing: 'default',
-      ready: 'default',
-      out_for_delivery: 'default',
-      delivered: 'default',
-      cancelled: 'destructive',
+      rejected: 'destructive',
     };
     return <Badge variant={statusColors[status] as any}>{status.replace('_', ' ').toUpperCase()}</Badge>;
   };
@@ -110,11 +106,11 @@ export default function OrdersManagement({ vendorId }: OrdersManagementProps) {
         <TabsList>
           <TabsTrigger value="all">All ({orders.length})</TabsTrigger>
           <TabsTrigger value="pending">Pending ({filterOrders('pending').length})</TabsTrigger>
-          <TabsTrigger value="preparing">Preparing ({filterOrders('preparing').length})</TabsTrigger>
-          <TabsTrigger value="ready">Ready ({filterOrders('ready').length})</TabsTrigger>
+          <TabsTrigger value="accepted">Accepted ({filterOrders('accepted').length})</TabsTrigger>
+          <TabsTrigger value="rejected">Rejected ({filterOrders('rejected').length})</TabsTrigger>
         </TabsList>
 
-        {['all', 'pending', 'preparing', 'ready'].map(status => (
+        {['all', 'pending', 'accepted', 'rejected'].map(status => (
           <TabsContent key={status} value={status} className="space-y-4">
             {filterOrders(status).map((order) => (
               <Card key={order.id}>
@@ -154,14 +150,14 @@ export default function OrdersManagement({ vendorId }: OrdersManagementProps) {
                       </>
                     )}
                     {order.status === 'accepted' && (
-                      <Button size="sm" onClick={() => updateOrderStatus(order.id, 'preparing')}>
-                        Start Preparing
-                      </Button>
-                    )}
-                    {order.status === 'preparing' && (
-                      <Button size="sm" onClick={() => updateOrderStatus(order.id, 'ready')}>
-                        Mark as Ready
-                      </Button>
+                      <>
+                        <Button size="sm" onClick={() => updateOrderStatus(order.id, 'preparing')}>
+                          Start Preparing
+                        </Button>
+                        <Button size="sm" variant="destructive" onClick={() => updateOrderStatus(order.id, 'rejected')}>
+                          Reject Delivery
+                        </Button>
+                      </>
                     )}
                   </div>
                 </CardContent>
