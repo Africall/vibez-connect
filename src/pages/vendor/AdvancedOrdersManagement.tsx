@@ -390,12 +390,28 @@ export default function AdvancedOrdersManagement() {
                             size="sm"
                             onClick={async () => {
                               try {
-                                const { error } = await supabase
+                                // 1. Update order status to accepted
+                                const { error: orderError } = await supabase
                                   .from('orders')
                                   .update({ status: 'accepted' })
                                   .eq('id', order.id);
 
-                                if (error) throw error;
+                                if (orderError) throw orderError;
+
+                                // 2. Create delivery record
+                                const { error: deliveryError } = await supabase
+                                  .from('deliveries')
+                                  .insert({
+                                    order_id: order.id,
+                                    status: 'assigned',
+                                    delivery_fee: 50, // Default delivery fee, can be adjusted
+                                  });
+
+                                if (deliveryError) {
+                                  console.error('Error creating delivery:', deliveryError);
+                                  // Continue even if delivery creation fails
+                                  // The order is already accepted
+                                }
 
                                 // Refresh orders
                                 fetchOrders();
