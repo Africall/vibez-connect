@@ -16,6 +16,7 @@ import VendorSignup from "./pages/auth/VendorSignup";
 import EstateSignup from "./pages/auth/EstateSignup";
 import RiderSignup from "./pages/auth/RiderSignup";
 import AdminLogin from "./pages/admin/AdminLogin";
+import StaffInvite from "./pages/auth/StaffInvite";
 
 // Admin pages
 import AdminDashboard from "./pages/admin/AdminDashboard";
@@ -113,6 +114,7 @@ import CustomerManagement from "./pages/vendor/CustomerManagement";
 import MarketingCampaigns from "./pages/vendor/MarketingCampaigns";
 import AnalyticsDashboard from "./pages/vendor/AnalyticsDashboard";
 import CommunicationsHub from "./pages/vendor/CommunicationsHub";
+import VendorStaff from "./pages/vendor/VendorStaff";
 
 const queryClient = new QueryClient();
 
@@ -135,6 +137,7 @@ const App = () => (
             <Route path="/auth/estate-signup" element={<EstateSignup />} />
             <Route path="/auth/rider-signup" element={<RiderSignup />} />
             <Route path="/pending-approval" element={<PendingApproval />} />
+            <Route path="/staff-invite/:token" element={<StaffInvite />} />
             <Route path="/apartment-selection" element={
               <ProtectedRoute>
                 <ApartmentSelection />
@@ -334,6 +337,15 @@ const App = () => (
                 <CommunicationsHub />
               </ProtectedRoute>
             } />
+            {/* 👇 NEW STAFF ROUTE */}
+            <Route
+              path="/vendor/staff"
+              element={
+                <ProtectedRoute requiredRole="vendor" requireApproval>
+                  <VendorStaff />
+                </ProtectedRoute>
+              }
+            />
 
             {/* Estate routes */}
             <Route path="/estate/dashboard" element={

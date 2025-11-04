@@ -252,6 +252,15 @@ export default function NewVendorDashboard() {
               <Store className="h-4 w-4" />
               Dashboard
             </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="gap-2"
+              onClick={() => navigate('/vendor/staff')}
+            >
+              <Users className="h-4 w-4" />
+              Staff
+            </Button>
           </div>
         </div>
       </header>
