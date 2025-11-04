@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { Address } from '@/types/database';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 
 interface AddressContextType {
   addresses: Address[];
@@ -29,67 +31,67 @@ interface AddressProviderProps {
 }
 
 export const AddressProvider: React.FC<AddressProviderProps> = ({ children }) => {
+  const { user } = useAuth();
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [selectedAddress, setSelectedAddress] = useState<Address | null>(null);
   const [loading, setLoading] = useState(false);
 
-  // Mock data for development - replace with actual API calls
-  const mockAddresses: Address[] = [
-    {
-      id: '1',
-      user_id: 'user1',
-      label: 'Home',
-      estate_name: 'Riara Heights',
-      phase_block: 'Phase 2',
-      house_number: 'B204',
-      street_address: 'Riara Road',
-      city: 'Nairobi',
-      county: 'Nairobi',
-      postal_code: '00100',
-      latitude: -1.2921,
-      longitude: 36.8219,
-      is_default: true,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    },
-    {
-      id: '2',
-      user_id: 'user1',
-      label: 'Office',
-      estate_name: 'Westlands',
-      phase_block: 'Building A',
-      house_number: 'Suite 501',
-      street_address: 'Woodvale Grove',
-      city: 'Nairobi',
-      county: 'Nairobi',
-      postal_code: '00800',
-      latitude: -1.2630,
-      longitude: 36.8065,
-      is_default: false,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    },
-  ];
-
   useEffect(() => {
-    // Load addresses from localStorage or API
-    const loadAddresses = () => {
-      const saved = localStorage.getItem('user_addresses');
-      if (saved) {
-        const parsedAddresses = JSON.parse(saved);
-        setAddresses(parsedAddresses);
-        const defaultAddr = parsedAddresses.find((addr: Address) => addr.is_default);
-        if (defaultAddr) setSelectedAddress(defaultAddr);
-      } else {
-        // Use mock data for development
-        setAddresses(mockAddresses);
-        setSelectedAddress(mockAddresses[0]);
-        localStorage.setItem('user_addresses', JSON.stringify(mockAddresses));
-      }
-    };
+    if (user) {
+      loadAddressesFromDatabase();
+    }
+  }, [user]);
 
-    loadAddresses();
-  }, []);
+  const loadAddressesFromDatabase = async () => {
+    if (!user) return;
+    
+    setLoading(true);
+    try {
+      // Fetch user preferences to get apartment_name
+      const { data: userPrefs, error: prefsError } = await supabase
+        .from('user_preferences')
+        .select('apartment_name')
+        .eq('user_id', user.id)
+        .single();
+
+      if (prefsError && prefsError.code !== 'PGRST116') {
+        console.error('Error fetching user preferences:', prefsError);
+      }
+
+      // If apartment_name exists, create an address from it
+      if (userPrefs?.apartment_name) {
+        const apartmentAddress: Address = {
+          id: '1',
+          user_id: user.id,
+          label: 'Home',
+          estate_name: userPrefs.apartment_name,
+          phase_block: '',
+          house_number: '',
+          street_address: '',
+          city: 'Nairobi',
+          county: 'Nairobi',
+          postal_code: '',
+          latitude: null,
+          longitude: null,
+          is_default: true,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        };
+
+        setAddresses([apartmentAddress]);
+        setSelectedAddress(apartmentAddress);
+      } else {
+        // No apartment_name set, show empty addresses
+        setAddresses([]);
+        setSelectedAddress(null);
+      }
+    } catch (error) {
+      console.error('Error loading addresses:', error);
+      toast.error('Failed to load addresses');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const validateAddress = (address: Partial<Address>) => {
     const errors: string[] = [];
@@ -107,6 +109,8 @@ export const AddressProvider: React.FC<AddressProviderProps> = ({ children }) =>
   };
 
   const addAddress = async (addressData: Omit<Address, 'id' | 'user_id' | 'created_at' | 'updated_at'>) => {
+    if (!user) return;
+    
     const validation = validateAddress(addressData);
     if (!validation.isValid) {
       toast.error(`Invalid address: ${validation.errors.join(', ')}`);
@@ -115,23 +119,21 @@ export const AddressProvider: React.FC<AddressProviderProps> = ({ children }) =>
 
     setLoading(true);
     try {
-      const newAddress: Address = {
-        ...addressData,
-        id: Date.now().toString(),
-        user_id: 'user1', // Replace with actual user ID
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      };
+      // Update user_preferences with the apartment_name
+      const { error } = await supabase
+        .from('user_preferences')
+        .upsert({
+          user_id: user.id,
+          apartment_name: addressData.estate_name,
+        }, {
+          onConflict: 'user_id'
+        });
 
-      const updatedAddresses = [...addresses, newAddress];
-      setAddresses(updatedAddresses);
-      localStorage.setItem('user_addresses', JSON.stringify(updatedAddresses));
+      if (error) throw error;
 
-      // If this is the first address or marked as default, select it
-      if (updatedAddresses.length === 1 || newAddress.is_default) {
-        setSelectedAddress(newAddress);
-      }
-
+      // Reload addresses from database
+      await loadAddressesFromDatabase();
+      
       toast.success('Address added successfully');
     } catch (error) {
       toast.error('Failed to add address');
@@ -142,6 +144,8 @@ export const AddressProvider: React.FC<AddressProviderProps> = ({ children }) =>
   };
 
   const updateAddress = async (id: string, addressData: Partial<Address>) => {
+    if (!user) return;
+    
     const validation = validateAddress(addressData);
     if (!validation.isValid) {
       toast.error(`Invalid address: ${validation.errors.join(', ')}`);
@@ -150,20 +154,18 @@ export const AddressProvider: React.FC<AddressProviderProps> = ({ children }) =>
 
     setLoading(true);
     try {
-      const updatedAddresses = addresses.map(addr =>
-        addr.id === id
-          ? { ...addr, ...addressData, updated_at: new Date().toISOString() }
-          : addr
-      );
+      // Update user_preferences with the new apartment_name
+      const { error } = await supabase
+        .from('user_preferences')
+        .update({
+          apartment_name: addressData.estate_name,
+        })
+        .eq('user_id', user.id);
 
-      setAddresses(updatedAddresses);
-      localStorage.setItem('user_addresses', JSON.stringify(updatedAddresses));
+      if (error) throw error;
 
-      // Update selected address if it was modified
-      if (selectedAddress?.id === id) {
-        const updated = updatedAddresses.find(addr => addr.id === id);
-        if (updated) setSelectedAddress(updated);
-      }
+      // Reload addresses from database
+      await loadAddressesFromDatabase();
 
       toast.success('Address updated successfully');
     } catch (error) {
@@ -175,16 +177,21 @@ export const AddressProvider: React.FC<AddressProviderProps> = ({ children }) =>
   };
 
   const deleteAddress = async (id: string) => {
+    if (!user) return;
+    
     try {
-      const updatedAddresses = addresses.filter(addr => addr.id !== id);
-      setAddresses(updatedAddresses);
-      localStorage.setItem('user_addresses', JSON.stringify(updatedAddresses));
+      // Clear apartment_name from user_preferences
+      const { error } = await supabase
+        .from('user_preferences')
+        .update({
+          apartment_name: null,
+        })
+        .eq('user_id', user.id);
 
-      // If deleted address was selected, select another default or first available
-      if (selectedAddress?.id === id) {
-        const defaultAddr = updatedAddresses.find(addr => addr.is_default);
-        setSelectedAddress(defaultAddr || updatedAddresses[0] || null);
-      }
+      if (error) throw error;
+
+      // Reload addresses from database
+      await loadAddressesFromDatabase();
 
       toast.success('Address deleted successfully');
     } catch (error) {
@@ -194,24 +201,9 @@ export const AddressProvider: React.FC<AddressProviderProps> = ({ children }) =>
   };
 
   const setDefaultAddress = async (id: string) => {
-    try {
-      const updatedAddresses = addresses.map(addr => ({
-        ...addr,
-        is_default: addr.id === id,
-        updated_at: addr.id === id ? new Date().toISOString() : addr.updated_at,
-      }));
-
-      setAddresses(updatedAddresses);
-      localStorage.setItem('user_addresses', JSON.stringify(updatedAddresses));
-
-      const newDefault = updatedAddresses.find(addr => addr.id === id);
-      if (newDefault) setSelectedAddress(newDefault);
-
-      toast.success('Default address updated');
-    } catch (error) {
-      toast.error('Failed to set default address');
-      console.error('Error setting default address:', error);
-    }
+    // Since we only have one address from user_preferences, this is already the default
+    // No action needed
+    toast.info('This is already your default address');
   };
 
   const value: AddressContextType = {

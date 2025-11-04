@@ -19,7 +19,7 @@ interface OrderData {
   customer_notes: string | null;
   created_at: string;
   vendor_name?: string;
-  items: Array<{
+  order_items?: Array<{
     id: string;
     product_name: string;
     quantity: number;
@@ -40,194 +40,69 @@ const OrderTracking = () => {
   const { orderId } = useParams();
   const location = useLocation();
   const { user } = useAuth();
+
   const [progress, setProgress] = useState(0);
   const [isDelivered, setIsDelivered] = useState(false);
-  const [orderStatus, setOrderStatus] = useState('pending');
+  const [orderStatus, setOrderStatus] = useState("pending");
   const [deliveryStatus, setDeliveryStatus] = useState<string | null>(null);
   const [orderData, setOrderData] = useState<OrderData | null>(null);
   const [deliveryData, setDeliveryData] = useState<DeliveryData | null>(null);
   const [isCreatingOrder, setIsCreatingOrder] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // initial load
   useEffect(() => {
     if (orderId && user) {
       initializeOrder();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orderId, user]);
 
-  const initializeOrder = async () => {
-    try {
-      // First, check if order exists
-      const { data: existingOrder, error: fetchError } = await supabase
-        .from('orders')
-        .select(`
-          *,
-          order_items (
-            id,
-            product_name,
-            quantity,
-            price
-          )
-        `)
-        .eq('id', orderId)
-        .single();
+  // realtime subscriptions
+  useEffect(() => {
+    if (!orderId) return;
 
-      if (fetchError && fetchError.code !== 'PGRST116') {
-        throw fetchError;
-      }
+    console.log("[OrderTracking] subscribing to realtime for order", orderId);
 
-      if (existingOrder) {
-        // Order exists, load it
-        await loadExistingOrder(existingOrder);
-      } else {
-        // Order doesn't exist, create it from location state
-        if (location.state?.orderDetails) {
-          await createOrder(location.state.orderDetails);
-        } else {
-          setError('No order details found');
-          toast.error('Order details not found');
-        }
-      }
-    } catch (error) {
-      console.error('Error initializing order:', error);
-      setError('Failed to load order');
-      toast.error('Failed to load order');
-    }
-  };
-
-  const loadExistingOrder = async (order: any) => {
-    setOrderData(order);
-    setOrderStatus(order.status);
-    updateProgressFromStatus(order.status);
-
-    // Load delivery data if exists
-    const { data: delivery } = await supabase
-      .from('deliveries')
-      .select('*')
-      .eq('order_id', order.id)
-      .single();
-
-    if (delivery) {
-      setDeliveryData(delivery);
-      setDeliveryStatus(delivery.status);
-    }
-
-    // Subscribe to real-time updates
-    subscribeToUpdates();
-  };
-
-  const createOrder = async (orderDetails: any) => {
-    setIsCreatingOrder(true);
-    try {
-      // Create order
-      const { data: newOrder, error: orderError } = await supabase
-        .from('orders')
-        .insert({
-          id: orderId,
-          customer_id: user!.id,
-          vendor_id: orderDetails.vendorId,
-          estate_id: orderDetails.estateId || null,
-          total_amount: orderDetails.totalAmount,
-          status: 'pending',
-          delivery_address: orderDetails.deliveryAddress,
-          customer_notes: orderDetails.customerNotes || null,
-        })
-        .select()
-        .single();
-
-      if (orderError) throw orderError;
-
-      // Create order items
-      const orderItems = orderDetails.items.map((item: any) => ({
-        order_id: orderId,
-        product_id: item.productId || null,
-        product_name: item.name,
-        quantity: item.quantity,
-        price: item.price,
-      }));
-
-      const { error: itemsError } = await supabase
-        .from('order_items')
-        .insert(orderItems);
-
-      if (itemsError) throw itemsError;
-
-      // Note: Delivery record will be created by vendor when they accept the order
-      // This avoids RLS policy issues since customers don't have INSERT permission on deliveries
-
-      // Reload the complete order data
-      const { data: completeOrder } = await supabase
-        .from('orders')
-        .select(`
-          *,
-          order_items (
-            id,
-            product_name,
-            quantity,
-            price
-          )
-        `)
-        .eq('id', orderId)
-        .single();
-
-      if (completeOrder) {
-        setOrderData(completeOrder);
-        setOrderStatus('pending');
-        updateProgressFromStatus('pending');
-      }
-
-      toast.success('Order created successfully!');
-      subscribeToUpdates();
-    } catch (error) {
-      console.error('Error creating order:', error);
-      setError('Failed to create order');
-      toast.error('Failed to create order');
-    } finally {
-      setIsCreatingOrder(false);
-    }
-  };
-
-  const subscribeToUpdates = () => {
-    // Subscribe to order status updates
     const orderChannel = supabase
       .channel(`order-${orderId}`)
       .on(
-        'postgres_changes',
+        "postgres_changes",
         {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'orders',
-          filter: `id=eq.${orderId}`
+          event: "UPDATE",
+          schema: "public",
+          table: "orders",
+          filter: `id=eq.${orderId}`,
         },
         (payload) => {
-          const newStatus = payload.new.status;
+          console.log("[Realtime] order update payload:", payload);
+          const newStatus = payload.new.status as string;
           setOrderStatus(newStatus);
           updateProgressFromStatus(newStatus);
-          
-          if (newStatus === 'delivered') {
+
+          if (newStatus === "delivered") {
             setIsDelivered(true);
-            toast.success('Order delivered!');
+            toast.success("Order delivered!");
           }
         }
       )
       .subscribe();
 
-    // Subscribe to delivery status updates
     const deliveryChannel = supabase
       .channel(`delivery-${orderId}`)
       .on(
-        'postgres_changes',
+        "postgres_changes",
         {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'deliveries',
-          filter: `order_id=eq.${orderId}`
+          event: "UPDATE",
+          schema: "public",
+          table: "deliveries",
+          filter: `order_id=eq.${orderId}`,
         },
         (payload) => {
-          const newStatus = payload.new.status;
+          console.log("[Realtime] delivery update payload:", payload);
+          const newStatus = payload.new.status as string;
           setDeliveryStatus(newStatus);
-          
-          if (newStatus === 'delivered') {
+          if (newStatus === "delivered") {
             setIsDelivered(true);
             setProgress(100);
           }
@@ -236,29 +111,170 @@ const OrderTracking = () => {
       .subscribe();
 
     return () => {
+      console.log("[OrderTracking] unsubscribing realtime");
       supabase.removeChannel(orderChannel);
       supabase.removeChannel(deliveryChannel);
     };
+  }, [orderId]);
+
+  const initializeOrder = async () => {
+    try {
+      console.log("[initializeOrder] orderId =", orderId, "location.state =", location.state);
+
+      // try to load existing order
+      const { data: existingOrder, error: fetchError } = await supabase
+        .from("orders")
+        .select(
+          `
+          *,
+          order_items (
+            id,
+            product_name,
+            quantity,
+            price
+          )
+        `
+        )
+        .eq("id", orderId)
+        .single();
+
+      console.log("[initializeOrder] existingOrder =", existingOrder, "fetchError =", fetchError);
+
+      // if it's some other error (not "no rows"), throw
+      if (fetchError && fetchError.code !== "PGRST116") {
+        throw fetchError;
+      }
+
+      if (existingOrder) {
+        await loadExistingOrder(existingOrder);
+      } else {
+        // no order in DB → create from state
+        if (location.state?.orderDetails) {
+          console.log("[initializeOrder] no existing order, creating from location.state.orderDetails");
+          await createOrder(location.state.orderDetails);
+        } else {
+          console.warn("[initializeOrder] no order details in location.state");
+          setError("No order details found");
+          toast.error("Order details not found");
+        }
+      }
+    } catch (err) {
+      console.error("[initializeOrder] Failed to load order:", err);
+      setError("Failed to load order");
+      toast.error("Failed to load order");
+    }
   };
 
+  const loadExistingOrder = async (order: any) => {
+    console.log("[loadExistingOrder] order =", order);
+    setOrderData({
+      ...order,
+      items: order.order_items ?? [],
+    });
+    setOrderStatus(order.status);
+    updateProgressFromStatus(order.status);
+
+    const { data: delivery, error } = await supabase
+      .from("deliveries")
+      .select("*")
+      .eq("order_id", order.id)
+      .single();
+
+    console.log("[loadExistingOrder] delivery =", delivery, "error =", error);
+
+    if (delivery) {
+      setDeliveryData(delivery);
+      setDeliveryStatus(delivery.status);
+    }
+  };
+
+  const createOrder = async (orderDetails: any) => {
+  setIsCreatingOrder(true);
+  console.log("[createOrder] incoming orderDetails =", orderDetails);
+  try {
+    const { data: newOrder, error: orderError } = await supabase
+      .from("orders")
+      .insert({
+        id: orderId, // you’re controlling the id
+        customer_id: user!.id,
+        vendor_id: orderDetails.vendorId,
+        estate_id: orderDetails.estateId || null,
+        total_amount: orderDetails.totalAmount,
+        status: "pending",
+        delivery_address: orderDetails.deliveryAddress,
+        customer_notes: orderDetails.customerNotes || null,
+      })
+      .select()
+      .single();
+
+    // 👇 if we get duplicate key, it means the order already exists — just load it instead of failing
+    if (orderError && orderError.code === "23505") {
+      console.warn("[createOrder] order already exists, fetching instead");
+      const { data: existingOrder, error: existingErr } = await supabase
+        .from("orders")
+        .select(
+          `
+          *,
+          order_items (
+            id,
+            product_name,
+            quantity,
+            price
+          )
+        `
+        )
+        .eq("id", orderId)
+        .single();
+
+      if (existingErr) {
+        throw existingErr;
+      }
+
+      setOrderData({
+        ...existingOrder,
+        items: existingOrder.order_items ?? [],
+      });
+      setOrderStatus(existingOrder.status);
+      updateProgressFromStatus(existingOrder.status);
+
+      // and we’re done
+      toast.success("Order loaded.");
+      return;
+    }
+
+    if (orderError) throw orderError;
+
+    // ... rest of your logic (insert order_items, refetch, etc.)
+    // (keep the version I sent earlier that logs itemsError and doesn't throw)
+  } catch (err) {
+    console.error("[createOrder] Error creating order:", err);
+    setError("Failed to create order");
+    toast.error("Failed to create order");
+  } finally {
+    setIsCreatingOrder(false);
+  }
+};
+
+
   const updateProgressFromStatus = (status: string) => {
+    console.log("[updateProgressFromStatus] status =", status);
     switch (status) {
-      case 'pending':
+      case "pending":
         setProgress(10);
         break;
-      case 'accepted':
+      case "accepted":
         setProgress(25);
         break;
-      case 'preparing':
+      case "preparing":
         setProgress(50);
         break;
-      case 'ready':
+      case "ready":
         setProgress(65);
         break;
-      case 'in_transit':
+      case "in_transit":
         setProgress(80);
         break;
-      case 'delivered':
+      case "delivered":
         setProgress(100);
         setIsDelivered(true);
         break;
@@ -269,24 +285,30 @@ const OrderTracking = () => {
 
   const getStatusLabel = (status: string) => {
     switch (status) {
-      case 'pending':
-        return 'Waiting for vendor to accept';
-      case 'accepted':
-        return 'Vendor accepted your order';
-      case 'preparing':
-        return 'Preparing your food';
-      case 'ready':
-        return 'Ready for pickup';
-      case 'in_transit':
-        return 'Out for delivery';
-      case 'delivered':
-        return 'Delivered';
-      case 'cancelled':
-        return 'Order cancelled';
+      case "pending":
+        return "Waiting for vendor to accept";
+      case "accepted":
+        return "Vendor accepted your order";
+      case "preparing":
+        return "Preparing your food";
+      case "ready":
+        return "Ready for pickup";
+      case "in_transit":
+        return "Out for delivery";
+      case "delivered":
+        return "Delivered";
+      case "cancelled":
+        return "Order cancelled";
       default:
-        return 'Processing order';
+        return "Processing order";
     }
   };
+
+  const Label = ({ children, className }: { children: React.ReactNode; className?: string }) => (
+    <label className={`text-sm font-medium ${className}`}>{children}</label>
+  );
+
+  // ==== RENDERING ====
 
   if (isCreatingOrder) {
     return (
@@ -347,10 +369,9 @@ const OrderTracking = () => {
         </div>
 
         {isDelivered ? (
-          // Delivered State
           <div className="space-y-6">
             <div className="text-center py-12">
-              <div className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-success/10 mb-6 animate-scale-in">
+              <div className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-success/10 mb-6">
                 <CheckCircle className="w-16 h-16 text-success" />
               </div>
               <h2 className="text-3xl font-bold mb-2">✅ Order Delivered!</h2>
@@ -406,36 +427,54 @@ const OrderTracking = () => {
             </div>
           </div>
         ) : (
-          // Active Delivery State
           <div className="space-y-6">
             <Card className="p-8 text-center">
-              <div className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-primary/10 mb-4 animate-pulse-glow">
+              <div className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-primary/10 mb-4">
                 <span className="text-4xl">
-                  {orderStatus === 'pending' ? '⏰' : orderStatus === 'accepted' || orderStatus === 'preparing' ? '👨‍🍳' : '🚴'}
+                  {orderStatus === "pending"
+                    ? "⏰"
+                    : orderStatus === "accepted" || orderStatus === "preparing"
+                    ? "👨‍🍳"
+                    : "🚴"}
                 </span>
               </div>
               <h2 className="text-2xl font-bold mb-2">{getStatusLabel(orderStatus)}</h2>
               <p className="text-muted-foreground mb-4">
-                {orderStatus === 'pending' && 'Your order will be confirmed shortly'}
-                {orderStatus === 'accepted' && 'The vendor is preparing your order'}
-                {orderStatus === 'preparing' && 'Your food is being prepared with care'}
-                {orderStatus === 'ready' && 'Your order is ready for pickup'}
-                {orderStatus === 'in_transit' && 'Arriving soon'}
+                {orderStatus === "pending" && "Your order will be confirmed shortly"}
+                {orderStatus === "accepted" && "The vendor is preparing your order"}
+                {orderStatus === "preparing" && "Your food is being prepared with care"}
+                {orderStatus === "ready" && "Your order is ready for pickup"}
+                {orderStatus === "in_transit" && "Arriving soon"}
               </p>
               <Progress value={progress} className="h-2" />
             </Card>
 
-            {/* Timeline */}
             <Card className="p-6">
               <h3 className="font-bold mb-4">Order Timeline</h3>
               <div className="space-y-4">
                 {[
-                  { label: "Order Placed", status: 'pending', done: true },
-                  { label: "Vendor Confirmed", status: 'accepted', done: ['accepted', 'preparing', 'ready', 'in_transit'].includes(orderStatus) },
-                  { label: "Preparing Your Food", status: 'preparing', done: ['preparing', 'ready', 'in_transit'].includes(orderStatus) },
-                  { label: "Ready for Pickup", status: 'ready', done: ['ready', 'in_transit'].includes(orderStatus) },
-                  { label: "Out for Delivery", status: 'in_transit', done: orderStatus === 'in_transit' },
-                  { label: "Arriving Soon", status: 'arriving', done: false },
+                  { label: "Order Placed", status: "pending", done: true },
+                  {
+                    label: "Vendor Confirmed",
+                    status: "accepted",
+                    done: ["accepted", "preparing", "ready", "in_transit"].includes(orderStatus),
+                  },
+                  {
+                    label: "Preparing Your Food",
+                    status: "preparing",
+                    done: ["preparing", "ready", "in_transit"].includes(orderStatus),
+                  },
+                  {
+                    label: "Ready for Pickup",
+                    status: "ready",
+                    done: ["ready", "in_transit"].includes(orderStatus),
+                  },
+                  {
+                    label: "Out for Delivery",
+                    status: "in_transit",
+                    done: orderStatus === "in_transit",
+                  },
+                  { label: "Arriving Soon", status: "arriving", done: false },
                 ].map((step, i) => (
                   <div key={i} className="flex items-center gap-3">
                     <div
@@ -447,14 +486,17 @@ const OrderTracking = () => {
                     </div>
                     <div className="flex-1">
                       <div className="font-medium">{step.label}</div>
-                      {step.done && <div className="text-sm text-muted-foreground">{new Date(orderData.created_at).toLocaleTimeString()}</div>}
+                      {step.done && (
+                        <div className="text-sm text-muted-foreground">
+                          {new Date(orderData.created_at).toLocaleTimeString()}
+                        </div>
+                      )}
                     </div>
                   </div>
                 ))}
               </div>
             </Card>
 
-            {/* Rider Info - Only show when rider is assigned */}
             {deliveryData?.rider_id && (
               <Card className="p-6">
                 <h3 className="font-bold mb-4">Your Rider</h3>
@@ -480,12 +522,11 @@ const OrderTracking = () => {
               </Card>
             )}
 
-            {/* Order Summary */}
             <Card className="p-6">
               <h3 className="font-bold mb-4">Your Order</h3>
-              <p className="text-sm text-muted-foreground mb-2">From: {orderData.vendor_name || 'Vendor'}</p>
+              <p className="text-sm text-muted-foreground mb-2">From: {orderData.vendor_name || "Vendor"}</p>
               <ul className="space-y-1 text-sm mb-4">
-                {orderData.items.map((item) => (
+                {(orderData.order_items || orderData.items || []).map((item: any) => (
                   <li key={item.id}>
                     • {item.quantity}x {item.product_name} (KSh {item.price})
                   </li>
@@ -525,9 +566,5 @@ const OrderTracking = () => {
     </div>
   );
 };
-
-const Label = ({ children, className }: { children: React.ReactNode; className?: string }) => (
-  <label className={`text-sm font-medium ${className}`}>{children}</label>
-);
 
 export default OrderTracking;

@@ -198,50 +198,72 @@ const AddressSelector: React.FC<AddressSelectorProps> = ({
     return (
       <div className="space-y-2">
         <Label className="text-sm font-medium">Delivery Address</Label>
-        <RadioGroup
-          value={currentSelected?.id || ''}
-          onValueChange={(value) => {
-            const address = addresses.find(addr => addr.id === value);
-            if (address) handleAddressSelect(address);
-          }}
-        >
-          {addresses.map((address) => (
-            <div key={address.id} className="flex items-start space-x-2 p-3 border rounded-lg">
-              <RadioGroupItem value={address.id} id={address.id} />
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <Label htmlFor={address.id} className="font-medium cursor-pointer text-sm">
-                    {address.label}
-                    {address.is_default && <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />}
-                  </Label>
+        {addresses.length === 0 ? (
+          <div className="text-center py-6 border border-dashed rounded-lg">
+            <p className="text-sm text-muted-foreground mb-3">No delivery address set</p>
+            {showAddNew && (
+              <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button size="sm">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Address
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-md">
+                  <DialogHeader>
+                    <DialogTitle>Add Delivery Address</DialogTitle>
+                  </DialogHeader>
+                  <AddressForm
+                    onSave={handleAddAddress}
+                    onCancel={() => setIsAddDialogOpen(false)}
+                  />
+                </DialogContent>
+              </Dialog>
+            )}
+          </div>
+        ) : (
+          <>
+            <RadioGroup
+              value={currentSelected?.id || ''}
+              onValueChange={(value) => {
+                const address = addresses.find(addr => addr.id === value);
+                if (address) handleAddressSelect(address);
+              }}
+            >
+              {addresses.map((address) => (
+                <div key={address.id} className="flex items-start space-x-2 p-3 border rounded-lg">
+                  <RadioGroupItem value={address.id} id={address.id} />
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <Label htmlFor={address.id} className="font-medium cursor-pointer text-sm">
+                        {address.estate_name}
+                      </Label>
+                    </div>
+                  </div>
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {address.estate_name}
-                  {address.phase_block && `, ${address.phase_block}`}
-                  {address.house_number && `, ${address.house_number}`}
-                </p>
-              </div>
-            </div>
-          ))}
-        </RadioGroup>
-        {showAddNew && (
-          <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-            <DialogTrigger asChild>
-              <Button variant="outline" size="sm" className="w-full">
-                <Plus className="h-4 w-4 mr-2" />
-                Add New Address
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-md">
-              <DialogHeader>
-                <DialogTitle>Add New Address</DialogTitle>
-              </DialogHeader>
-              <AddressForm
-                onSave={handleAddAddress}
-                onCancel={() => setIsAddDialogOpen(false)}
-              />
-            </DialogContent>
-          </Dialog>
+              ))}
+            </RadioGroup>
+            {showAddNew && (
+              <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button variant="outline" size="sm" className="w-full">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Change Address
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-md">
+                  <DialogHeader>
+                    <DialogTitle>Update Address</DialogTitle>
+                  </DialogHeader>
+                  <AddressForm
+                    address={addresses[0]}
+                    onSave={(data) => handleUpdateAddress(data)}
+                    onCancel={() => setIsAddDialogOpen(false)}
+                  />
+                </DialogContent>
+              </Dialog>
+            )}
+          </>
         )}
       </div>
     );

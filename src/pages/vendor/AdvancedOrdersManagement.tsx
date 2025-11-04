@@ -394,28 +394,13 @@ export default function AdvancedOrdersManagement() {
                             size="sm"
                             onClick={async () => {
                               try {
-                                // 1. Update order status to accepted
+                                // Update order status to accepted
                                 const { error: orderError } = await supabase
                                   .from('orders')
                                   .update({ status: 'accepted' })
                                   .eq('id', order.id);
 
                                 if (orderError) throw orderError;
-
-                                // 2. Create delivery record with pending status until rider is assigned
-                                const { error: deliveryError } = await supabase
-                                  .from('deliveries')
-                                  .insert({
-                                    order_id: order.id,
-                                    status: 'pending',
-                                    delivery_fee: 50, // Default delivery fee, can be adjusted
-                                  });
-
-                                if (deliveryError) {
-                                  console.error('Error creating delivery:', deliveryError);
-                                  // Continue even if delivery creation fails
-                                  // The order is already accepted
-                                }
 
                                 // Refresh orders
                                 fetchOrders();
@@ -448,6 +433,50 @@ export default function AdvancedOrdersManagement() {
                             }}
                           >
                             Reject Delivery
+                          </Button>
+                        )}
+                        {(order.status === 'accepted' || order.status === 'preparing') && (
+                          <Button
+                            size="sm"
+                            onClick={async () => {
+                              try {
+                                let newStatus = '';
+                                if (order.status === 'accepted') {
+                                  newStatus = 'preparing';
+                                } else if (order.status === 'preparing') {
+                                  newStatus = 'ready';
+
+                                  // Create delivery record when order becomes ready
+                                  const { error: deliveryError } = await supabase
+                                    .from('deliveries')
+                                    .insert({
+                                      order_id: order.id,
+                                      status: 'pending',
+                                      delivery_fee: 50, // Default delivery fee, can be adjusted
+                                    });
+
+                                  if (deliveryError) {
+                                    console.error('Error creating delivery:', deliveryError);
+                                    // Continue even if delivery creation fails
+                                    // The order status is already updated to ready
+                                  }
+                                }
+
+                                const { error } = await supabase
+                                  .from('orders')
+                                  .update({ status: newStatus })
+                                  .eq('id', order.id);
+
+                                if (error) throw error;
+
+                                // Refresh orders
+                                fetchOrders();
+                              } catch (error) {
+                                console.error('Error updating order status:', error);
+                              }
+                            }}
+                          >
+                            Next
                           </Button>
                         )}
                         <Button size="sm" variant="outline">

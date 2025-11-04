@@ -110,74 +110,44 @@ export default function CustomerManagement() {
 
       const aggregated = Array.from(customerMap.values());
 
-<<<<<<< Updated upstream
-      if (customerIds.length === 0) {
-        setCustomers([]);
-        setLoading(false);
-        return;
-      }
+// 4) since we don't have a real "customers" table in your schema,
+// build minimal customer objects from the order info.
+// In a real app you'd now query a profile table with these IDs.
+const enrichedCustomers: Customer[] = aggregated.map((c) => {
+  const sortedOrders = c.orders.sort(
+    (a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+  );
+  const lastOrder = sortedOrders[0];
+  const avgOrderValue = c.orderCount > 0 ? c.totalSpent / c.orderCount : 0;
 
-      const { data: customerProfiles } = await supabase
-        .from('customers')
-        .select('*, customer_addresses(*)')
-        .in('id', customerIds);
+  // simple segmentation
+  let segment = 'New';
+  if (c.orderCount >= 10 && avgOrderValue >= 2000) {
+    segment = 'VIP';
+  } else if (c.orderCount >= 5) {
+    segment = 'Regular';
+  } else if (c.orderCount >= 2) {
+    segment = 'Returning';
+  }
 
-      const enrichedCustomers = customerProfiles?.map(profile => {
-        const stats = customerMap.get(profile.id);
-        const avgOrderValue = stats.orderCount > 0 ? stats.totalSpent / stats.orderCount : 0;
+  return {
+    id: c.id,
+    // we don't have names/emails from orders, so leave them blank-ish
+    first_name: null,
+    last_name: null,
+    email: 'unknown@example.com',
+    phone: '',
+    created_at: lastOrder?.created_at ?? new Date().toISOString(),
+    order_count: c.orderCount,
+    total_spent: c.totalSpent,
+    avg_order_value: avgOrderValue,
+    last_order_date: lastOrder?.created_at ?? null,
+    segment,
+    address: '', // address not available from orders
+  };
+});
 
-        const lastOrder = stats.orders.sort((a: Order, b: Order) =>
-          new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-        )[0];
-=======
-      // 4) since we don't have a real "customers" table in your schema,
-      // build minimal customer objects from the order info.
-      // In a real app you'd now query a profile table with these IDs.
-      const enrichedCustomers: Customer[] = aggregated.map((c) => {
-        const sortedOrders = c.orders.sort(
-          (a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-        );
-        const lastOrder = sortedOrders[0];
-        const avgOrderValue = c.orderCount > 0 ? c.totalSpent / c.orderCount : 0;
->>>>>>> Stashed changes
-
-        // simple segmentation
-        let segment = 'New';
-        if (c.orderCount >= 10 && avgOrderValue >= 2000) {
-          segment = 'VIP';
-        } else if (c.orderCount >= 5) {
-          segment = 'Regular';
-        } else if (c.orderCount >= 2) {
-          segment = 'Returning';
-        }
-
-        // Get default address
-        const defaultAddress = profile.customer_addresses?.find(addr => addr.is_default);
-        const address = defaultAddress ? `${defaultAddress.building || ''} ${defaultAddress.estate_name || ''} ${defaultAddress.apartment || ''}`.trim() : '';
-
-        return {
-          id: c.id,
-          // we don't have names/emails from orders, so leave them blank-ish
-          first_name: null,
-          last_name: null,
-          email: 'unknown@example.com',
-          phone: '',
-          created_at: lastOrder?.created_at ?? new Date().toISOString(),
-          order_count: c.orderCount,
-          total_spent: c.totalSpent,
-          avg_order_value: avgOrderValue,
-<<<<<<< Updated upstream
-          last_order_date: lastOrder?.created_at || null,
-          segment,
-          address
-=======
-          last_order_date: lastOrder?.created_at ?? null,
-          segment,
->>>>>>> Stashed changes
-        };
-      });
-
-      setCustomers(enrichedCustomers);
+setCustomers(enrichedCustomers);
     } catch (error) {
       console.error('Error fetching customers:', error);
       setCustomers([]);

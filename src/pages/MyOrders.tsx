@@ -1,37 +1,113 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+
+interface OrderItem {
+  product_name?: string;
+  quantity?: number;
+  subtotal?: number;
+  total?: number;
+  price?: number;
+}
+
+interface Order {
+  id: string;
+  order_number: string | null;
+  status: string;
+  total_amount: number;
+  delivery_address: string;
+  customer_notes: string | null;
+  payment_status: string;
+  created_at: string;
+  order_items: OrderItem[];
+  vendor_profiles?: {
+    business_name?: string;
+  };
+}
 
 const MyOrders = () => {
-  const orders = [
-    {
-      id: "MTL-20251020-0234",
-      date: "Yesterday, 10:38 AM",
-      vendor: "Traditional Stews",
-      items: ["Githeri & Yellow Beans", "Passion Juice"],
-      total: 420,
-      status: "delivered",
-    },
-    {
-      id: "MTL-20251019-0156",
-      date: "2 days ago, 2:15 PM",
-      vendor: "Quick Bites Shop",
-      items: ["Beef Samosas (6pcs)", "Smokie (2pcs)"],
-      total: 280,
-      status: "delivered",
-    },
-    {
-      id: "MTL-20251018-0089",
-      date: "3 days ago, 9:22 AM",
-      vendor: "Fresh Juice Bar",
-      items: ["Avocado Smoothie", "Mango Juice"],
-      total: 250,
-      status: "delivered",
-    },
-  ];
+  const { user } = useAuth();
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (user) {
+      fetchOrders();
+    }
+  }, [user]);
+
+  const fetchOrders = async () => {
+    if (!user) return;
+    setLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('orders')
+        .select(`
+          id,
+          order_number,
+          status,
+          total_amount,
+          delivery_address,
+          customer_notes,
+          payment_status,
+          created_at,
+          order_items (*),
+          vendor_profiles (
+            business_name
+          )
+        `)
+        .eq('customer_id', user.id)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setOrders(data || []);
+    } catch (error) {
+      console.error('Error fetching orders:', error);
+      setOrders([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getStatusBadge = (status: string) => {
+    const statusConfig = {
+      pending: { variant: "secondary" as const, text: "⏳ Pending" },
+      accepted: { variant: "default" as const, text: "✅ Accepted" },
+      preparing: { variant: "default" as const, text: "👨‍🍳 Preparing" },
+      ready: { variant: "default" as const, text: "✅ Ready" },
+      out_for_delivery: { variant: "default" as const, text: "🚴 Out for Delivery" },
+      delivered: { variant: "outline" as const, text: "✅ Delivered", className: "bg-success/10 text-success border-success/20" },
+      rejected: { variant: "destructive" as const, text: "❌ Rejected" },
+    };
+
+    const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.pending;
+    return (
+      <Badge variant={config.variant} className={config.className}>
+        {config.text}
+      </Badge>
+    );
+  };
+
+  const filterOrders = (statusFilter: string) => {
+    if (statusFilter === 'all') return orders;
+    if (statusFilter === 'active') return orders.filter(order => !['delivered', 'rejected'].includes(order.status));
+    if (statusFilter === 'completed') return orders.filter(order => ['delivered', 'rejected'].includes(order.status));
+    return orders;
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -53,80 +129,135 @@ const MyOrders = () => {
           </TabsList>
 
           <TabsContent value="all" className="space-y-4 mt-6">
-            {orders.map((order) => (
-              <Card key={order.id} className="p-6">
-                <div className="flex items-start justify-between mb-4">
-                  <div>
-                    <h3 className="font-bold text-lg mb-1">Order #{order.id}</h3>
-                    <p className="text-sm text-muted-foreground">{order.date}</p>
+            {filterOrders('all').length === 0 ? (
+              <div className="text-center py-12">
+                <Package className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
+                <h3 className="text-xl font-semibold mb-2">No Orders Yet</h3>
+                <p className="text-muted-foreground mb-4">Start shopping to see your orders here</p>
+                <Link to="/home">
+                  <Button>Browse Categories</Button>
+                </Link>
+              </div>
+            ) : (
+              filterOrders('all').map((order) => (
+                <Card key={order.id} className="p-6">
+                  <div className="flex items-start justify-between mb-4">
+                    <div>
+                      <h3 className="font-bold text-lg mb-1">Order #{order.order_number ?? order.id.slice(0, 8)}</h3>
+                      <p className="text-sm text-muted-foreground">{new Date(order.created_at).toLocaleString()}</p>
+                    </div>
+                    {getStatusBadge(order.status)}
                   </div>
-                  <Badge variant="outline" className="bg-success/10 text-success border-success/20">
-                    ✅ Delivered
-                  </Badge>
-                </div>
 
-                <div className="space-y-2 mb-4">
-                  <p className="font-semibold">{order.vendor}</p>
-                  {order.items.map((item, index) => (
-                    <p key={index} className="text-sm text-muted-foreground">• {item}</p>
-                  ))}
-                </div>
-
-                <div className="flex items-center justify-between pt-4 border-t">
-                  <div className="font-bold text-lg">KSh {order.total}</div>
-                  <div className="flex gap-2">
-                    <Button variant="outline" size="sm">Order Again</Button>
-                    <Link to={`/orders/${order.id}`}>
-                      <Button variant="ghost" size="sm">Details</Button>
-                    </Link>
+                  <div className="space-y-2 mb-4">
+                    <p className="font-semibold">{order.vendor_profiles?.business_name ?? 'Vendor'}</p>
+                    {order.order_items?.map((item, index) => (
+                      <p key={index} className="text-sm text-muted-foreground">
+                        • {item.product_name ?? 'Item'} {item.quantity ? `x${item.quantity}` : null}
+                      </p>
+                    ))}
                   </div>
-                </div>
-              </Card>
-            ))}
+
+                  <div className="flex items-center justify-between pt-4 border-t">
+                    <div className="font-bold text-lg">KSh {Number(order.total_amount).toLocaleString()}</div>
+                    <div className="flex gap-2">
+                      <Button variant="outline" size="sm">Order Again</Button>
+                      <Link to={`/orders/${order.id}`}>
+                        <Button variant="ghost" size="sm">Details</Button>
+                      </Link>
+                    </div>
+                  </div>
+                </Card>
+              ))
+            )}
           </TabsContent>
 
-          <TabsContent value="active" className="mt-6">
-            <div className="text-center py-12">
-              <Package className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
-              <h3 className="text-xl font-semibold mb-2">No Active Orders</h3>
-              <p className="text-muted-foreground mb-4">Start shopping to see your orders here</p>
-              <Link to="/home">
-                <Button>Browse Categories</Button>
-              </Link>
-            </div>
+          <TabsContent value="active" className="space-y-4 mt-6">
+            {filterOrders('active').length === 0 ? (
+              <div className="text-center py-12">
+                <Package className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
+                <h3 className="text-xl font-semibold mb-2">No Active Orders</h3>
+                <p className="text-muted-foreground mb-4">Start shopping to see your orders here</p>
+                <Link to="/home">
+                  <Button>Browse Categories</Button>
+                </Link>
+              </div>
+            ) : (
+              filterOrders('active').map((order) => (
+                <Card key={order.id} className="p-6">
+                  <div className="flex items-start justify-between mb-4">
+                    <div>
+                      <h3 className="font-bold text-lg mb-1">Order #{order.order_number ?? order.id.slice(0, 8)}</h3>
+                      <p className="text-sm text-muted-foreground">{new Date(order.created_at).toLocaleString()}</p>
+                    </div>
+                    {getStatusBadge(order.status)}
+                  </div>
+
+                  <div className="space-y-2 mb-4">
+                    <p className="font-semibold">{order.vendor_profiles?.business_name ?? 'Vendor'}</p>
+                    {order.order_items?.map((item, index) => (
+                      <p key={index} className="text-sm text-muted-foreground">
+                        • {item.product_name ?? 'Item'} {item.quantity ? `x${item.quantity}` : null}
+                      </p>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center justify-between pt-4 border-t">
+                    <div className="font-bold text-lg">KSh {Number(order.total_amount).toLocaleString()}</div>
+                    <div className="flex gap-2">
+                      <Button variant="outline" size="sm">Order Again</Button>
+                      <Link to={`/orders/${order.id}`}>
+                        <Button variant="ghost" size="sm">Details</Button>
+                      </Link>
+                    </div>
+                  </div>
+                </Card>
+              ))
+            )}
           </TabsContent>
 
           <TabsContent value="completed" className="space-y-4 mt-6">
-            {orders.map((order) => (
-              <Card key={order.id} className="p-6">
-                <div className="flex items-start justify-between mb-4">
-                  <div>
-                    <h3 className="font-bold text-lg mb-1">Order #{order.id}</h3>
-                    <p className="text-sm text-muted-foreground">{order.date}</p>
+            {filterOrders('completed').length === 0 ? (
+              <div className="text-center py-12">
+                <Package className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
+                <h3 className="text-xl font-semibold mb-2">No Completed Orders</h3>
+                <p className="text-muted-foreground mb-4">Your completed orders will appear here</p>
+                <Link to="/home">
+                  <Button>Browse Categories</Button>
+                </Link>
+              </div>
+            ) : (
+              filterOrders('completed').map((order) => (
+                <Card key={order.id} className="p-6">
+                  <div className="flex items-start justify-between mb-4">
+                    <div>
+                      <h3 className="font-bold text-lg mb-1">Order #{order.order_number ?? order.id.slice(0, 8)}</h3>
+                      <p className="text-sm text-muted-foreground">{new Date(order.created_at).toLocaleString()}</p>
+                    </div>
+                    {getStatusBadge(order.status)}
                   </div>
-                  <Badge variant="outline" className="bg-success/10 text-success border-success/20">
-                    ✅ Delivered
-                  </Badge>
-                </div>
 
-                <div className="space-y-2 mb-4">
-                  <p className="font-semibold">{order.vendor}</p>
-                  {order.items.map((item, index) => (
-                    <p key={index} className="text-sm text-muted-foreground">• {item}</p>
-                  ))}
-                </div>
-
-                <div className="flex items-center justify-between pt-4 border-t">
-                  <div className="font-bold text-lg">KSh {order.total}</div>
-                  <div className="flex gap-2">
-                    <Button variant="outline" size="sm">Order Again</Button>
-                    <Link to={`/orders/${order.id}`}>
-                      <Button variant="ghost" size="sm">Details</Button>
-                    </Link>
+                  <div className="space-y-2 mb-4">
+                    <p className="font-semibold">{order.vendor_profiles?.business_name ?? 'Vendor'}</p>
+                    {order.order_items?.map((item, index) => (
+                      <p key={index} className="text-sm text-muted-foreground">
+                        • {item.product_name ?? 'Item'} {item.quantity ? `x${item.quantity}` : null}
+                      </p>
+                    ))}
                   </div>
-                </div>
-              </Card>
-            ))}
+
+                  <div className="flex items-center justify-between pt-4 border-t">
+                    <div className="font-bold text-lg">KSh {Number(order.total_amount).toLocaleString()}</div>
+                    <div className="flex gap-2">
+                      <Button variant="outline" size="sm">Order Again</Button>
+                      <Link to={`/orders/${order.id}`}>
+                        <Button variant="ghost" size="sm">Details</Button>
+                      </Link>
+                    </div>
+                  </div>
+                </Card>
+              ))
+            )}
           </TabsContent>
         </Tabs>
       </div>
