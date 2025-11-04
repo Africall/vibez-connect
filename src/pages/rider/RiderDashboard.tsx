@@ -51,6 +51,8 @@ import RiderAnalytics from './RiderAnalytics';
 import RiderBusinessInsights from './RiderBusinessInsights';
 import RiderNotifications from './RiderNotifications';
 import { RiderOffersList } from '../../components/rider/RiderOffersList';
+import { AvailableDeliveries } from '../../components/rider/AvailableDeliveries';
+import { ActiveDeliveries } from '../../components/rider/ActiveDeliveries';
 import { useAuth } from '../../hooks/useAuth';
 import { supabase } from '../../integrations/supabase/client';
 
@@ -197,6 +199,11 @@ export default function RiderDashboard() {
     }
   };
 
+  const handleDeliveryAccepted = () => {
+    // Refresh active deliveries when a delivery is accepted
+    // This will be handled by the components themselves via their useEffect hooks
+  };
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* HEADER */}
@@ -320,14 +327,24 @@ export default function RiderDashboard() {
               </div>
               <div className="mt-3 sm:mt-4 flex gap-2 overflow-x-auto">
                 {delivery.status === 'assigned' && (
-                  <Button
-                    onClick={() => advance('heading_to_pickup')}
-                    disabled={updating}
-                    className="bg-blue-600 hover:bg-blue-700 text-xs sm:text-sm px-2 sm:px-4 py-1 sm:py-2 h-auto whitespace-nowrap"
-                    size="sm"
-                  >
-                    Start to Pickup
-                  </Button>
+                  <>
+                    <Button
+                      onClick={() => advance('heading_to_pickup')}
+                      disabled={updating}
+                      className="bg-blue-600 hover:bg-blue-700 text-xs sm:text-sm px-2 sm:px-4 py-1 sm:py-2 h-auto whitespace-nowrap"
+                      size="sm"
+                    >
+                      🚴 Start to Pickup
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => {/* Simulate navigation */}}
+                      className="text-xs sm:text-sm px-2 sm:px-4 py-1 sm:py-2 h-auto whitespace-nowrap"
+                      size="sm"
+                    >
+                      🗺️ Navigate to Vendor
+                    </Button>
+                  </>
                 )}
                 {delivery.status === 'heading_to_pickup' && (
                   <Button
@@ -336,7 +353,7 @@ export default function RiderDashboard() {
                     className="bg-blue-600 hover:bg-blue-700 text-xs sm:text-sm px-2 sm:px-4 py-1 sm:py-2 h-auto whitespace-nowrap"
                     size="sm"
                   >
-                    Arrived at Vendor
+                    ✅ Arrived at Vendor
                   </Button>
                 )}
                 {delivery.status === 'at_vendor' && (
@@ -346,18 +363,28 @@ export default function RiderDashboard() {
                     className="bg-blue-600 hover:bg-blue-700 text-xs sm:text-sm px-2 sm:px-4 py-1 sm:py-2 h-auto whitespace-nowrap"
                     size="sm"
                   >
-                    Picked Order
+                    📦 Picked Order
                   </Button>
                 )}
                 {delivery.status === 'picked' && (
-                  <Button
-                    onClick={() => advance('enroute')}
-                    disabled={updating}
-                    className="bg-blue-600 hover:bg-blue-700 text-xs sm:text-sm px-2 sm:px-4 py-1 sm:py-2 h-auto whitespace-nowrap"
-                    size="sm"
-                  >
-                    En Route to Customer
-                  </Button>
+                  <>
+                    <Button
+                      onClick={() => advance('enroute')}
+                      disabled={updating}
+                      className="bg-blue-600 hover:bg-blue-700 text-xs sm:text-sm px-2 sm:px-4 py-1 sm:py-2 h-auto whitespace-nowrap"
+                      size="sm"
+                    >
+                      🚴‍♂️ En Route to Customer
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => {/* Simulate navigation */}}
+                      className="text-xs sm:text-sm px-2 sm:px-4 py-1 sm:py-2 h-auto whitespace-nowrap"
+                      size="sm"
+                    >
+                      🗺️ Navigate to Customer
+                    </Button>
+                  </>
                 )}
                 {delivery.status === 'enroute' && (
                   <Button
@@ -366,10 +393,15 @@ export default function RiderDashboard() {
                     className="bg-green-600 hover:bg-green-700 text-xs sm:text-sm px-2 sm:px-4 py-1 sm:py-2 h-auto whitespace-nowrap"
                     size="sm"
                   >
-                    Mark Delivered
+                    ✅ Mark Delivered
                   </Button>
                 )}
               </div>
+              {deliveryError && (
+                <p className="text-xs text-red-500 mt-2">
+                  {deliveryError}
+                </p>
+              )}
             </CardContent>
           </Card>
         )}
@@ -395,7 +427,65 @@ export default function RiderDashboard() {
           <>
             {activeTab === 'overview' && (
               <>
-                {/* Top Stats */}
+                {/* Available Deliveries */}
+                <AvailableDeliveries
+                  isOnline={online}
+                  onDeliveryAccepted={handleDeliveryAccepted}
+                />
+
+                <div className="grid gap-6 md:grid-cols-2">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Quick Actions</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="grid gap-4">
+                        <Button variant="outline" className="justify-start">
+                          <Package className="mr-2 h-4 w-4" />
+                          View Available Deliveries
+                        </Button>
+                        <Button variant="outline" className="justify-start">
+                          <TrendingUp className="mr-2 h-4 w-4" />
+                          View Earnings
+                        </Button>
+                        <Button variant="outline" className="justify-start">
+                          <Wallet className="mr-2 h-4 w-4" />
+                          Wallet & Payouts
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Current Location</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      {currentLocation ? (
+                        <div className="space-y-2">
+                          <p className="text-sm text-muted-foreground">
+                            Lat: {currentLocation.lat.toFixed(6)}
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            Lng: {currentLocation.lng.toFixed(6)}
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            Accuracy:{' '}
+                            {currentLocation.accuracy
+                              ? `${currentLocation.accuracy}m`
+                              : 'N/A'}
+                          </p>
+                        </div>
+                      ) : (
+                        <p className="text-sm text-muted-foreground">
+                          Location not available
+                        </p>
+                      )}
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Overview Stats - Moved to Bottom */}
                 <div className="grid gap-3 sm:gap-4 grid-cols-1 xs:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
                     {/* Today Deliveries */}
                     <Card className="hover:shadow-lg transition-shadow">
@@ -587,69 +677,11 @@ export default function RiderDashboard() {
                       </CardContent>
                     </Card>
                 </div>
-
-                {/* Available Deliveries Near You */}
-                <RiderOffersList onAccepted={() => {
-                  // Refresh active delivery when an offer is accepted
-                  window.location.reload();
-                }} />
-
-                <div className="grid gap-6 md:grid-cols-2">
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Quick Actions</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="grid gap-4">
-                        <Button variant="outline" className="justify-start">
-                          <Package className="mr-2 h-4 w-4" />
-                          View Available Deliveries
-                        </Button>
-                        <Button variant="outline" className="justify-start">
-                          <TrendingUp className="mr-2 h-4 w-4" />
-                          View Earnings
-                        </Button>
-                        <Button variant="outline" className="justify-start">
-                          <Wallet className="mr-2 h-4 w-4" />
-                          Wallet & Payouts
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Current Location</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      {currentLocation ? (
-                        <div className="space-y-2">
-                          <p className="text-sm text-muted-foreground">
-                            Lat: {currentLocation.lat.toFixed(6)}
-                          </p>
-                          <p className="text-sm text-muted-foreground">
-                            Lng: {currentLocation.lng.toFixed(6)}
-                          </p>
-                          <p className="text-sm text-muted-foreground">
-                            Accuracy:{' '}
-                            {currentLocation.accuracy
-                              ? `${currentLocation.accuracy}m`
-                              : 'N/A'}
-                          </p>
-                        </div>
-                      ) : (
-                        <p className="text-sm text-muted-foreground">
-                          Location not available
-                        </p>
-                      )}
-                    </CardContent>
-                  </Card>
-                </div>
               </>
             )}
 
             {activeTab === 'active-orders' && (
-              <RiderActiveOrders riderId={profile.id} />
+              <ActiveDeliveries />
             )}
 
             {activeTab === 'customers' && (

@@ -1,0 +1,183 @@
+import { useEffect, useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
+import { Button } from '../../components/ui/button';
+import { Badge } from '../../components/ui/badge';
+import { Clock, Eye, Check, X, Phone, MessageSquare, MapPin, Navigation, Package } from 'lucide-react';
+import { fetchActiveDeliveries, getRiderProfileId, type ActiveDelivery } from '../../lib/riderDeliveries';
+import { toast } from 'sonner';
+
+interface ActiveDeliveriesProps {
+  riderId?: string; // Optional, will fetch from profile if not provided
+}
+
+export function ActiveDeliveries({ riderId }: ActiveDeliveriesProps) {
+  const [deliveries, setDeliveries] = useState<ActiveDelivery[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [riderProfileId, setRiderProfileId] = useState<string | null>(riderId || null);
+
+  const loadDeliveries = async () => {
+    try {
+      let profileId = riderProfileId;
+      if (!profileId) {
+        profileId = await getRiderProfileId();
+        setRiderProfileId(profileId);
+      }
+
+      const data = await fetchActiveDeliveries(profileId);
+      setDeliveries(data);
+    } catch (error: any) {
+      console.error('Failed to load active deliveries:', error);
+      toast.error('Failed to load active deliveries');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadDeliveries();
+  }, [riderId]);
+
+  const getStatusInfo = (status: string) => {
+    const configs: Record<string, { icon: string; color: string; label: string }> = {
+      assigned: { icon: '📦', color: 'bg-blue-50 text-blue-700 border-blue-200', label: 'ASSIGNED' },
+      heading_to_pickup: { icon: '🚴', color: 'bg-orange-50 text-orange-700 border-orange-200', label: 'HEADING TO PICKUP' },
+      at_vendor: { icon: '🏪', color: 'bg-purple-50 text-purple-700 border-purple-200', label: 'AT VENDOR' },
+      picked: { icon: '📦', color: 'bg-green-50 text-green-700 border-green-200', label: 'PICKED UP' },
+      enroute: { icon: '🚴‍♂️', color: 'bg-indigo-50 text-indigo-700 border-indigo-200', label: 'EN ROUTE' }
+    };
+    return configs[status] || configs.assigned;
+  };
+
+  const getTimeAgo = (timestamp: string) => {
+    const seconds = Math.floor((new Date().getTime() - new Date(timestamp).getTime()) / 1000);
+    if (seconds < 60) return `${seconds}s ago`;
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 60) return `${minutes} mins ago`;
+    const hours = Math.floor(minutes / 60);
+    return `${hours} hours ago`;
+  };
+
+  if (loading) {
+    return (
+      <Card>
+        <CardContent className="p-6">
+          <div className="text-center">Loading active deliveries...</div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-2xl font-bold">Active Deliveries ({deliveries.length})</h2>
+        <Button variant="outline" onClick={loadDeliveries}>
+          <Navigation className="h-4 w-4 mr-2" />
+          Refresh
+        </Button>
+      </div>
+
+      {deliveries.length === 0 ? (
+        <Card>
+          <CardContent className="p-12 text-center text-gray-500">
+            <Package className="h-16 w-16 mx-auto mb-4 text-gray-400" />
+            <p className="text-lg font-medium mb-2">No active deliveries</p>
+            <p className="text-sm">Accept a delivery from the available list to get started.</p>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid gap-4">
+          {deliveries.map((delivery) => {
+            const statusInfo = getStatusInfo(delivery.status);
+            const customerName =
+              delivery.orders.customer?.first_name ??
+              delivery.orders.customer?.last_name ??
+              delivery.orders.customer?.email ??
+              "Customer";
+            const itemsText = delivery.orders.order_items.map(item =>
+              `${item.product_name} x${item.quantity}`
+            ).join(', ');
+
+            return (
+              <Card key={delivery.id} className="border-2 hover:shadow-md transition-shadow">
+                <CardContent className="p-6 space-y-4">
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-3">
+                        <Badge className={statusInfo.color}>
+                          {statusInfo.icon} {statusInfo.label}
+                        </Badge>
+                        <span className="text-sm font-medium">#{delivery.orders.order_number}</span>
+                        <span className="text-xs text-gray-500 flex items-center gap-1">
+                          <Clock className="h-3 w-3" />
+                          {getTimeAgo(delivery.created_at)}
+                        </span>
+                      </div>
+
+                      <div className="grid md:grid-cols-2 gap-4 mb-4">
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium">Customer:</span>
+                            <span>{customerName}</span>
+                            <Button variant="ghost" size="icon" className="h-6 w-6">
+                              <Phone className="h-3 w-3" />
+                            </Button>
+                          </div>
+
+                          <div className="flex items-start gap-2">
+                            <MapPin className="h-4 w-4 text-gray-400 mt-0.5" />
+                            <div>
+                              <div className="text-gray-900 font-medium">Delivery Address</div>
+                              <div className="text-gray-600 text-sm">{delivery.orders.delivery_address}</div>
+                            </div>
+                          </div>
+
+                          <div className="text-gray-600">
+                            <span className="font-medium">Vendor:</span> {delivery.orders.vendor?.business_name}
+                          </div>
+                        </div>
+
+                        <div className="space-y-2">
+                          <div className="text-gray-600">
+                            <span className="font-medium">Items:</span> {itemsText}
+                          </div>
+
+                          <div className="font-semibold text-base">
+                            Order Total: KES {Number(delivery.orders.total_amount).toLocaleString()}
+                          </div>
+
+                          {delivery.orders.customer_notes && (
+                            <div className="text-gray-600">
+                              <span className="font-medium">Notes:</span> {delivery.orders.customer_notes}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-2 flex-wrap pt-4 border-t">
+                    <Button size="sm" variant="outline" className="gap-1">
+                      <Navigation className="h-4 w-4" />
+                      Navigate
+                    </Button>
+
+                    <Button size="sm" variant="outline" className="gap-1">
+                      <MessageSquare className="h-4 w-4" />
+                      Message Customer
+                    </Button>
+
+                    <Button size="sm" variant="outline" className="gap-1">
+                      <Eye className="h-4 w-4" />
+                      View Details
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
