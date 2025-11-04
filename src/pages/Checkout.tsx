@@ -1,16 +1,39 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Plus, Edit2, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import { useCart } from "@/contexts/CartContext";
 import { useAddress } from "@/contexts/AddressContext";
 import AddressSelector from "@/components/AddressSelector";
+import TimeSlotPicker from "@/components/TimeSlotPicker";
+import PromoCodeInput from "@/components/PromoCodeInput";
 import { toast } from "sonner";
+import { initiateMpesaPayment, checkPaymentStatus } from "@/services/paymentService";
+
+interface TimeSlot {
+  date: string;
+  time: string;
+  available: boolean;
+}
+
+interface PromoCode {
+  code: string;
+  discount: number;
+  type: 'percentage' | 'fixed';
+  description: string;
+}
+
+interface PaymentSplit {
+  method: string;
+  amount: number;
+}
 
 const Checkout = () => {
   const navigate = useNavigate();
@@ -21,21 +44,108 @@ const Checkout = () => {
   const [paymentMethod, setPaymentMethod] = useState("mpesa");
   const [instructions, setInstructions] = useState("");
   const [agreedToTerms, setAgreedToTerms] = useState(false);
+  const [selectedTimeSlot, setSelectedTimeSlot] = useState<TimeSlot | null>(null);
+  const [appliedPromo, setAppliedPromo] = useState<PromoCode | null>(null);
+  const [paymentSplits, setPaymentSplits] = useState<PaymentSplit[]>([]);
+  const [showTimeSlotPicker, setShowTimeSlotPicker] = useState(false);
+  const [showSplitPayment, setShowSplitPayment] = useState(false);
+  const [mpesaPaymentType, setMpesaPaymentType] = useState<'stk' | 'paybill' | 'till'>('stk');
+  const [mpesaPhone, setMpesaPhone] = useState("0712345678");
+  const [paybillNumber, setPaybillNumber] = useState("");
+  const [accountNumber, setAccountNumber] = useState("");
+  const [tillNumber, setTillNumber] = useState("");
+  const [isEditingPhone, setIsEditingPhone] = useState(false);
+  const [tempPhone, setTempPhone] = useState("");
+  const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+  const [paymentStatus, setPaymentStatus] = useState<'idle' | 'processing' | 'success' | 'failed'>('idle');
 
   const deliveryFee = 50;
   const subtotal = getTotal();
-  const total = subtotal + deliveryFee;
+  const discount = appliedPromo ? (appliedPromo.type === 'percentage' ? Math.round((subtotal * appliedPromo.discount) / 100) : Math.min(appliedPromo.discount, subtotal)) : 0;
+  const discountedSubtotal = subtotal - discount;
+  const total = discountedSubtotal + deliveryFee;
 
-  const handlePlaceOrder = () => {
+  const validatePhoneNumber = (phone: string) => {
+    const kenyaPhoneRegex = /^(\+254|0)[17]\d{8}$/;
+    return kenyaPhoneRegex.test(phone);
+  };
+
+  const handleEditPhone = () => {
+    setTempPhone(mpesaPhone);
+    setIsEditingPhone(true);
+  };
+
+  const handleSavePhone = () => {
+    if (validatePhoneNumber(tempPhone)) {
+      setMpesaPhone(tempPhone);
+      setIsEditingPhone(false);
+      toast.success("Phone number updated successfully");
+    } else {
+      toast.error("Please enter a valid Kenyan phone number (e.g., 0712345678 or +254712345678)");
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setTempPhone("");
+    setIsEditingPhone(false);
+  };
+
+  const handlePlaceOrder = async () => {
     if (!agreedToTerms) {
       toast.error("Please agree to Terms & Conditions");
       return;
     }
 
-    const orderId = `MTL${Date.now()}`;
-    clearCart();
-    toast.success("Order placed successfully!");
-    navigate(`/orders/${orderId}`);
+    if (paymentMethod === "mpesa") {
+      setIsProcessingPayment(true);
+      setPaymentStatus('processing');
+      toast.info("Initiating M-PESA payment...");
+
+      const orderId = `MTL${Date.now()}`;
+
+      try {
+        const response = await initiateMpesaPayment({
+          phone: mpesaPhone,
+          amount: total,
+          orderId,
+        });
+
+        if (response.success) {
+          toast.success("M-PESA STK Push sent! Please complete the payment on your phone.");
+          setPaymentStatus('success');
+
+          // Poll for payment status (simplified - in real app, use websockets or periodic checks)
+          setTimeout(async () => {
+            const statusResponse = await checkPaymentStatus({ transactionId: response.transactionId! });
+            if (statusResponse.status === 'success') {
+              clearCart();
+              toast.success("Payment successful! Order placed.");
+              navigate(`/orders/${orderId}`);
+            } else if (statusResponse.status === 'failed') {
+              toast.error("Payment failed. Please try again.");
+              setPaymentStatus('failed');
+            } else {
+              toast.warning("Payment is still processing. Please check your M-PESA messages.");
+            }
+          }, 30000); // Check after 30 seconds
+
+        } else {
+          toast.error(response.message);
+          setPaymentStatus('failed');
+        }
+      } catch (error) {
+        toast.error("Failed to initiate payment. Please try again.");
+        setPaymentStatus('failed');
+      } finally {
+        setIsProcessingPayment(false);
+      }
+    } else {
+      // Handle other payment methods
+      const orderId = `MTL${Date.now()}`;
+      clearCart();
+      toast.success("Order placed successfully!");
+      navigate(`/orders/${orderId}`);
+    }
   };
 
   return (
@@ -86,7 +196,12 @@ const Checkout = () => {
 
             <div className="space-y-3">
               <Label>⏰ Delivery Time</Label>
-              <RadioGroup value={deliveryType} onValueChange={setDeliveryType}>
+              <RadioGroup value={deliveryType} onValueChange={(value) => {
+                setDeliveryType(value);
+                if (value === "schedule") {
+                  setShowTimeSlotPicker(true);
+                }
+              }}>
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="asap" id="asap" />
                   <Label htmlFor="asap" className="cursor-pointer">
@@ -100,7 +215,29 @@ const Checkout = () => {
                   </Label>
                 </div>
               </RadioGroup>
+
+              {selectedTimeSlot && (
+                <div className="p-3 bg-primary/10 rounded-lg">
+                  <p className="text-sm font-medium">
+                    📅 Scheduled for: {new Date(selectedTimeSlot.date).toLocaleDateString()} at{' '}
+                    {new Date(`2000-01-01T${selectedTimeSlot.time}`).toLocaleTimeString('en-US', {
+                      hour: 'numeric',
+                      minute: '2-digit',
+                      hour12: true
+                    })}
+                  </p>
+                </div>
+              )}
             </div>
+
+            {showTimeSlotPicker && (
+              <TimeSlotPicker
+                onSelect={(slot) => {
+                  setSelectedTimeSlot(slot);
+                  setShowTimeSlotPicker(false);
+                }}
+              />
+            )}
 
             <Button className="w-full" onClick={() => setStep(2)}>
               Continue to Payment →
@@ -112,6 +249,12 @@ const Checkout = () => {
         {step === 2 && (
           <Card className="p-6 space-y-6">
             <h2 className="text-2xl font-bold">💳 Payment Method</h2>
+
+            <PromoCodeInput
+              subtotal={subtotal}
+              onApply={(promo) => setAppliedPromo(promo)}
+              onRemove={() => setAppliedPromo(null)}
+            />
 
             <RadioGroup value={paymentMethod} onValueChange={setPaymentMethod}>
               <div className="space-y-4">
@@ -127,8 +270,92 @@ const Checkout = () => {
                       <Label htmlFor="mpesa" className="font-semibold cursor-pointer text-base">
                         M-PESA
                       </Label>
-                      <p className="text-sm text-muted-foreground mt-1">Pay via STK Push</p>
-                      <p className="text-sm mt-2">Phone: 0712345678 <Button variant="link" className="p-0 h-auto">Edit</Button></p>
+                      <div className="mt-2 space-y-2">
+                        <RadioGroup value={mpesaPaymentType} onValueChange={(value: 'stk' | 'paybill' | 'till') => setMpesaPaymentType(value)}>
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="stk" id="stk" />
+                            <Label htmlFor="stk" className="text-sm cursor-pointer">STK Push</Label>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="paybill" id="paybill" />
+                            <Label htmlFor="paybill" className="text-sm cursor-pointer">Paybill</Label>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="till" id="till" />
+                            <Label htmlFor="till" className="text-sm cursor-pointer">Till Number</Label>
+                          </div>
+                        </RadioGroup>
+
+                        {mpesaPaymentType === 'stk' && (
+                          <div className="text-sm flex items-center gap-2">
+                            Phone:
+                            {isEditingPhone ? (
+                              <div className="flex items-center gap-1">
+                                <Input
+                                  value={tempPhone}
+                                  onChange={(e) => setTempPhone(e.target.value)}
+                                  placeholder="0712345678"
+                                  className="w-32 h-6 text-xs"
+                                />
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  className="h-6 w-6 p-0"
+                                  onClick={handleSavePhone}
+                                >
+                                  <Check className="h-3 w-3" />
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  className="h-6 w-6 p-0"
+                                  onClick={handleCancelEdit}
+                                >
+                                  <X className="h-3 w-3" />
+                                </Button>
+                              </div>
+                            ) : (
+                              <>
+                                {mpesaPhone}
+                                <Button
+                                  variant="link"
+                                  className="p-0 h-auto text-xs"
+                                  onClick={handleEditPhone}
+                                >
+                                  <Edit2 className="h-3 w-3 mr-1" />
+                                  Edit
+                                </Button>
+                              </>
+                            )}
+                          </div>
+                        )}
+
+                        {mpesaPaymentType === 'paybill' && (
+                          <div className="space-y-2">
+                            <Input
+                              placeholder="Paybill Number"
+                              value={paybillNumber}
+                              onChange={(e) => setPaybillNumber(e.target.value)}
+                              className="text-sm"
+                            />
+                            <Input
+                              placeholder="Account Number"
+                              value={accountNumber}
+                              onChange={(e) => setAccountNumber(e.target.value)}
+                              className="text-sm"
+                            />
+                          </div>
+                        )}
+
+                        {mpesaPaymentType === 'till' && (
+                          <Input
+                            placeholder="Till Number"
+                            value={tillNumber}
+                            onChange={(e) => setTillNumber(e.target.value)}
+                            className="text-sm"
+                          />
+                        )}
+                      </div>
                       <p className="text-sm text-success mt-2">💚 Secure • Fast • Trusted</p>
                     </div>
                   </div>
@@ -169,8 +396,50 @@ const Checkout = () => {
                     </div>
                   </div>
                 </div>
+
+                <div
+                  className={`p-4 border-2 rounded-lg cursor-pointer ${
+                    paymentMethod === "split" ? "border-primary bg-primary/5" : "border-border"
+                  }`}
+                  onClick={() => {
+                    setPaymentMethod("split");
+                    setShowSplitPayment(true);
+                  }}
+                >
+                  <div className="flex items-start space-x-2">
+                    <RadioGroupItem value="split" id="split" />
+                    <div className="flex-1">
+                      <Label htmlFor="split" className="font-semibold cursor-pointer text-base">
+                        Split Payment
+                      </Label>
+                      <p className="text-sm text-muted-foreground mt-1">Use multiple payment methods</p>
+                      <p className="text-sm text-primary mt-2">💳 Combine M-PESA + Wallet</p>
+                    </div>
+                    <Plus className="h-5 w-5 text-muted-foreground" />
+                  </div>
+                </div>
               </div>
             </RadioGroup>
+
+            {showSplitPayment && paymentMethod === "split" && (
+              <Card className="p-4 border-dashed">
+                <Label className="text-base font-semibold mb-3">Split Payment Details</Label>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span>M-PESA</span>
+                    <Badge variant="secondary">KSh {Math.round(total * 0.6)}</Badge>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span>MtaaLoop Wallet</span>
+                    <Badge variant="secondary">KSh {Math.round(total * 0.4)}</Badge>
+                  </div>
+                  <div className="border-t pt-2 flex items-center justify-between font-semibold">
+                    <span>Total</span>
+                    <span>KSh {total}</span>
+                  </div>
+                </div>
+              </Card>
+            )}
 
             <div className="flex gap-3">
               <Button variant="outline" onClick={() => setStep(1)} className="flex-1">
@@ -230,12 +499,23 @@ const Checkout = () => {
                   {paymentMethod === "mpesa" && "M-PESA (0712345678)"}
                   {paymentMethod === "wallet" && "MtaaLoop Wallet"}
                   {paymentMethod === "cash" && "Cash on Delivery"}
+                  {paymentMethod === "split" && "Split Payment (M-PESA + Wallet)"}
                 </div>
+                {appliedPromo && (
+                  <div className="mt-2 p-2 bg-green-50 rounded text-sm">
+                    🎟️ {appliedPromo.code} applied: Save KSh {discount}
+                  </div>
+                )}
               </div>
 
               <div>
                 <div className="font-semibold mb-2">ESTIMATED ARRIVAL:</div>
-                <div className="text-sm">🕐 5-7 minutes after order confirmed</div>
+                <div className="text-sm">
+                  {selectedTimeSlot
+                    ? `📅 ${new Date(selectedTimeSlot.date).toLocaleDateString()} at ${new Date(`2000-01-01T${selectedTimeSlot.time}`).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}`
+                    : "🕐 5-7 minutes after order confirmed"
+                  }
+                </div>
               </div>
             </div>
 
@@ -244,6 +524,12 @@ const Checkout = () => {
                 <span>Subtotal</span>
                 <span>KSh {subtotal}</span>
               </div>
+              {appliedPromo && (
+                <div className="flex justify-between text-green-600">
+                  <span>Discount ({appliedPromo.code})</span>
+                  <span>-KSh {discount}</span>
+                </div>
+              )}
               <div className="flex justify-between">
                 <span>Delivery</span>
                 <span>KSh {deliveryFee}</span>
@@ -269,8 +555,13 @@ const Checkout = () => {
               <Button variant="outline" onClick={() => setStep(2)} className="flex-1">
                 ← Back
               </Button>
-              <Button onClick={handlePlaceOrder} className="flex-1" size="lg">
-                Place Order - Pay KSh {total}
+              <Button
+                onClick={handlePlaceOrder}
+                className="flex-1"
+                size="lg"
+                disabled={isProcessingPayment}
+              >
+                {isProcessingPayment ? "Processing Payment..." : `Place Order - Pay KSh ${total}`}
               </Button>
             </div>
 
