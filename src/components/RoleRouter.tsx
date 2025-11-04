@@ -27,7 +27,7 @@ export function RoleRouter() {
   }
 
   if (roles.includes('estate_manager')) {
-    return <Navigate to="/estate/dashboard" replace />;
+    return <Navigate to="/pending-approval" replace />;
   }
 
   if (roles.includes('rider')) {

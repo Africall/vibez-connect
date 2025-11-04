@@ -26,7 +26,6 @@ import EstateApprovals from "./pages/admin/EstateApprovals";
 import RiderApprovals from "./pages/admin/RiderApprovals";
 
 // Role-specific dashboards
-import EstateDashboard from "./pages/estate/EstateDashboard";
 import RiderDashboard from "./pages/rider/RiderDashboard";
 import PendingApproval from "./pages/PendingApproval";
 import ApartmentSelection from "./pages/ApartmentSelection";
@@ -372,12 +371,7 @@ const App = () => (
               </ProtectedRoute>
             } />
 
-            {/* Estate routes */}
-            <Route path="/estate/dashboard" element={
-              <ProtectedRoute requiredRole="estate_manager" requireApproval>
-                <EstateDashboard />
-              </ProtectedRoute>
-            } />
+            {/* Estate routes - Dashboard removed, estate managers now go through admin */}
 
             {/* Rider routes */}
             <Route path="/rider/dashboard" element={
