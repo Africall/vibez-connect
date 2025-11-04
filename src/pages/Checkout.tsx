@@ -96,12 +96,32 @@ const Checkout = () => {
       return;
     }
 
+    // Generate a proper UUID for the order
+    const orderId = crypto.randomUUID();
+    
+    // Prepare order details
+    const orderDetails = {
+      vendorId: items[0]?.vendorId, // Assuming single vendor for now
+      vendorName: items[0]?.vendorName,
+      estateId: null, // Will be set when we have estate IDs in the Address type
+      totalAmount: total,
+      deliveryAddress: selectedAddress 
+        ? `${selectedAddress.estate_name}${selectedAddress.phase_block ? `, ${selectedAddress.phase_block}` : ''}${selectedAddress.house_number ? `, ${selectedAddress.house_number}` : ''}`
+        : 'No address provided',
+      customerNotes: instructions || null,
+      deliveryFee: deliveryFee,
+      items: items.map(item => ({
+        productId: null, // Will be null for now, can be set if product IDs are available
+        name: item.name,
+        quantity: item.quantity,
+        price: item.price,
+      })),
+    };
+
     if (paymentMethod === "mpesa") {
       setIsProcessingPayment(true);
       setPaymentStatus('processing');
       toast.info("Initiating M-PESA payment...");
-
-      const orderId = `MTL${Date.now()}`;
 
       try {
         const response = await initiateMpesaPayment({
@@ -120,12 +140,15 @@ const Checkout = () => {
             if (statusResponse.status === 'success') {
               clearCart();
               toast.success("Payment successful! Order placed.");
-              navigate(`/orders/${orderId}`);
+              navigate(`/orders/${orderId}`, { state: { orderDetails } });
             } else if (statusResponse.status === 'failed') {
               toast.error("Payment failed. Please try again.");
               setPaymentStatus('failed');
             } else {
               toast.warning("Payment is still processing. Please check your M-PESA messages.");
+              // Still navigate to order tracking even if processing
+              clearCart();
+              navigate(`/orders/${orderId}`, { state: { orderDetails } });
             }
           }, 30000); // Check after 30 seconds
 
@@ -141,10 +164,9 @@ const Checkout = () => {
       }
     } else {
       // Handle other payment methods
-      const orderId = `MTL${Date.now()}`;
       clearCart();
       toast.success("Order placed successfully!");
-      navigate(`/orders/${orderId}`);
+      navigate(`/orders/${orderId}`, { state: { orderDetails } });
     }
   };
 
@@ -381,18 +403,18 @@ const Checkout = () => {
 
                 <div
                   className={`p-4 border-2 rounded-lg cursor-pointer ${
-                    paymentMethod === "cash" ? "border-primary bg-primary/5" : "border-border"
+                    paymentMethod === "mpesa_buygoods" ? "border-primary bg-primary/5" : "border-border"
                   }`}
-                  onClick={() => setPaymentMethod("cash")}
+                  onClick={() => setPaymentMethod("mpesa_buygoods")}
                 >
                   <div className="flex items-start space-x-2">
-                    <RadioGroupItem value="cash" id="cash" />
+                    <RadioGroupItem value="mpesa_buygoods" id="mpesa_buygoods" />
                     <div className="flex-1">
-                      <Label htmlFor="cash" className="font-semibold cursor-pointer text-base">
-                        Cash on Delivery
+                      <Label htmlFor="mpesa_buygoods" className="font-semibold cursor-pointer text-base">
+                        M-PESA Buy Goods
                       </Label>
-                      <p className="text-sm text-warning mt-1">+KSh 20 handling fee</p>
-                      <p className="text-sm text-muted-foreground mt-1">⚠️ Exact change appreciated</p>
+                      <p className="text-sm text-muted-foreground mt-1">Pay using Buy Goods option</p>
+                      <p className="text-sm text-success mt-2">💚 Secure • Fast • Trusted</p>
                     </div>
                   </div>
                 </div>
@@ -498,7 +520,7 @@ const Checkout = () => {
                 <div className="text-sm">
                   {paymentMethod === "mpesa" && "M-PESA (0712345678)"}
                   {paymentMethod === "wallet" && "MtaaLoop Wallet"}
-                  {paymentMethod === "cash" && "Cash on Delivery"}
+                  {paymentMethod === "mpesa_buygoods" && "M-PESA Buy Goods"}
                   {paymentMethod === "split" && "Split Payment (M-PESA + Wallet)"}
                 </div>
                 {appliedPromo && (

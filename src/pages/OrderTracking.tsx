@@ -1,34 +1,220 @@
 import { useState, useEffect } from "react";
-import { useParams, Link } from "react-router-dom";
-import { ArrowLeft, Phone, MessageCircle, CheckCircle } from "lucide-react";
+import { useParams, Link, useLocation } from "react-router-dom";
+import { ArrowLeft, Phone, MessageCircle, CheckCircle, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import DeliveryMap from "@/components/DeliveryMap";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { useAuth } from "@/hooks/useAuth";
+
+interface OrderData {
+  id: string;
+  vendor_id: string;
+  customer_id: string;
+  estate_id: string | null;
+  total_amount: number;
+  status: string;
+  delivery_address: string;
+  customer_notes: string | null;
+  created_at: string;
+  vendor_name?: string;
+  items: Array<{
+    id: string;
+    product_name: string;
+    quantity: number;
+    price: number;
+  }>;
+}
+
+interface DeliveryData {
+  id: string;
+  order_id: string;
+  rider_id: string | null;
+  status: string;
+  delivery_fee: number;
+  created_at: string;
+}
 
 const OrderTracking = () => {
   const { orderId } = useParams();
-  const [progress, setProgress] = useState(80);
+  const location = useLocation();
+  const { user } = useAuth();
+  const [progress, setProgress] = useState(0);
   const [isDelivered, setIsDelivered] = useState(false);
-  const [deliveryStatus, setDeliveryStatus] = useState('in_transit');
-  const [orderData, setOrderData] = useState<{
-    vendorName: string;
-    items: string[];
-    total: number;
-  } | null>(null);
-
-  // Mock vendor and customer locations (replace with real data from API)
-  const vendorLocation = { lat: -1.2864, lng: 36.8172 }; // Nairobi CBD
-  const customerLocation = { lat: -1.2921, lng: 36.8219 }; // Westlands area
+  const [orderStatus, setOrderStatus] = useState('pending');
+  const [deliveryStatus, setDeliveryStatus] = useState<string | null>(null);
+  const [orderData, setOrderData] = useState<OrderData | null>(null);
+  const [deliveryData, setDeliveryData] = useState<DeliveryData | null>(null);
+  const [isCreatingOrder, setIsCreatingOrder] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    // Fetch order data and delivery status
-    fetchOrderData();
+    if (orderId && user) {
+      initializeOrder();
+    }
+  }, [orderId, user]);
+
+  const initializeOrder = async () => {
+    try {
+      // First, check if order exists
+      const { data: existingOrder, error: fetchError } = await supabase
+        .from('orders')
+        .select(`
+          *,
+          order_items (
+            id,
+            product_name,
+            quantity,
+            price
+          )
+        `)
+        .eq('id', orderId)
+        .single();
+
+      if (fetchError && fetchError.code !== 'PGRST116') {
+        throw fetchError;
+      }
+
+      if (existingOrder) {
+        // Order exists, load it
+        await loadExistingOrder(existingOrder);
+      } else {
+        // Order doesn't exist, create it from location state
+        if (location.state?.orderDetails) {
+          await createOrder(location.state.orderDetails);
+        } else {
+          setError('No order details found');
+          toast.error('Order details not found');
+        }
+      }
+    } catch (error) {
+      console.error('Error initializing order:', error);
+      setError('Failed to load order');
+      toast.error('Failed to load order');
+    }
+  };
+
+  const loadExistingOrder = async (order: any) => {
+    setOrderData(order);
+    setOrderStatus(order.status);
+    updateProgressFromStatus(order.status);
+
+    // Load delivery data if exists
+    const { data: delivery } = await supabase
+      .from('deliveries')
+      .select('*')
+      .eq('order_id', order.id)
+      .single();
+
+    if (delivery) {
+      setDeliveryData(delivery);
+      setDeliveryStatus(delivery.status);
+    }
+
+    // Subscribe to real-time updates
+    subscribeToUpdates();
+  };
+
+  const createOrder = async (orderDetails: any) => {
+    setIsCreatingOrder(true);
+    try {
+      // Create order
+      const { data: newOrder, error: orderError } = await supabase
+        .from('orders')
+        .insert({
+          id: orderId,
+          customer_id: user!.id,
+          vendor_id: orderDetails.vendorId,
+          estate_id: orderDetails.estateId || null,
+          total_amount: orderDetails.totalAmount,
+          status: 'pending',
+          delivery_address: orderDetails.deliveryAddress,
+          customer_notes: orderDetails.customerNotes || null,
+        })
+        .select()
+        .single();
+
+      if (orderError) throw orderError;
+
+      // Create order items
+      const orderItems = orderDetails.items.map((item: any) => ({
+        order_id: orderId,
+        product_id: item.productId || null,
+        product_name: item.name,
+        quantity: item.quantity,
+        price: item.price,
+      }));
+
+      const { error: itemsError } = await supabase
+        .from('order_items')
+        .insert(orderItems);
+
+      if (itemsError) throw itemsError;
+
+      // Note: Delivery record will be created by vendor when they accept the order
+      // This avoids RLS policy issues since customers don't have INSERT permission on deliveries
+
+      // Reload the complete order data
+      const { data: completeOrder } = await supabase
+        .from('orders')
+        .select(`
+          *,
+          order_items (
+            id,
+            product_name,
+            quantity,
+            price
+          )
+        `)
+        .eq('id', orderId)
+        .single();
+
+      if (completeOrder) {
+        setOrderData(completeOrder);
+        setOrderStatus('pending');
+        updateProgressFromStatus('pending');
+      }
+
+      toast.success('Order created successfully!');
+      subscribeToUpdates();
+    } catch (error) {
+      console.error('Error creating order:', error);
+      setError('Failed to create order');
+      toast.error('Failed to create order');
+    } finally {
+      setIsCreatingOrder(false);
+    }
+  };
+
+  const subscribeToUpdates = () => {
+    // Subscribe to order status updates
+    const orderChannel = supabase
+      .channel(`order-${orderId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'orders',
+          filter: `id=eq.${orderId}`
+        },
+        (payload) => {
+          const newStatus = payload.new.status;
+          setOrderStatus(newStatus);
+          updateProgressFromStatus(newStatus);
+          
+          if (newStatus === 'delivered') {
+            setIsDelivered(true);
+            toast.success('Order delivered!');
+          }
+        }
+      )
+      .subscribe();
 
     // Subscribe to delivery status updates
-    const channel = supabase
-      .channel(`order-${orderId}`)
+    const deliveryChannel = supabase
+      .channel(`delivery-${orderId}`)
       .on(
         'postgres_changes',
         {
@@ -40,7 +226,7 @@ const OrderTracking = () => {
         (payload) => {
           const newStatus = payload.new.status;
           setDeliveryStatus(newStatus);
-
+          
           if (newStatus === 'delivered') {
             setIsDelivered(true);
             setProgress(100);
@@ -49,31 +235,101 @@ const OrderTracking = () => {
       )
       .subscribe();
 
-    // Simulate delivery completion after 10 seconds (for demo)
-    const timer = setTimeout(() => {
-      setIsDelivered(true);
-      setProgress(100);
-      setDeliveryStatus('delivered');
-    }, 10000);
-
     return () => {
-      clearTimeout(timer);
-      supabase.removeChannel(channel);
+      supabase.removeChannel(orderChannel);
+      supabase.removeChannel(deliveryChannel);
     };
-  }, [orderId]);
+  };
 
-  const fetchOrderData = async () => {
-    try {
-      // Mock order data - replace with real API call
-      setOrderData({
-        vendorName: 'Traditional Stews',
-        items: ['Githeri & Yellow Beans (customized)', 'Fresh Passion Juice'],
-        total: 420
-      });
-    } catch (error) {
-      console.error('Error fetching order data:', error);
+  const updateProgressFromStatus = (status: string) => {
+    switch (status) {
+      case 'pending':
+        setProgress(10);
+        break;
+      case 'accepted':
+        setProgress(25);
+        break;
+      case 'preparing':
+        setProgress(50);
+        break;
+      case 'ready':
+        setProgress(65);
+        break;
+      case 'in_transit':
+        setProgress(80);
+        break;
+      case 'delivered':
+        setProgress(100);
+        setIsDelivered(true);
+        break;
+      default:
+        setProgress(0);
     }
   };
+
+  const getStatusLabel = (status: string) => {
+    switch (status) {
+      case 'pending':
+        return 'Waiting for vendor to accept';
+      case 'accepted':
+        return 'Vendor accepted your order';
+      case 'preparing':
+        return 'Preparing your food';
+      case 'ready':
+        return 'Ready for pickup';
+      case 'in_transit':
+        return 'Out for delivery';
+      case 'delivered':
+        return 'Delivered';
+      case 'cancelled':
+        return 'Order cancelled';
+      default:
+        return 'Processing order';
+    }
+  };
+
+  if (isCreatingOrder) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Card className="p-8 text-center">
+          <div className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-primary/10 mb-4 animate-pulse">
+            <Clock className="w-12 h-12 text-primary" />
+          </div>
+          <h2 className="text-2xl font-bold mb-2">Creating Your Order...</h2>
+          <p className="text-muted-foreground">Please wait while we process your order</p>
+        </Card>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-background">
+        <div className="container px-4 py-6 max-w-3xl mx-auto">
+          <Card className="p-8 text-center">
+            <h2 className="text-2xl font-bold mb-2 text-destructive">Error</h2>
+            <p className="text-muted-foreground mb-4">{error}</p>
+            <Button asChild>
+              <Link to="/account">Go to Orders</Link>
+            </Button>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  if (!orderData) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Card className="p-8 text-center">
+          <div className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-primary/10 mb-4 animate-pulse">
+            <Clock className="w-12 h-12 text-primary" />
+          </div>
+          <h2 className="text-2xl font-bold mb-2">Loading Order...</h2>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -154,32 +410,32 @@ const OrderTracking = () => {
           <div className="space-y-6">
             <Card className="p-8 text-center">
               <div className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-primary/10 mb-4 animate-pulse-glow">
-                <span className="text-4xl">🚴</span>
+                <span className="text-4xl">
+                  {orderStatus === 'pending' ? '⏰' : orderStatus === 'accepted' || orderStatus === 'preparing' ? '👨‍🍳' : '🚴'}
+                </span>
               </div>
-              <h2 className="text-2xl font-bold mb-2">Out for Delivery</h2>
-              <p className="text-muted-foreground mb-4">Arriving in ~3 minutes</p>
+              <h2 className="text-2xl font-bold mb-2">{getStatusLabel(orderStatus)}</h2>
+              <p className="text-muted-foreground mb-4">
+                {orderStatus === 'pending' && 'Your order will be confirmed shortly'}
+                {orderStatus === 'accepted' && 'The vendor is preparing your order'}
+                {orderStatus === 'preparing' && 'Your food is being prepared with care'}
+                {orderStatus === 'ready' && 'Your order is ready for pickup'}
+                {orderStatus === 'in_transit' && 'Arriving soon'}
+              </p>
               <Progress value={progress} className="h-2" />
             </Card>
-
-            {/* Live Delivery Map */}
-            <DeliveryMap
-              orderId={orderId!}
-              vendorLocation={vendorLocation}
-              customerLocation={customerLocation}
-              deliveryStatus={deliveryStatus}
-            />
 
             {/* Timeline */}
             <Card className="p-6">
               <h3 className="font-bold mb-4">Order Timeline</h3>
               <div className="space-y-4">
                 {[
-                  { label: "Order Placed", time: "10:23 AM", done: true },
-                  { label: "Vendor Confirmed", time: "10:24 AM", done: true },
-                  { label: "Preparing Your Food", time: "10:25 AM", done: true },
-                  { label: "Ready for Pickup", time: "10:30 AM", done: true },
-                  { label: "Out for Delivery", time: "10:32 AM", done: true },
-                  { label: "Arriving Soon", time: "", done: false },
+                  { label: "Order Placed", status: 'pending', done: true },
+                  { label: "Vendor Confirmed", status: 'accepted', done: ['accepted', 'preparing', 'ready', 'in_transit'].includes(orderStatus) },
+                  { label: "Preparing Your Food", status: 'preparing', done: ['preparing', 'ready', 'in_transit'].includes(orderStatus) },
+                  { label: "Ready for Pickup", status: 'ready', done: ['ready', 'in_transit'].includes(orderStatus) },
+                  { label: "Out for Delivery", status: 'in_transit', done: orderStatus === 'in_transit' },
+                  { label: "Arriving Soon", status: 'arriving', done: false },
                 ].map((step, i) => (
                   <div key={i} className="flex items-center gap-3">
                     <div
@@ -191,51 +447,64 @@ const OrderTracking = () => {
                     </div>
                     <div className="flex-1">
                       <div className="font-medium">{step.label}</div>
-                      {step.time && <div className="text-sm text-muted-foreground">{step.time}</div>}
+                      {step.done && <div className="text-sm text-muted-foreground">{new Date(orderData.created_at).toLocaleTimeString()}</div>}
                     </div>
                   </div>
                 ))}
               </div>
             </Card>
 
-            {/* Rider Info */}
-            <Card className="p-6">
-              <h3 className="font-bold mb-4">Your Rider</h3>
-              <div className="flex items-center gap-4 mb-4">
-                <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center text-2xl">
-                  👤
+            {/* Rider Info - Only show when rider is assigned */}
+            {deliveryData?.rider_id && (
+              <Card className="p-6">
+                <h3 className="font-bold mb-4">Your Rider</h3>
+                <div className="flex items-center gap-4 mb-4">
+                  <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center text-2xl">
+                    👤
+                  </div>
+                  <div>
+                    <div className="font-semibold">Rider Assigned</div>
+                    <div className="text-sm text-muted-foreground">⭐ On the way</div>
+                  </div>
                 </div>
-                <div>
-                  <div className="font-semibold">John M.</div>
-                  <div className="text-sm text-muted-foreground">⭐ 4.9 (235 deliveries)</div>
+                <div className="flex gap-3">
+                  <Button variant="outline" className="flex-1">
+                    <Phone className="w-4 h-4 mr-2" />
+                    Call Rider
+                  </Button>
+                  <Button variant="outline" className="flex-1">
+                    <MessageCircle className="w-4 h-4 mr-2" />
+                    Chat
+                  </Button>
                 </div>
-              </div>
-              <div className="flex gap-3">
-                <Button variant="outline" className="flex-1">
-                  <Phone className="w-4 h-4 mr-2" />
-                  Call Rider
-                </Button>
-                <Button variant="outline" className="flex-1">
-                  <MessageCircle className="w-4 h-4 mr-2" />
-                  Chat
-                </Button>
-              </div>
-            </Card>
+              </Card>
+            )}
 
             {/* Order Summary */}
             <Card className="p-6">
               <h3 className="font-bold mb-4">Your Order</h3>
-              <p className="text-sm text-muted-foreground mb-2">From: Traditional Stews</p>
+              <p className="text-sm text-muted-foreground mb-2">From: {orderData.vendor_name || 'Vendor'}</p>
               <ul className="space-y-1 text-sm mb-4">
-                <li>• Githeri & Yellow Beans (customized)</li>
-                <li>• Fresh Passion Juice</li>
+                {orderData.items.map((item) => (
+                  <li key={item.id}>
+                    • {item.quantity}x {item.product_name} (KSh {item.price})
+                  </li>
+                ))}
               </ul>
               <div className="pt-4 border-t space-y-1">
-                <div className="flex justify-between font-semibold">
-                  <span>Total</span>
-                  <span>KSh 420</span>
+                <div className="flex justify-between">
+                  <span>Subtotal</span>
+                  <span>KSh {orderData.total_amount - (deliveryData?.delivery_fee || 0)}</span>
                 </div>
-                <div className="text-sm text-muted-foreground">Payment: M-PESA (Paid)</div>
+                <div className="flex justify-between">
+                  <span>Delivery Fee</span>
+                  <span>KSh {deliveryData?.delivery_fee || 0}</span>
+                </div>
+                <div className="flex justify-between font-semibold text-lg pt-2 border-t">
+                  <span>Total</span>
+                  <span>KSh {orderData.total_amount}</span>
+                </div>
+                <div className="text-sm text-muted-foreground mt-2">Payment: M-PESA (Paid)</div>
               </div>
             </Card>
 
