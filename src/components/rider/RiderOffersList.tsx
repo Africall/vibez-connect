@@ -34,6 +34,8 @@ export function RiderOffersList({ onAccepted }: { onAccepted?: () => void }) {
       await load();
       // notify parent (dashboard) to refresh active delivery
       onAccepted && onAccepted();
+      // Show success message
+      setError(null);
     } catch (err: any) {
       console.error(err);
       setError(err.message ?? "Failed to accept offer");

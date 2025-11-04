@@ -12,9 +12,50 @@ import { VendorCategory, VendorSubcategory } from '@/types/database';
 
 interface CategoryManagementProps {
   vendorId: string;
+  operationalCategory?: 'inventory' | 'service' | 'booking' | null;
 }
 
-// 1. Full main categories
+// Classifications based on operational_category
+const INVENTORY_CATEGORIES = [
+  "Food & Drinks",
+  "Groceries & Essentials",
+  "Liquor Store",
+  "Fashion & Clothing",
+  "Electronics & Gadgets",
+  "Pet Services",
+  "Home & Garden",
+  "Books & Stationery",
+  "Baby & Kids",
+  "Flowers & Gifts",
+  "Agriculture & Farming"
+] as const;
+
+const SERVICE_CATEGORIES = [
+  "Home Services",
+  "Repairs & Maintenance",
+  "Auto Services",
+  "Utilities & Services",
+  "Security Services",
+  "Religious Services",
+  "Creative Services",
+  "Construction Services",
+  "Waste & Recycling",
+  "Professional Services",
+  "Transport & Logistics"
+] as const;
+
+const BOOKING_CATEGORIES = [
+  "Health & Wellness",
+  "Beauty & Spa",
+  "Fitness & Sports",
+  "Education & Tutoring",
+  "Events & Entertainment",
+  "Accommodation",
+  "Wedding Services",
+  "Special Occasions"
+] as const;
+
+// 1. Full main categories (for fallback)
 export const MAIN_CATEGORIES = [
   "Food & Drinks",
   "Groceries & Essentials",
@@ -809,7 +850,7 @@ export const SUBCATEGORY_OPTIONS: Record<string, string[]> = {
 };
 
 
-export default function CategoryManagement({ vendorId }: CategoryManagementProps) {
+export default function CategoryManagement({ vendorId, operationalCategory }: CategoryManagementProps) {
   const [categories, setCategories] = useState<VendorCategory[]>([]);
   const [subcategories, setSubcategories] = useState<VendorSubcategory[]>([]);
   const [loading, setLoading] = useState(true);
@@ -818,6 +859,7 @@ export default function CategoryManagement({ vendorId }: CategoryManagementProps
   const [editingCategory, setEditingCategory] = useState<VendorCategory | null>(null);
   const [editingSubcategory, setEditingSubcategory] = useState<VendorSubcategory | null>(null);
   const [selectedCategoryForSub, setSelectedCategoryForSub] = useState<string | null>(null);
+  const [fetchedOperationalCategory, setFetchedOperationalCategory] = useState<'inventory' | 'service' | 'booking' | null>(null);
 
   const [categoryForm, setCategoryForm] = useState({
     name: '',
@@ -831,9 +873,28 @@ export default function CategoryManagement({ vendorId }: CategoryManagementProps
 
   useEffect(() => {
     if (vendorId) {
-      fetchCategoriesAndSubcategories();
+      fetchVendorProfile();
     }
   }, [vendorId]);
+
+  const fetchVendorProfile = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('vendor_profiles')
+        .select('operational_category')
+        .eq('id', vendorId)
+        .single();
+
+      if (error) throw error;
+
+      setFetchedOperationalCategory(data?.operational_category || null);
+      fetchCategoriesAndSubcategories();
+    } catch (error: any) {
+      console.error('Error fetching vendor profile:', error);
+      toast.error('Failed to load vendor profile');
+      setLoading(false);
+    }
+  };
 
   const fetchCategoriesAndSubcategories = async () => {
     try {
@@ -1051,6 +1112,21 @@ export default function CategoryManagement({ vendorId }: CategoryManagementProps
     setSubcategoryForm({ name: '' });
   };
   
+  const getAvailableCategories = () => {
+    // Use fetchedOperationalCategory from database, fallback to prop
+    const opCategory = fetchedOperationalCategory || operationalCategory;
+    
+    if (opCategory === 'inventory') {
+      return INVENTORY_CATEGORIES;
+    } else if (opCategory === 'service') {
+      return SERVICE_CATEGORIES;
+    } else if (opCategory === 'booking') {
+      return BOOKING_CATEGORIES;
+    } else {
+      return MAIN_CATEGORIES; // fallback for all categories
+    }
+  };
+
   const getSubcategoryOptions = () => {
     if (!selectedParentCategory) return [];
     return SUBCATEGORY_OPTIONS[selectedParentCategory] || [];
@@ -1202,7 +1278,7 @@ export default function CategoryManagement({ vendorId }: CategoryManagementProps
                 required
               >
                 <option value="">Select category</option>
-                {MAIN_CATEGORIES.map((cat) => (
+                {getAvailableCategories().map((cat) => (
                   <option key={cat} value={cat}>{cat}</option>
                 ))}
               </select>

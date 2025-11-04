@@ -34,11 +34,13 @@ export function useActiveDelivery() {
       if (!delivery) return;
       if (updating) return;
       setUpdating(true);
+      setError(null);
       try {
         await updateDeliveryStatus(delivery.id, delivery.status, nextStatus, extra);
         await load();
-      } catch (err) {
+      } catch (err: any) {
         console.error(err);
+        setError(err.message ?? "Failed to update delivery status");
       } finally {
         setUpdating(false);
       }

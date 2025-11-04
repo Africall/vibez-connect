@@ -59,7 +59,7 @@ const Cart = () => {
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-4">
-            <Link to="/">
+            <Link to="/home">
               <Button variant="ghost" size="icon">
                 <ArrowLeft className="h-5 w-5" />
               </Button>
@@ -331,7 +331,7 @@ const Cart = () => {
                     💚 You'll earn {loyaltyPoints} points with this order
                   </div>
 
-                  <Link to={`/checkout/${group.vendorId}`}>
+                  <Link to="/checkout">
                     <Button className="w-full" size="lg">
                       <ShoppingBag className="w-4 h-4 mr-2" />
                       Checkout {group.vendorName}

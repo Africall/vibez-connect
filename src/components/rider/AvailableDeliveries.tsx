@@ -1,0 +1,190 @@
+import { useEffect, useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
+import { Button } from '../../components/ui/button';
+import { Badge } from '../../components/ui/badge';
+import { MapPin, Package, Clock, RefreshCw } from 'lucide-react';
+import { fetchAvailableDeliveries, acceptDelivery, type AvailableDelivery } from '../../lib/riderDeliveries';
+import { toast } from 'sonner';
+
+interface AvailableDeliveriesProps {
+  onDeliveryAccepted?: () => void;
+  isOnline?: boolean;
+}
+
+export function AvailableDeliveries({ onDeliveryAccepted, isOnline = true }: AvailableDeliveriesProps) {
+  const [deliveries, setDeliveries] = useState<AvailableDelivery[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [accepting, setAccepting] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const loadDeliveries = async () => {
+    try {
+      const data = await fetchAvailableDeliveries();
+      setDeliveries(data);
+    } catch (error: any) {
+      console.error('Failed to load available deliveries:', error);
+      toast.error('Failed to load available deliveries');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    if (isOnline) {
+      loadDeliveries();
+    } else {
+      setLoading(false);
+    }
+  }, [isOnline]);
+
+  const handleAccept = async (deliveryId: string) => {
+    if (accepting) return;
+    setAccepting(deliveryId);
+
+    try {
+      await acceptDelivery(deliveryId);
+      toast.success('Delivery accepted successfully!');
+      // Refresh the list
+      await loadDeliveries();
+      // Notify parent component
+      onDeliveryAccepted?.();
+    } catch (error: any) {
+      console.error('Failed to accept delivery:', error);
+      toast.error(error.message || 'Failed to accept delivery');
+    } finally {
+      setAccepting(null);
+    }
+  };
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    await loadDeliveries();
+  };
+
+  if (!isOnline) {
+    return (
+      <Card>
+        <CardContent className="p-6 text-center text-gray-500">
+          <Package className="h-12 w-12 mx-auto mb-4 text-gray-400" />
+          <p className="text-lg font-medium mb-2">Go online to see available deliveries</p>
+          <p className="text-sm">Toggle your status to online to start receiving delivery requests.</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (loading) {
+    return (
+      <Card>
+        <CardContent className="p-6">
+          <div className="text-center">Loading available deliveries...</div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center justify-between">
+          <CardTitle className="flex items-center gap-2">
+            <Package className="h-5 w-5" />
+            Available Deliveries ({deliveries.length})
+          </CardTitle>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleRefresh}
+            disabled={refreshing}
+            className="gap-2"
+          >
+            <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+            Refresh
+          </Button>
+        </div>
+      </CardHeader>
+      <CardContent>
+        {deliveries.length === 0 ? (
+          <div className="text-center py-8 text-gray-500">
+            <Package className="h-12 w-12 mx-auto mb-4 text-gray-400" />
+            <p className="text-lg font-medium mb-2">No deliveries available right now</p>
+            <p className="text-sm">Stay online to get notified when new deliveries become available.</p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {deliveries.map((delivery) => {
+              const customerName =
+                delivery.orders.customer?.first_name ??
+                delivery.orders.customer?.last_name ??
+                delivery.orders.customer?.email ??
+                "Customer";
+
+              const timeAgo = new Date(delivery.created_at).toLocaleString();
+
+              return (
+                <div
+                  key={delivery.id}
+                  className="border rounded-lg p-4 hover:shadow-md transition-shadow"
+                >
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+                          #{delivery.orders.order_number}
+                        </Badge>
+                        <span className="text-xs text-gray-500 flex items-center gap-1">
+                          <Clock className="h-3 w-3" />
+                          {timeAgo}
+                        </span>
+                      </div>
+
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium">Customer:</span>
+                          <span>{customerName}</span>
+                        </div>
+
+                        <div className="flex items-start gap-2">
+                          <MapPin className="h-4 w-4 text-gray-400 mt-0.5 flex-shrink-0" />
+                          <div>
+                            <div className="text-gray-900 font-medium">Delivery Address</div>
+                            <div className="text-gray-600 text-sm">{delivery.orders.delivery_address}</div>
+                          </div>
+                        </div>
+
+                        <div className="text-gray-600">
+                          <span className="font-medium">Vendor:</span> {delivery.orders.vendor?.business_name}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end pt-3 border-t">
+                    <Button
+                      onClick={() => handleAccept(delivery.id)}
+                      disabled={accepting === delivery.id}
+                      className="gap-2"
+                    >
+                      {accepting === delivery.id ? (
+                        <>
+                          <RefreshCw className="h-4 w-4 animate-spin" />
+                          Accepting...
+                        </>
+                      ) : (
+                        <>
+                          <Package className="h-4 w-4" />
+                          Accept Delivery
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

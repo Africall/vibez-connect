@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
   Store, Package, MessageSquare, Bell, Settings,
-  Megaphone, BarChart3, Users, ShoppingBag
+  Megaphone, BarChart3, Users, ShoppingBag, Wrench, Calendar
 } from 'lucide-react';
 import DashboardMetrics from '@/components/vendor/dashboard/DashboardMetrics';
 import ActiveOrdersPanel from '@/components/vendor/dashboard/ActiveOrdersPanel';
@@ -17,8 +17,10 @@ import BusinessInsights from '@/components/vendor/dashboard/BusinessInsights';
 import NotificationPanel from '@/components/vendor/dashboard/NotificationPanel';
 
 interface VendorProfile {
+  id: string;
   business_name: string;
   business_type: string;
+  operational_category: 'inventory' | 'service' | 'booking' | null;
   is_approved: boolean;
   rating: number;
   estate_id: string | null;
@@ -41,7 +43,7 @@ export default function NewVendorDashboard() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const [profile, setProfile] = useState<VendorProfile | null>(null);
-  const [estateName, setEstateName] = useState<string | null>(null);   // 👈 extra state
+  const [estateName, setEstateName] = useState<string | null>(null);
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [isOpen, setIsOpen] = useState(true);
@@ -51,29 +53,31 @@ export default function NewVendorDashboard() {
   useEffect(() => {
     if (user) {
       fetchProfile();
-      fetchStats();
-
       const timer = setInterval(() => {
         setCurrentTime(new Date());
       }, 60000);
-
       return () => clearInterval(timer);
     }
   }, [user]);
 
+  // fetch profile first, then fetch stats using the vendor_profile.id
   const fetchProfile = async () => {
     try {
-      // 1️⃣ get vendor profile
       const { data, error } = await supabase
         .from('vendor_profiles')
-        .select('business_name, business_type, is_approved, rating, estate_id')
+        .select('id, business_name, business_type, operational_category, is_approved, rating, estate_id')
         .eq('user_id', user?.id)
         .single();
 
       if (error) throw error;
       setProfile(data);
 
-      // 2️⃣ if vendor is mapped to an estate, fetch estate name
+      // store vendor_profile_id for other pages if you like
+      if (typeof window !== 'undefined' && data?.id) {
+        localStorage.setItem('ml_vendor_profile_id', data.id);
+      }
+
+      // fetch estate label
       if (data?.estate_id) {
         const { data: estateRow, error: estateErr } = await supabase
           .from('estates')
@@ -82,38 +86,44 @@ export default function NewVendorDashboard() {
           .single();
 
         if (!estateErr && estateRow) {
-          // show "Royal Suburbs - Tsavo" or "Nyayo Estate (Embakasi)"
           const label = estateRow.location
             ? `${estateRow.name} • ${estateRow.location}`
             : estateRow.name;
           setEstateName(label);
         }
       }
+
+      // now fetch stats using vendor_profile id
+      if (data?.id) {
+        fetchStats(data.id);
+      }
     } catch (error) {
       console.error('Error fetching profile:', error);
-    } finally {
       setLoading(false);
     }
   };
 
-  const fetchStats = async () => {
+  // use vendor_profile_id here, not auth user id
+  const fetchStats = async (vendorProfileId: string) => {
     try {
       const today = new Date().toISOString().split('T')[0];
 
+      // orders should be keyed by vendor_profile id in your schema
       const { data: ordersData } = await supabase
         .from('orders')
         .select('status, total_amount, created_at')
-        .eq('vendor_id', user?.id);
+        .eq('vendor_id', vendorProfileId);
 
+      // products are keyed by vendor_profile id — that’s your current schema
       const { data: productsData } = await supabase
         .from('products')
-        .select('stock_quantity, low_stock_threshold, track_inventory')
-        .eq('vendor_id', user?.id);
+        .select('stock_quantity, low_stock_threshold')
+        .eq('vendor_id', vendorProfileId);
 
       const { data: reviewsData } = await supabase
         .from('reviews')
         .select('rating, created_at')
-        .eq('vendor_id', user?.id);
+        .eq('vendor_id', vendorProfileId);
 
       const todayOrders = ordersData?.filter(o =>
         o.created_at.startsWith(today)
@@ -126,8 +136,12 @@ export default function NewVendorDashboard() {
 
       const todayRevenue = completedToday.reduce((sum, o) => sum + Number(o.total_amount), 0);
 
+      // some rows may not track inventory, but you didn't add that col to products here,
+      // so we just do a simple low stock calc
       const lowStockItems = productsData?.filter(p =>
-        p.track_inventory && p.stock_quantity <= p.low_stock_threshold
+        p.stock_quantity !== null &&
+        p.low_stock_threshold !== null &&
+        p.stock_quantity <= p.low_stock_threshold
       ).length || 0;
 
       const avgRating = reviewsData && reviewsData.length > 0
@@ -148,6 +162,8 @@ export default function NewVendorDashboard() {
       });
     } catch (error) {
       console.error('Error fetching stats:', error);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -158,6 +174,8 @@ export default function NewVendorDashboard() {
       </div>
     );
   }
+
+  const opCat = profile?.operational_category; // 'inventory' | 'service' | 'booking'
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -170,7 +188,6 @@ export default function NewVendorDashboard() {
               <div>
                 <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2 flex-wrap">
                   {profile?.business_name ?? 'My Store'}
-                  {/* estate tag */}
                   {estateName && (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary text-xs">
                       📍 {estateName}
@@ -209,7 +226,7 @@ export default function NewVendorDashboard() {
               <Button variant="ghost" size="icon">
                 <MessageSquare className="h-5 w-5" />
               </Button>
-              <Button variant="ghost" size="icon">
+              <Button variant="ghost" size="icon" onClick={() => navigate('/vendor/settings')}>
                 <Settings className="h-5 w-5" />
               </Button>
               <Button onClick={signOut} variant="outline" size="sm">
@@ -224,10 +241,28 @@ export default function NewVendorDashboard() {
               <Store className="h-4 w-4" />
               Categories
             </Button>
-            <Button size="sm" className="gap-2" onClick={() => navigate('/vendor/products')}>
-              <Package className="h-4 w-4" />
-              Products
-            </Button>
+
+            {/* show only the relevant manager */}
+            {opCat === 'inventory' && (
+              <Button size="sm" className="gap-2" onClick={() => navigate('/vendor/products')}>
+                <Package className="h-4 w-4" />
+                Products
+              </Button>
+            )}
+            {opCat === 'service' && (
+              <Button size="sm" className="gap-2" onClick={() => navigate('/vendor/services')}>
+                <Wrench className="h-4 w-4" />
+                Services
+              </Button>
+            )}
+            {opCat === 'booking' && (
+              <Button size="sm" className="gap-2" onClick={() => navigate('/vendor/bookings')}>
+                <Calendar className="h-4 w-4" />
+                Bookings
+              </Button>
+            )}
+
+            {/* common stuff */}
             <Button size="sm" variant="outline" className="gap-2" onClick={() => navigate('/vendor/orders')}>
               <ShoppingBag className="h-4 w-4" />
               Active Orders: {stats?.activeOrders || 0}
@@ -267,13 +302,14 @@ export default function NewVendorDashboard() {
 
       <main className="container mx-auto px-4 py-6 space-y-6">
         {stats && <DashboardMetrics stats={stats} />}
-        <ActiveOrdersPanel vendorId={user?.id || ''} />
+        {/* pass vendor_profile.id, not user.id */}
+        <ActiveOrdersPanel vendorId={profile?.id || ''} />
         <div className="grid gap-6 lg:grid-cols-2">
-          <PerformanceChart vendorId={user?.id || ''} />
-          <TopProducts vendorId={user?.id || ''} />
+          <PerformanceChart vendorId={profile?.id || ''} />
+          <TopProducts vendorId={profile?.id || ''} />
         </div>
         <div className="grid gap-6 lg:grid-cols-2">
-          <RecentReviews vendorId={user?.id || ''} />
+          <RecentReviews vendorId={profile?.id || ''} />
           <BusinessInsights />
         </div>
       </main>
@@ -281,7 +317,7 @@ export default function NewVendorDashboard() {
       {showNotifications && (
         <NotificationPanel
           onClose={() => setShowNotifications(false)}
-          vendorId={user?.id || ''}
+          vendorId={profile?.id || ''}
         />
       )}
     </div>

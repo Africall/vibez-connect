@@ -9,29 +9,33 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
-  Search, Filter, Download, Printer, Settings,
-  Clock, CheckCircle, XCircle, Truck, Package, ArrowLeft
+  Search,
+  Filter,
+  Download,
+  Printer,
+  Settings,
+  ArrowLeft,
 } from 'lucide-react';
+
+interface OrderItem {
+  // we don't know exact columns, so keep it loose
+  product_name?: string;
+  quantity?: number;
+  subtotal?: number;
+  total?: number;
+  price?: number;
+}
 
 interface Order {
   id: string;
-  order_number: string;
+  order_number: string | null;
   status: string;
   total_amount: number;
   delivery_address: string;
   customer_notes: string | null;
   payment_status: string;
   created_at: string;
-  customers: {
-    first_name: string | null;
-    last_name: string | null;
-    phone: string;
-  };
-  order_items: Array<{
-    product_name: string;
-    quantity: number;
-    subtotal: number;
-  }>;
+  order_items: OrderItem[];
 }
 
 export default function AdvancedOrdersManagement() {
@@ -41,7 +45,7 @@ export default function AdvancedOrdersManagement() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
-  const [dateFilter, setDateFilter] = useState('today');
+  const [dateFilter, setDateFilter] = useState<'today' | 'week' | 'month' | 'all'>('today');
 
   useEffect(() => {
     if (user) {
@@ -55,7 +59,6 @@ export default function AdvancedOrdersManagement() {
             event: '*',
             schema: 'public',
             table: 'orders',
-            filter: `vendor_id=eq.${user.id}`
           },
           () => {
             fetchOrders();
@@ -67,18 +70,40 @@ export default function AdvancedOrdersManagement() {
         supabase.removeChannel(channel);
       };
     }
-  }, [user]);
+  }, [user, dateFilter]);
 
   const fetchOrders = async () => {
+    if (!user) return;
+    setLoading(true);
     try {
+      // 1) get vendor profile for this user
+      const { data: vendorProfile, error: vendorError } = await supabase
+        .from('vendor_profiles')
+        .select('id')
+        .eq('user_id', user.id)
+        .single();
+
+      if (vendorError || !vendorProfile) {
+        console.error('Vendor profile not found for this user:', vendorError);
+        setOrders([]);
+        return;
+      }
+
+      // 2) fetch orders for that vendor
       let query = supabase
         .from('orders')
         .select(`
-          *,
-          customers (first_name, last_name, phone),
-          order_items (product_name, quantity, subtotal)
+          id,
+          order_number,
+          status,
+          total_amount,
+          delivery_address,
+          customer_notes,
+          payment_status,
+          created_at,
+          order_items (*)
         `)
-        .eq('vendor_id', user?.id)
+        .eq('vendor_id', vendorProfile.id)
         .order('created_at', { ascending: false });
 
       if (dateFilter === 'today') {
@@ -87,11 +112,12 @@ export default function AdvancedOrdersManagement() {
       }
 
       const { data, error } = await query;
-
       if (error) throw error;
+
       setOrders(data || []);
     } catch (error) {
       console.error('Error fetching orders:', error);
+      setOrders([]);
     } finally {
       setLoading(false);
     }
@@ -99,11 +125,12 @@ export default function AdvancedOrdersManagement() {
 
   const getStatusCounts = () => {
     return {
-      new: orders.filter(o => o.status === 'pending').length,
-      preparing: orders.filter(o => o.status === 'preparing').length,
-      ready: orders.filter(o => o.status === 'ready').length,
-      delivering: orders.filter(o => o.status === 'out_for_delivery').length,
-      completed: orders.filter(o => o.status === 'delivered').length,
+      new: orders.filter((o) => o.status === 'pending').length,
+      accepted: orders.filter((o) => o.status === 'accepted').length,
+      preparing: orders.filter((o) => o.status === 'preparing').length,
+      ready: orders.filter((o) => o.status === 'ready').length,
+      delivering: orders.filter((o) => o.status === 'out_for_delivery').length,
+      completed: orders.filter((o) => o.status === 'delivered').length,
     };
   };
 
@@ -111,14 +138,16 @@ export default function AdvancedOrdersManagement() {
     let filtered = orders;
 
     if (statusFilter !== 'all') {
-      filtered = filtered.filter(o => o.status === statusFilter);
+      filtered = filtered.filter((o) => o.status === statusFilter);
     }
 
     if (searchTerm) {
-      filtered = filtered.filter(o =>
-        o.order_number.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        `${o.customers?.first_name} ${o.customers?.last_name}`.toLowerCase().includes(searchTerm.toLowerCase())
-      );
+      const term = searchTerm.toLowerCase();
+      filtered = filtered.filter((o) => {
+        const orderMatch = o.order_number?.toLowerCase().includes(term);
+        const addressMatch = o.delivery_address?.toLowerCase().includes(term);
+        return orderMatch || addressMatch;
+      });
     }
 
     return filtered;
@@ -140,11 +169,7 @@ export default function AdvancedOrdersManagement() {
       <header className="bg-white border-b sticky top-0 z-40">
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center gap-4">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => navigate('/vendor/portal')}
-            >
+            <Button variant="ghost" size="icon" onClick={() => navigate('/vendor/portal')}>
               <ArrowLeft className="h-5 w-5" />
             </Button>
             <h1 className="text-2xl font-bold text-gray-900">ORDERS MANAGEMENT</h1>
@@ -153,11 +178,12 @@ export default function AdvancedOrdersManagement() {
       </header>
 
       <main className="container mx-auto px-4 py-6 space-y-6">
+        {/* Stats */}
         <Card>
           <CardContent className="p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold">📊 REAL-TIME STATISTICS</h2>
-              <Select value={dateFilter} onValueChange={setDateFilter}>
+              <Select value={dateFilter} onValueChange={(v: any) => setDateFilter(v)}>
                 <SelectTrigger className="w-32">
                   <SelectValue />
                 </SelectTrigger>
@@ -170,14 +196,20 @@ export default function AdvancedOrdersManagement() {
               </Select>
             </div>
 
-            <div className="grid grid-cols-5 gap-4">
+            <div className="grid grid-cols-6 gap-4">
               <Card className="bg-blue-50 border-blue-200">
                 <CardContent className="p-4 text-center">
                   <div className="text-3xl font-bold text-blue-700">{counts.new}</div>
                   <div className="text-sm text-blue-600 mt-1">NEW</div>
-                  {counts.new > 0 && (
-                    <div className="text-xs text-blue-500 mt-1">+2 new</div>
-                  )}
+                  {counts.new > 0 && <div className="text-xs text-blue-500 mt-1">+2 new</div>}
+                </CardContent>
+              </Card>
+
+              <Card className="bg-yellow-50 border-yellow-200">
+                <CardContent className="p-4 text-center">
+                  <div className="text-3xl font-bold text-yellow-700">{counts.accepted}</div>
+                  <div className="text-sm text-yellow-600 mt-1">ACCEPTED</div>
+                  <div className="text-xs text-yellow-500 mt-1">✅ confirmed</div>
                 </CardContent>
               </Card>
 
@@ -216,13 +248,14 @@ export default function AdvancedOrdersManagement() {
           </CardContent>
         </Card>
 
+        {/* Filters */}
         <Card>
           <CardContent className="p-6 space-y-4">
             <div className="flex flex-col sm:flex-row gap-4">
               <div className="flex-1 relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                 <Input
-                  placeholder="Search by Order ID, Customer, Item..."
+                  placeholder="Search by Order ID or Address..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="pl-10"
@@ -246,6 +279,7 @@ export default function AdvancedOrdersManagement() {
           </CardContent>
         </Card>
 
+        {/* Tabs + list */}
         <Tabs defaultValue="all" onValueChange={setStatusFilter}>
           <TabsList className="w-full justify-start bg-white border">
             <TabsTrigger value="all" className="gap-2">
@@ -253,6 +287,9 @@ export default function AdvancedOrdersManagement() {
             </TabsTrigger>
             <TabsTrigger value="pending" className="gap-2">
               🆕 New <Badge variant="secondary">{counts.new}</Badge>
+            </TabsTrigger>
+            <TabsTrigger value="accepted" className="gap-2">
+              ✅ Accepted <Badge variant="secondary">{counts.accepted}</Badge>
             </TabsTrigger>
             <TabsTrigger value="preparing" className="gap-2">
               👨‍🍳 Preparing <Badge variant="secondary">{counts.preparing}</Badge>
@@ -271,28 +308,22 @@ export default function AdvancedOrdersManagement() {
           <TabsContent value={statusFilter} className="space-y-4 mt-4">
             {filteredOrders.length === 0 ? (
               <Card>
-                <CardContent className="p-12 text-center text-gray-500">
-                  No orders found
-                </CardContent>
+                <CardContent className="p-12 text-center text-gray-500">No orders found</CardContent>
               </Card>
             ) : (
-              filteredOrders.map(order => {
-                const customerName = order.customers?.first_name
-                  ? `${order.customers.first_name} ${order.customers.last_name || ''}`.trim()
-                  : 'Customer';
-
+              filteredOrders.map((order) => {
                 return (
                   <Card key={order.id} className="hover:shadow-lg transition-shadow">
                     <CardContent className="p-6">
                       <div className="flex items-start justify-between mb-4">
                         <div>
                           <div className="flex items-center gap-2 mb-2">
-                            <h3 className="text-lg font-semibold">#{order.order_number}</h3>
-                            <Badge>
-                              {order.status.replace('_', ' ').toUpperCase()}
-                            </Badge>
+                            <h3 className="text-lg font-semibold">
+                              #{order.order_number ?? order.id.slice(0, 8)}
+                            </h3>
+                            <Badge>{order.status.replace('_', ' ').toUpperCase()}</Badge>
                             <Badge variant="outline" className="bg-green-50">
-                              ✓ {order.payment_status.toUpperCase()}
+                              ✓ {order.payment_status?.toUpperCase()}
                             </Badge>
                           </div>
                           <p className="text-sm text-gray-600">
@@ -309,8 +340,7 @@ export default function AdvancedOrdersManagement() {
                       <div className="grid md:grid-cols-2 gap-4 mb-4">
                         <div>
                           <p className="text-sm font-medium text-gray-600 mb-1">Customer</p>
-                          <p className="font-medium">{customerName}</p>
-                          <p className="text-sm text-gray-600">{order.customers?.phone}</p>
+                          <p className="font-medium">Customer</p>
                         </div>
                         <div>
                           <p className="text-sm font-medium text-gray-600 mb-1">Delivery Address</p>
@@ -321,25 +351,87 @@ export default function AdvancedOrdersManagement() {
                       <div className="mb-4">
                         <p className="text-sm font-medium text-gray-600 mb-2">Items</p>
                         <div className="space-y-1">
-                          {order.order_items.map((item, idx) => (
-                            <div key={idx} className="flex justify-between text-sm">
-                              <span>{item.product_name} x{item.quantity}</span>
-                              <span className="font-medium">KES {Number(item.subtotal).toLocaleString()}</span>
-                            </div>
-                          ))}
+                          {order.order_items?.map((item, idx) => {
+                            const price =
+                              item.subtotal ??
+                              item.total ??
+                              item.price ??
+                              null;
+
+                            return (
+                              <div key={idx} className="flex justify-between text-sm">
+                                <span>
+                                  {item.product_name ?? 'Item'}{' '}
+                                  {item.quantity ? `x${item.quantity}` : null}
+                                </span>
+                                {price !== null ? (
+                                  <span className="font-medium">
+                                    KES {Number(price).toLocaleString()}
+                                  </span>
+                                ) : null}
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
 
                       {order.customer_notes && (
                         <div className="bg-amber-50 border border-amber-200 rounded p-3 mb-4">
-                          <p className="text-sm"><span className="font-medium">Special Instructions:</span> {order.customer_notes}</p>
+                          <p className="text-sm">
+                            <span className="font-medium">Special Instructions:</span>{' '}
+                            {order.customer_notes}
+                          </p>
                         </div>
                       )}
 
                       <div className="flex gap-2 pt-4 border-t">
-                        <Button size="sm">View Details</Button>
-                        <Button size="sm" variant="outline">Message Customer</Button>
-                        <Button size="sm" variant="outline">Print Receipt</Button>
+                        {order.status === 'pending' && (
+                          <Button
+                            size="sm"
+                            onClick={async () => {
+                              try {
+                                // 1. Update order status to accepted
+                                const { error: orderError } = await supabase
+                                  .from('orders')
+                                  .update({ status: 'accepted' })
+                                  .eq('id', order.id);
+
+                                if (orderError) throw orderError;
+
+                                // 2. Create delivery record
+                                const { error: deliveryError } = await supabase
+                                  .from('deliveries')
+                                  .insert({
+                                    order_id: order.id,
+                                    status: 'assigned',
+                                    delivery_fee: 50, // Default delivery fee, can be adjusted
+                                  });
+
+                                if (deliveryError) {
+                                  console.error('Error creating delivery:', deliveryError);
+                                  // Continue even if delivery creation fails
+                                  // The order is already accepted
+                                }
+
+                                // Refresh orders
+                                fetchOrders();
+                              } catch (error) {
+                                console.error('Error accepting order:', error);
+                              }
+                            }}
+                          >
+                            Accept Order
+                          </Button>
+                        )}
+                        <Button size="sm" variant="outline">
+                          View Details
+                        </Button>
+                        <Button size="sm" variant="outline">
+                          Message Customer
+                        </Button>
+                        <Button size="sm" variant="outline">
+                          Print Receipt
+                        </Button>
                       </div>
                     </CardContent>
                   </Card>

@@ -17,10 +17,11 @@ interface Order {
   customer_id: string;
   delivery_fee: number;
   estimated_delivery_time: string;
-  customers: {
+  customer: {
     first_name: string | null;
     last_name: string | null;
     phone: string;
+    email: string;
   };
   order_items: Array<{
     product_name: string;
@@ -28,7 +29,7 @@ interface Order {
   }>;
   vendor: {
     business_name: string;
-    phone: string;
+    business_phone: string;
   };
 }
 
@@ -67,7 +68,7 @@ export default function RiderActiveOrders({ riderId }: RiderActiveOrdersProps) {
   const fetchActiveOrders = async () => {
     try {
       const { data, error } = await supabase
-        .from('deliveries')
+        .from("deliveries")
         .select(`
           *,
           orders (
@@ -80,16 +81,30 @@ export default function RiderActiveOrders({ riderId }: RiderActiveOrdersProps) {
             created_at,
             customer_id,
             estimated_delivery_time,
-            customers (first_name, last_name, phone),
-            order_items (product_name, quantity),
-            vendor:vendor_profiles(business_name, phone)
+            customer:app_users (
+              first_name,
+              last_name,
+              phone,
+              email
+            ),
+            order_items (
+              product_name,
+              quantity
+            ),
+            vendor:vendor_profiles (
+              business_name,
+              business_phone
+            )
           )
         `)
         .eq('rider_id', riderId)
         .in('status', ['assigned', 'picked_up', 'in_transit'])
         .order('created_at', { ascending: false });
 
-      if (error) throw error;
+      if (error) {
+        console.error("Failed to load deliveries:", error.message);
+        return;
+      }
 
       // Transform the data to match our interface
       const transformedOrders = data?.map(delivery => ({
@@ -99,8 +114,9 @@ export default function RiderActiveOrders({ riderId }: RiderActiveOrdersProps) {
       })) || [];
 
       setOrders(transformedOrders);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error fetching orders:', error);
+      toast.error(error.message || 'Failed to load active orders');
     } finally {
       setLoading(false);
     }
@@ -134,8 +150,9 @@ export default function RiderActiveOrders({ riderId }: RiderActiveOrdersProps) {
 
       toast.success(`Order ${newStatus.replace('_', ' ')}`);
       fetchActiveOrders();
-    } catch (error) {
-      toast.error('Failed to update delivery status');
+    } catch (error: any) {
+      console.error('Error updating delivery status:', error);
+      toast.error(error.message || 'Failed to update delivery status');
     }
   };
 
@@ -189,9 +206,11 @@ export default function RiderActiveOrders({ riderId }: RiderActiveOrdersProps) {
         <div className="grid gap-4">
           {orders.map((order) => {
             const statusInfo = getStatusInfo(order.status);
-            const customerName = order.customers?.first_name
-              ? `${order.customers.first_name} ${order.customers.last_name || ''}`.trim()
-              : 'Customer';
+            const customerName =
+              order.customer?.first_name ??
+              order.customer?.last_name ??
+              order.customer?.email ??
+              "Customer";
             const itemsText = order.order_items.map(item =>
               `${item.product_name} x${item.quantity}`
             ).join(', ');
