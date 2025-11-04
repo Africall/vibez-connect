@@ -16,7 +16,7 @@ const VendorSignup = () => {
   const [loading, setLoading] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [locationInEstate, setLocationInEstate] = useState<string>("inside");
-  const [estates, setEstates] = useState<any[]>([]);
+  const [estates, setEstates] = useState<Array<{ id: string; name: string; location: string; county: string }>>([]);
   const [formData, setFormData] = useState({
     fullName: "",
     email: "",
@@ -97,8 +97,12 @@ const VendorSignup = () => {
 
       toast.success("Vendor application submitted successfully!");
       navigate("/pending-approval");
-    } catch (error: any) {
-      toast.error(error.message || "An error occurred during signup");
+    } catch (error: unknown) {
+      if (error instanceof Error) {
+        toast.error(error.message || "An error occurred during signup");
+      } else {
+        toast.error("An error occurred during signup");
+      }
     } finally {
       setLoading(false);
     }

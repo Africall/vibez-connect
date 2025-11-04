@@ -1,3 +1,4 @@
+import React from 'react';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -35,8 +36,8 @@ interface EstateSettings {
     refund_policy: string;
     privacy_policy: string;
   };
-  emergency_contacts: any[];
-  maintenance_schedule: any;
+  emergency_contacts: Array<{ name: string; phone: string }>;
+  maintenance_schedule: Record<string, unknown>;
   rules_and_regulations: string;
 }
 
@@ -72,13 +73,7 @@ export default function Settings() {
     rules_and_regulations: ''
   });
 
-  useEffect(() => {
-    if (user) {
-      fetchSettings();
-    }
-  }, [user]);
-
-  const fetchSettings = async () => {
+  const fetchSettings = React.useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('estates')
@@ -101,13 +96,26 @@ export default function Settings() {
 
       setSettings(settingsData);
       setFormData(settingsData);
-    } catch (error) {
-      console.error('Error fetching settings:', error);
-      toast.error('Failed to load estate settings');
+    } catch (error: unknown) {
+      if (error instanceof Error) {
+        console.error('Error fetching settings:', error);
+        toast.error('Failed to load estate settings');
+      } else {
+        console.error('Error fetching settings:', error);
+        toast.error('Failed to load estate settings');
+      }
     } finally {
       setLoading(false);
     }
-  };
+  }, [user, formData]);
+
+  useEffect(() => {
+    if (user) {
+      fetchSettings();
+    }
+  }, [user, fetchSettings]);
+
+  // Removed duplicate fetchSettings; now only useCallback version exists
 
   const handleSave = async () => {
     if (!settings) return;
@@ -131,9 +139,14 @@ export default function Settings() {
 
       toast.success('Settings updated successfully');
       fetchSettings();
-    } catch (error: any) {
-      console.error('Error updating settings:', error);
-      toast.error('Failed to update settings');
+    } catch (error: unknown) {
+      if (error instanceof Error) {
+        console.error('Error updating settings:', error);
+        toast.error('Failed to update settings');
+      } else {
+        console.error('Error updating settings:', error);
+        toast.error('Failed to update settings');
+      }
     } finally {
       setSaving(false);
     }

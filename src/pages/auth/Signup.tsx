@@ -50,8 +50,12 @@ const Signup = () => {
     // even though they still need to verify their email.
     // Optionally redirect to a “check your email” page here.
     navigate("/apartment-selection");
-  } catch (error: any) {
-    toast.error(error.message || "An error occurred during signup");
+  } catch (error: unknown) {
+    if (error instanceof Error) {
+      toast.error(error.message || "An error occurred during signup");
+    } else {
+      toast.error("An error occurred during signup");
+    }
   }
 };
 

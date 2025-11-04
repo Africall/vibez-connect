@@ -1,3 +1,4 @@
+import React from 'react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -47,13 +48,7 @@ export default function CustomerManagement() {
   const [selectedCustomer, setSelectedCustomer] = useState<string | null>(null);
   const [showSegments, setShowSegments] = useState(false);
 
-  useEffect(() => {
-    if (user) {
-      fetchCustomers();
-    }
-  }, [user]);
-
-  const fetchCustomers = async () => {
+  const fetchCustomers = React.useCallback(async () => {
     try {
       const { data: orders } = await supabase
         .from('orders')
@@ -80,7 +75,7 @@ export default function CustomerManagement() {
           });
         }
 
-        const customerData = customerMap.get(customerId);
+        const customerData = customerMap.get(customerId)!;
         customerData.orderCount++;
         customerData.totalSpent += Number(order.total_amount);
         customerData.orders.push(order);
@@ -100,7 +95,7 @@ export default function CustomerManagement() {
         .in('id', customerIds);
 
       const enrichedCustomers = customerProfiles?.map(profile => {
-        const stats = customerMap.get(profile.id);
+        const stats = customerMap.get(profile.id)!;
         const avgOrderValue = stats.orderCount > 0 ? stats.totalSpent / stats.orderCount : 0;
 
         const lastOrder = stats.orders.sort((a: Order, b: Order) =>
@@ -117,7 +112,7 @@ export default function CustomerManagement() {
         }
 
         // Get default address
-        const defaultAddress = profile.customer_addresses?.find(addr => addr.is_default);
+  const defaultAddress = profile.customer_addresses?.find((addr: { is_default?: boolean; building?: string; estate_name?: string; apartment?: string }) => addr.is_default);
         const address = defaultAddress ? `${defaultAddress.building || ''} ${defaultAddress.estate_name || ''} ${defaultAddress.apartment || ''}`.trim() : '';
 
         return {
@@ -137,7 +132,15 @@ export default function CustomerManagement() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user]);
+
+  useEffect(() => {
+    if (user) {
+      fetchCustomers();
+    }
+  }, [user, fetchCustomers]);
+
+  // Removed duplicate fetchCustomers; now only useCallback version exists
 
   const getCustomerStats = () => {
     const total = customers.length;

@@ -129,8 +129,12 @@ export default function EstateSignup() {
       if (estateError) throw estateError;
       toast.success("Estate registration submitted successfully!");
       navigate("/pending-approval");
-    } catch (error: any) {
-      toast.error(error.message || "An error occurred during registration");
+    } catch (error: unknown) {
+      if (error instanceof Error) {
+        toast.error(error.message || "An error occurred during registration");
+      } else {
+        toast.error("An error occurred during registration");
+      }
     } finally {
       setLoading(false);
     }

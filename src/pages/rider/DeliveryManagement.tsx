@@ -1,3 +1,4 @@
+import React from 'react';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -28,9 +29,35 @@ export default function DeliveryManagement({ riderId }: DeliveryManagementProps)
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const fetchDeliveries = React.useCallback(async () => {
+    try {
+      const { data, error } = await supabase
+        .from('deliveries')
+        .select(`
+          *,
+          orders (
+            delivery_address,
+            total_amount
+          )
+        `)
+        .eq('rider_id', riderId)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setDeliveries(data || []);
+    } catch (error: unknown) {
+      if (error instanceof Error) {
+        console.error('Error fetching deliveries:', error);
+      } else {
+        console.error('Error fetching deliveries:', error);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [riderId]);
+
   useEffect(() => {
     fetchDeliveries();
-    
     // Subscribe to real-time updates
     const channel = supabase
       .channel('rider-deliveries')
@@ -51,35 +78,13 @@ export default function DeliveryManagement({ riderId }: DeliveryManagementProps)
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [riderId]);
+  }, [riderId, fetchDeliveries]);
 
-  const fetchDeliveries = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('deliveries')
-        .select(`
-          *,
-          orders (
-            delivery_address,
-            total_amount
-          )
-        `)
-        .eq('rider_id', riderId)
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-      setDeliveries(data || []);
-    } catch (error) {
-      console.error('Error fetching deliveries:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  // Removed duplicate fetchDeliveries; now only useCallback version exists
 
   const updateDeliveryStatus = async (deliveryId: string, newStatus: string) => {
     try {
-      const updates: any = { status: newStatus };
-      
+      const updates: Record<string, unknown> = { status: newStatus };
       if (newStatus === 'picked_up') {
         updates.pickup_time = new Date().toISOString();
       } else if (newStatus === 'delivered') {
@@ -94,19 +99,23 @@ export default function DeliveryManagement({ riderId }: DeliveryManagementProps)
       if (error) throw error;
       toast.success(`Delivery ${newStatus.replace('_', ' ')}`);
       fetchDeliveries();
-    } catch (error: any) {
-      toast.error('Failed to update delivery');
+    } catch (error: unknown) {
+      if (error instanceof Error) {
+        toast.error('Failed to update delivery');
+      } else {
+        toast.error('Failed to update delivery');
+      }
     }
   };
 
   const getStatusBadge = (status: string) => {
-    const statusColors: Record<string, string> = {
+    const statusColors: Record<string, 'secondary' | 'default'> = {
       assigned: 'secondary',
       picked_up: 'default',
       in_transit: 'default',
       delivered: 'default',
     };
-    return <Badge variant={statusColors[status] as any}>{status.replace('_', ' ').toUpperCase()}</Badge>;
+    return <Badge variant={statusColors[status] || 'default'}>{status.replace('_', ' ').toUpperCase()}</Badge>;
   };
 
   const filterDeliveries = (status: string) => {
