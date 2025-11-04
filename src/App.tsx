@@ -109,12 +109,16 @@ import Entertainment from "./pages/subcategories/Entertainment";
 import NewVendorDashboard from "./pages/vendor/NewVendorDashboard";
 import AdvancedOrdersManagement from "./pages/vendor/AdvancedOrdersManagement";
 import AdvancedProductManagement from "./pages/vendor/AdvancedProductManagement";
+
+import VendorBookingManagement from "./pages/vendor/VendorBookingManagement";
 import VendorCategoryManagement from "./pages/vendor/VendorCategoryManagement";
+import VendorServiceManagement from "./pages/vendor/VendorServiceManagement";
 import CustomerManagement from "./pages/vendor/CustomerManagement";
 import MarketingCampaigns from "./pages/vendor/MarketingCampaigns";
 import AnalyticsDashboard from "./pages/vendor/AnalyticsDashboard";
 import CommunicationsHub from "./pages/vendor/CommunicationsHub";
 import VendorStaff from "./pages/vendor/VendorStaff";
+import VendorSettings from "./pages/vendor/VendorSettings";
 
 const queryClient = new QueryClient();
 
@@ -317,6 +321,22 @@ const App = () => (
                 <AdvancedProductManagement />
               </ProtectedRoute>
             } />
+            <Route
+              path="/vendor/services"
+              element={
+                <ProtectedRoute requiredRole="vendor" requireApproval>
+                  <VendorServiceManagement />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/vendor/bookings"
+              element={
+                <ProtectedRoute requiredRole="vendor" requireApproval>
+                  <VendorBookingManagement />
+                </ProtectedRoute>
+              }
+            />
             <Route path="/vendor/customers" element={
               <ProtectedRoute requiredRole="vendor" requireApproval>
                 <CustomerManagement />
@@ -346,6 +366,11 @@ const App = () => (
                 </ProtectedRoute>
               }
             />
+            <Route path="/vendor/settings" element={
+              <ProtectedRoute requiredRole="vendor" requireApproval>
+                <VendorSettings />
+              </ProtectedRoute>
+            } />
 
             {/* Estate routes */}
             <Route path="/estate/dashboard" element={

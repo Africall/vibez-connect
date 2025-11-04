@@ -179,74 +179,36 @@ const VendorSignup = () => {
                       <SelectValue placeholder="Select business type" />
                     </SelectTrigger>
                     <SelectContent className="max-h-[300px] bg-background border shadow-lg z-50">
-                      <SelectGroup>
-                        <SelectLabel>Food & Drinks</SelectLabel>
-                        <SelectItem value="traditional-kenyan-food">Traditional Kenyan Food</SelectItem>
-                        <SelectItem value="quick-bites">Quick Bites & Street Food</SelectItem>
-                        <SelectItem value="fast-food">Fast Food</SelectItem>
-                        <SelectItem value="beverages">Fresh Juices & Beverages</SelectItem>
-                        <SelectItem value="butchery">Butchery & Fresh Meat</SelectItem>
-                        <SelectItem value="roasted-maize">Roasted Maize</SelectItem>
-                        <SelectItem value="roasted-peanuts">Roasted Peanuts</SelectItem>
-                        <SelectItem value="mtura">Mtura</SelectItem>
-                        <SelectItem value="jaba">Jaba (Nyama Choma)</SelectItem>
-                        <SelectItem value="cakes">Cakes & Pastries</SelectItem>
-                        <SelectItem value="eggs">Fresh Eggs</SelectItem>
-                        <SelectItem value="coffee-tea">Coffee & Tea Shop</SelectItem>
-                        <SelectItem value="bakery">Bakery</SelectItem>
-                      </SelectGroup>
-                      <SelectGroup>
-                        <SelectLabel>Shopping</SelectLabel>
-                        <SelectItem value="minimart">Minimart & Groceries</SelectItem>
-                        <SelectItem value="fresh-produce">Fresh Produce (Vegetables & Fruits)</SelectItem>
-                        <SelectItem value="liquor">Liquor & Wines</SelectItem>
-                        <SelectItem value="fashion">Fashion & Clothing</SelectItem>
-                        <SelectItem value="electronics">Electronics</SelectItem>
-                        <SelectItem value="retail">General Retail</SelectItem>
-                      </SelectGroup>
-                      <SelectGroup>
-                        <SelectLabel>Health & Wellness</SelectLabel>
-                        <SelectItem value="pharmacy">Pharmacy & Chemist</SelectItem>
-                        <SelectItem value="health-products">Health Products & Supplements</SelectItem>
-                      </SelectGroup>
-                      <SelectGroup>
-                        <SelectLabel>Beauty & Spa</SelectLabel>
-                        <SelectItem value="hair-services">Hair Services (Braiding, Weaving, Styling)</SelectItem>
-                        <SelectItem value="nails">Nails (Manicure & Pedicure)</SelectItem>
-                        <SelectItem value="massage">Massage & Spa</SelectItem>
-                        <SelectItem value="makeup">Makeup Services</SelectItem>
-                      </SelectGroup>
-                      <SelectGroup>
-                        <SelectLabel>Home Services</SelectLabel>
-                        <SelectItem value="house-cleaning">House Cleaning</SelectItem>
-                        <SelectItem value="laundry">Laundry Services</SelectItem>
-                        <SelectItem value="carpet-cleaning">Carpet & Upholstery Cleaning</SelectItem>
-                        <SelectItem value="airbnb-cleaning">Airbnb Cleaning Services</SelectItem>
-                        <SelectItem value="borehole">Borehole & Water Solutions</SelectItem>
-                      </SelectGroup>
-                      <SelectGroup>
-                        <SelectLabel>Transport & Car</SelectLabel>
-                        <SelectItem value="car-wash">Car Wash (Mobile)</SelectItem>
-                        <SelectItem value="car-hire">Car Hire Services</SelectItem>
-                        <SelectItem value="errands">Errands & Delivery</SelectItem>
-                        <SelectItem value="printing">Printing Services</SelectItem>
-                      </SelectGroup>
-                      <SelectGroup>
-                        <SelectLabel>Living Essentials</SelectLabel>
-                        <SelectItem value="water-refills">Water Refills</SelectItem>
-                        <SelectItem value="gas-refills">Gas Refills</SelectItem>
-                        <SelectItem value="house-hunting">House Hunting Services</SelectItem>
-                        <SelectItem value="airbnb-listings">Airbnb Listings</SelectItem>
-                      </SelectGroup>
-                      <SelectGroup>
-                        <SelectLabel>Special Occasions</SelectLabel>
-                        <SelectItem value="gift-baskets">Gift Baskets & Hampers</SelectItem>
-                        <SelectItem value="event-planning">Event Planning Services</SelectItem>
-                        <SelectItem value="photography">Photography Services</SelectItem>
-                        <SelectItem value="party-supplies">Decorations & Party Supplies</SelectItem>
-                        <SelectItem value="entertainment">MC & Entertainment</SelectItem>
-                        <SelectItem value="catering">Catering Services</SelectItem>
-                      </SelectGroup>
+                      <SelectItem value="food-drinks">Food & Drinks</SelectItem>
+                      <SelectItem value="groceries-essentials">Groceries & Essentials</SelectItem>
+                      <SelectItem value="health-wellness">Health & Wellness</SelectItem>
+                      <SelectItem value="beauty-spa">Beauty & Spa</SelectItem>
+                      <SelectItem value="auto-services">Auto Services</SelectItem>
+                      <SelectItem value="liquor-store">Liquor Store</SelectItem>
+                      <SelectItem value="home-services">Home Services</SelectItem>
+                      <SelectItem value="repairs-maintenance">Repairs & Maintenance</SelectItem>
+                      <SelectItem value="fashion-clothing">Fashion & Clothing</SelectItem>
+                      <SelectItem value="electronics-gadgets">Electronics & Gadgets</SelectItem>
+                      <SelectItem value="fitness-sports">Fitness & Sports</SelectItem>
+                      <SelectItem value="education-tutoring">Education & Tutoring</SelectItem>
+                      <SelectItem value="events-entertainment">Events & Entertainment</SelectItem>
+                      <SelectItem value="professional-services">Professional Services</SelectItem>
+                      <SelectItem value="pet-services">Pet Services</SelectItem>
+                      <SelectItem value="home-garden">Home & Garden</SelectItem>
+                      <SelectItem value="books-stationery">Books & Stationery</SelectItem>
+                      <SelectItem value="baby-kids">Baby & Kids</SelectItem>
+                      <SelectItem value="transport-logistics">Transport & Logistics</SelectItem>
+                      <SelectItem value="accommodation">Accommodation</SelectItem>
+                      <SelectItem value="flowers-gifts">Flowers & Gifts</SelectItem>
+                      <SelectItem value="utilities-services">Utilities & Services</SelectItem>
+                      <SelectItem value="security-services">Security Services</SelectItem>
+                      <SelectItem value="religious-services">Religious Services</SelectItem>
+                      <SelectItem value="creative-services">Creative Services</SelectItem>
+                      <SelectItem value="construction-services">Construction Services</SelectItem>
+                      <SelectItem value="agriculture-farming">Agriculture & Farming</SelectItem>
+                      <SelectItem value="waste-recycling">Waste & Recycling</SelectItem>
+                      <SelectItem value="wedding-services">Wedding Services</SelectItem>
+                      <SelectItem value="special-occasions">Special Occasions</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
