@@ -51,15 +51,22 @@ import Help from "./pages/Help";
 import FoodDrinks from "./pages/categories/FoodDrinks";
 import FoodDrinks2 from "./pages/categories/FoodDrinks2";
 import Shopping from "./pages/categories/Shopping";
+import Shopping2 from "./pages/categories/Shopping2";
 import Health from "./pages/categories/Health";
+import HealthWellness2 from "./pages/categories/HealthWellness2";
 import Beauty from "./pages/categories/Beauty";
+import BeautySpa2 from "./pages/categories/BeautySpa2";
 import HomeServices from "./pages/categories/HomeServices";
+import HomeServices2 from "./pages/categories/HomeServices2";
 import Repairs from "./pages/categories/Repairs";
 import Liquor from "./pages/categories/Liquor";
 import Khat from "./pages/categories/Khat";
 import Transport from "./pages/categories/Transport";
+import TransportCar2 from "./pages/categories/TransportCar2";
 import Essentials from "./pages/categories/Essentials";
+import LivingEssentials2 from "./pages/categories/LivingEssentials2";
 import SpecialOccasions from "./pages/categories/SpecialOccasions";
+import SpecialOccasions2 from "./pages/categories/SpecialOccasions2";
 import NotFound from "./pages/NotFound";
 import SearchResults from "./pages/SearchResults";
 import QuickBites from "./pages/subcategories/QuickBites";
@@ -217,15 +224,50 @@ const App = () => (
               </ProtectedRoute>
             } />
             <Route path="/shopping" element={<Shopping />} />
+            <Route path="/shopping-db" element={
+              <ProtectedRoute>
+                <Shopping2 />
+              </ProtectedRoute>
+            } />
             <Route path="/health" element={<Health />} />
+            <Route path="/health-db" element={
+              <ProtectedRoute>
+                <HealthWellness2 />
+              </ProtectedRoute>
+            } />
             <Route path="/beauty" element={<Beauty />} />
+            <Route path="/beauty-db" element={
+              <ProtectedRoute>
+                <BeautySpa2 />
+              </ProtectedRoute>
+            } />
             <Route path="/home-services" element={<HomeServices />} />
+            <Route path="/home-services-db" element={
+              <ProtectedRoute>
+                <HomeServices2 />
+              </ProtectedRoute>
+            } />
             <Route path="/repairs" element={<Repairs />} />
             <Route path="/liquor" element={<Liquor />} />
             <Route path="/khat" element={<Khat />} />
             <Route path="/transport" element={<Transport />} />
+            <Route path="/transport-db" element={
+              <ProtectedRoute>
+                <TransportCar2 />
+              </ProtectedRoute>
+            } />
             <Route path="/essentials" element={<Essentials />} />
+            <Route path="/essentials-db" element={
+              <ProtectedRoute>
+                <LivingEssentials2 />
+              </ProtectedRoute>
+            } />
             <Route path="/special-occasions" element={<SpecialOccasions />} />
+            <Route path="/special-occasions-db" element={
+              <ProtectedRoute>
+                <SpecialOccasions2 />
+              </ProtectedRoute>
+            } />
             <Route path="/categories/:category" element={<CategoryPage />} />
             <Route path="/search" element={<SearchResults />} />
             <Route path="/subcategory/quick-bites" element={<QuickBites />} />
