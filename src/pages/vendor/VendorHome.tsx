@@ -1,5 +1,5 @@
 import { useParams, useNavigate } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { VendorNavbar } from "@/components/vendor/VendorNavbar";
 import { VendorProductCard } from "@/components/vendor/VendorProductCard";
 import { MenuItemCard } from "@/components/vendor/MenuItemCard";
@@ -13,24 +13,21 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCart } from "@/contexts/CartContext";
 import { useToast } from "@/hooks/use-toast";
 import { FloatingCartButton } from "@/components/FloatingCartButton";
+import { VendorWithProducts, Product } from "@/types/database";
 
 export default function VendorHome() {
   const { vendorSlug } = useParams();
   const navigate = useNavigate();
-  const [vendor, setVendor] = useState<any>(null);
-  const [products, setProducts] = useState<any[]>([]);
+  const [vendor, setVendor] = useState<VendorWithProducts | null>(null);
+  const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
-  const [subcategories, setSubcategories] = useState<any[]>([]);
+  const [subcategories, setSubcategories] = useState<Array<{ id: string; name: string; slug: string; category_id: string }>>([]);
   const [loading, setLoading] = useState(true);
 
   const { addItem, getItemCount, getTotal } = useCart();
   const { toast } = useToast();
 
-  useEffect(() => {
-    fetchVendorData();
-  }, [vendorSlug]);
-
-  const fetchVendorData = async () => {
+  const fetchVendorData = useCallback(async () => {
     if (!vendorSlug) {
       console.log('❌ No vendorSlug provided');
       return;
@@ -161,7 +158,11 @@ export default function VendorHome() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [vendorSlug]);
+
+  useEffect(() => {
+    fetchVendorData();
+  }, [vendorSlug, fetchVendorData]);
 
   if (loading) {
     return (
@@ -178,7 +179,7 @@ export default function VendorHome() {
 
         {/* Floating Cart Button */}
         {getItemCount() > 0 && (
-          <FloatingCartButton itemCount={getItemCount()} total={getTotal()} />
+          <FloatingCartButton />
         )}
       </div>
     );
@@ -240,7 +241,7 @@ export default function VendorHome() {
           <section className="mb-12">
             <h3 className="text-2xl font-bold mb-6">Our Menu</h3>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-              {products.map((product: any) => (
+              {products.map((product: Product) => (
                 <div key={product.id} className="bg-card border rounded-xl p-4 hover:shadow-lg transition-all">
                   <div className="aspect-square mb-3 bg-muted rounded-lg overflow-hidden">
                     {product.image_url ? (
@@ -295,7 +296,7 @@ export default function VendorHome() {
 
       {/* Floating Cart Button */}
       {getItemCount() > 0 && (
-        <FloatingCartButton itemCount={getItemCount()} total={getTotal()} />
+        <FloatingCartButton />
       )}
     </div>
   );

@@ -1,5 +1,5 @@
 import { useParams, useNavigate } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { VendorNavbar } from "@/components/vendor/VendorNavbar";
 import { VendorProductCard } from "@/components/vendor/VendorProductCard";
 import { Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbSeparator, BreadcrumbPage } from "@/components/ui/breadcrumb";
@@ -11,25 +11,22 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCart } from "@/contexts/CartContext";
 import { useToast } from "@/hooks/use-toast";
 import { FloatingCartButton } from "@/components/FloatingCartButton";
+import { VendorWithProducts, Product } from "@/types/database";
 
 export default function VendorCategory() {
   const { vendorSlug, categorySlug } = useParams();
   const navigate = useNavigate();
-  const [vendor, setVendor] = useState<any>(null);
-  const [products, setProducts] = useState<any[]>([]);
-  const [filteredProducts, setFilteredProducts] = useState<any[]>([]);
-  const [subcategories, setSubcategories] = useState<any[]>([]);
+  const [vendor, setVendor] = useState<VendorWithProducts | null>(null);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
+  const [subcategories, setSubcategories] = useState<Array<{ id: string; name: string; slug: string }>>([]);
   const [loading, setLoading] = useState(true);
   const [categoryName, setCategoryName] = useState("All Products");
   
   const { addItem, getItemCount, getTotal } = useCart();
   const { toast } = useToast();
 
-  useEffect(() => {
-    fetchVendorAndProducts();
-  }, [vendorSlug, categorySlug]);
-
-  const fetchVendorAndProducts = async () => {
+  const fetchVendorAndProducts = useCallback(async () => {
     if (!vendorSlug) {
       console.log('❌ No vendorSlug provided');
       return;
@@ -148,7 +145,11 @@ export default function VendorCategory() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [vendorSlug, categorySlug]);
+
+  useEffect(() => {
+    fetchVendorAndProducts();
+  }, [vendorSlug, categorySlug, fetchVendorAndProducts]);
 
   if (loading) {
     return (
@@ -316,7 +317,7 @@ export default function VendorCategory() {
 
       {/* Floating Cart Button */}
       {getItemCount() > 0 && (
-        <FloatingCartButton itemCount={getItemCount()} total={getTotal()} />
+        <FloatingCartButton />
       )}
     </div>
   );
