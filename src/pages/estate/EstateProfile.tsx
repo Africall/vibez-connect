@@ -1,6 +1,4 @@
-import React from 'react';
-import type { UploadedFile } from '@/components/estate/FileUploadZone';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,6 +12,16 @@ import { FileUploadZone } from '@/components/estate/FileUploadZone';
 import { AmenityPicker } from '@/components/estate/AmenityPicker';
 import { MapSelector } from '@/components/estate/MapSelector';
 import { Save, Loader2 } from 'lucide-react';
+import { OperatingHours, ErrorResponse } from '@/types/common';
+
+interface UploadedFile {
+  id: string;
+  name: string;
+  size: number;
+  type: string;
+  url?: string;
+  preview?: string;
+}
 
 interface EstateProfile {
   id: string;
@@ -28,7 +36,7 @@ interface EstateProfile {
   contact_phone: string;
   contact_email: string;
   website_url: string;
-  operating_hours: { start: string; end: string };
+  operating_hours: OperatingHours;
   images: string[];
 }
 
@@ -43,7 +51,29 @@ const ESTATE_TYPES = [
 
 export default function EstateProfile() {
   const { user } = useAuth();
-  const fetchProfile = React.useCallback(async () => {
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [profile, setProfile] = useState<EstateProfile | null>(null);
+  const [formData, setFormData] = useState({
+    name: '',
+    location: '',
+    description: '',
+    total_units: 0,
+    latitude: '',
+    longitude: '',
+    amenities: [] as string[],
+    estate_type: '',
+    contact_phone: '',
+    contact_email: '',
+    website_url: '',
+    operating_hours: {
+      start: '06:00',
+      end: '23:00'
+    },
+    images: [] as UploadedFile[]
+  });
+
+  const fetchProfile = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('estates')
@@ -67,42 +97,15 @@ export default function EstateProfile() {
         contact_email: data.contact_email || '',
         website_url: data.website_url || '',
         operating_hours: data.operating_hours || { start: '06:00', end: '23:00' },
-        images: data.images || [],
+        images: data.images || []
       });
-    } catch (error: unknown) {
-      if (error instanceof Error) {
-        console.error('Error fetching profile:', error);
-        toast.error('Failed to load estate profile');
-      } else {
-        console.error('Error fetching profile:', error);
-        toast.error('Failed to load estate profile');
-      }
+    } catch (error) {
+      console.error('Error fetching profile:', error);
+      toast.error('Failed to load estate profile');
     } finally {
       setLoading(false);
     }
-  }, [user]);
-
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [profile, setProfile] = useState<EstateProfile | null>(null);
-  const [formData, setFormData] = useState({
-    name: '',
-    location: '',
-    description: '',
-    total_units: 0,
-    latitude: '',
-    longitude: '',
-    amenities: [] as string[],
-    estate_type: '',
-    contact_phone: '',
-    contact_email: '',
-    website_url: '',
-    operating_hours: {
-      start: '06:00',
-      end: '23:00'
-    },
-    images: [] as string[],
-  });
+  }, [user?.id]);
 
   useEffect(() => {
     if (user) {
@@ -140,14 +143,10 @@ export default function EstateProfile() {
 
       toast.success('Estate profile updated successfully');
       fetchProfile();
-    } catch (error: unknown) {
-      if (error instanceof Error) {
-        console.error('Error updating profile:', error);
-        toast.error('Failed to update estate profile');
-      } else {
-        console.error('Error updating profile:', error);
-        toast.error('Failed to update estate profile');
-      }
+    } catch (error) {
+      const err = error as ErrorResponse;
+      console.error('Error updating profile:', err);
+      toast.error('Failed to update estate profile');
     } finally {
       setSaving(false);
     }
@@ -167,7 +166,7 @@ export default function EstateProfile() {
   };
 
   const handleImagesChange = (files: UploadedFile[]) => {
-  setFormData(prev => ({ ...prev, images: files.map(f => f.url) }));
+    setFormData(prev => ({ ...prev, images: files }));
   };
 
   if (loading) {
@@ -342,7 +341,7 @@ export default function EstateProfile() {
               title="Estate Photos"
               description="Upload photos of your estate (max 10 files, 5MB each)"
               onFilesChange={handleImagesChange}
-              existingFiles={formData.images as unknown as UploadedFile[]}
+              existingFiles={formData.images}
             />
           </CardContent>
         </Card>

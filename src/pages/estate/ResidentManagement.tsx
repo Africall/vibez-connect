@@ -1,11 +1,11 @@
-import React from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
+import { ErrorResponse } from '@/types/common';
 
 interface Resident {
   id: string;
@@ -23,7 +23,7 @@ export default function ResidentManagement({ estateId }: ResidentManagementProps
   const [residents, setResidents] = useState<Resident[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchResidents = React.useCallback(async () => {
+  const fetchResidents = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('estate_residents')
@@ -33,12 +33,8 @@ export default function ResidentManagement({ estateId }: ResidentManagementProps
 
       if (error) throw error;
       setResidents(data || []);
-    } catch (error: unknown) {
-      if (error instanceof Error) {
-        console.error('Error fetching residents:', error);
-      } else {
-        console.error('Error fetching residents:', error);
-      }
+    } catch (error) {
+      console.error('Error fetching residents:', error);
     } finally {
       setLoading(false);
     }
@@ -47,8 +43,6 @@ export default function ResidentManagement({ estateId }: ResidentManagementProps
   useEffect(() => {
     fetchResidents();
   }, [estateId, fetchResidents]);
-
-  // Removed duplicate fetchResidents; now only useCallback version exists
 
   const approveResident = async (residentId: string) => {
     try {
@@ -60,12 +54,10 @@ export default function ResidentManagement({ estateId }: ResidentManagementProps
       if (error) throw error;
       toast.success('Resident approved');
       fetchResidents();
-    } catch (error: unknown) {
-      if (error instanceof Error) {
-        toast.error('Failed to approve resident');
-      } else {
-        toast.error('Failed to approve resident');
-      }
+    } catch (error) {
+      const err = error as ErrorResponse;
+      console.error('Failed to approve resident:', err);
+      toast.error('Failed to approve resident');
     }
   };
 
@@ -81,12 +73,10 @@ export default function ResidentManagement({ estateId }: ResidentManagementProps
       if (error) throw error;
       toast.success('Resident removed');
       fetchResidents();
-    } catch (error: unknown) {
-      if (error instanceof Error) {
-        toast.error('Failed to remove resident');
-      } else {
-        toast.error('Failed to remove resident');
-      }
+    } catch (error) {
+      const err = error as ErrorResponse;
+      console.error('Failed to remove resident:', err);
+      toast.error('Failed to remove resident');
     }
   };
 
