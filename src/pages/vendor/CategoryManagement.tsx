@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Plus, Edit, Trash2, GripVertical, Layers, FolderTree } from 'lucide-react';
 import { toast } from 'sonner';
 import { VendorCategory, VendorSubcategory } from '@/types/database';
+import { ErrorResponse } from '@/types/common';
 
 interface CategoryManagementProps {
   vendorId: string;
@@ -873,13 +874,35 @@ export default function CategoryManagement({ vendorId, operationalCategory }: Ca
   
   const [selectedParentCategory, setSelectedParentCategory] = useState<string>('');
 
-  useEffect(() => {
-    if (vendorId) {
-      fetchVendorProfile();
+  const fetchCategoriesAndSubcategories = useCallback(async () => {
+    try {
+      const { data: categoriesData, error: categoriesError } = await supabase
+        .from('vendor_categories')
+        .select('*')
+        .eq('vendor_id', vendorId)
+        .order('display_order', { ascending: true });
+
+      if (categoriesError) throw categoriesError;
+      setCategories(categoriesData || []);
+
+      const { data: subcategoriesData, error: subcategoriesError } = await supabase
+        .from('vendor_subcategories')
+        .select('*')
+        .eq('vendor_id', vendorId)
+        .order('display_order', { ascending: true });
+
+      if (subcategoriesError) throw subcategoriesError;
+      setSubcategories(subcategoriesData || []);
+    } catch (error) {
+      const err = error as ErrorResponse;
+      console.error('Error fetching categories and subcategories:', err);
+      toast.error('Failed to load categories');
+    } finally {
+      setLoading(false);
     }
   }, [vendorId]);
 
-  const fetchVendorProfile = async () => {
+  const fetchVendorProfile = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('vendor_profiles')
@@ -891,42 +914,19 @@ export default function CategoryManagement({ vendorId, operationalCategory }: Ca
 
       setFetchedOperationalCategory(data?.operational_category || null);
       fetchCategoriesAndSubcategories();
-    } catch (error: any) {
-      console.error('Error fetching vendor profile:', error);
+    } catch (error) {
+      const err = error as ErrorResponse;
+      console.error('Error fetching vendor profile:', err);
       toast.error('Failed to load vendor profile');
       setLoading(false);
     }
-  };
+  }, [vendorId, fetchCategoriesAndSubcategories]);
 
-  const fetchCategoriesAndSubcategories = async () => {
-    try {
-      setLoading(true);
-
-      const { data: categoriesData, error: categoriesError } = await supabase
-        .from('vendor_categories')
-        .select('*')
-        .eq('vendor_id', vendorId)
-        .order('display_order', { ascending: true });
-
-      if (categoriesError) throw categoriesError;
-
-      const { data: subcategoriesData, error: subcategoriesError } = await supabase
-        .from('vendor_subcategories')
-        .select('*')
-        .eq('vendor_id', vendorId)
-        .order('display_order', { ascending: true });
-
-      if (subcategoriesError) throw subcategoriesError;
-
-      setCategories(categoriesData || []);
-      setSubcategories(subcategoriesData || []);
-    } catch (error: any) {
-      console.error('Error fetching categories:', error);
-      toast.error('Failed to load categories');
-    } finally {
-      setLoading(false);
+  useEffect(() => {
+    if (vendorId) {
+      fetchVendorProfile();
     }
-  };
+  }, [vendorId, fetchVendorProfile]);
 
   const generateSlug = (name: string) => {
     return name
@@ -972,9 +972,10 @@ export default function CategoryManagement({ vendorId, operationalCategory }: Ca
       setCategoryDialogOpen(false);
       resetCategoryForm();
       fetchCategoriesAndSubcategories();
-    } catch (error: any) {
+    } catch (error) {
+      const err = error as ErrorResponse;
       toast.error('Failed to save category', {
-        description: error.message,
+        description: err.message,
       });
     }
   };
@@ -1022,9 +1023,10 @@ export default function CategoryManagement({ vendorId, operationalCategory }: Ca
       setSubcategoryDialogOpen(false);
       resetSubcategoryForm();
       fetchCategoriesAndSubcategories();
-    } catch (error: any) {
+    } catch (error) {
+      const err = error as ErrorResponse;
       toast.error('Failed to save subcategory', {
-        description: error.message,
+        description: err.message,
       });
     }
   };
@@ -1039,7 +1041,9 @@ export default function CategoryManagement({ vendorId, operationalCategory }: Ca
       if (error) throw error;
       toast.success(`Category ${!category.is_active ? 'activated' : 'deactivated'}`);
       fetchCategoriesAndSubcategories();
-    } catch (error: any) {
+    } catch (error) {
+      const err = error as ErrorResponse;
+      console.error('Failed to update category:', err);
       toast.error('Failed to update category');
     }
   };
@@ -1056,7 +1060,9 @@ export default function CategoryManagement({ vendorId, operationalCategory }: Ca
       if (error) throw error;
       toast.success('Category deleted');
       fetchCategoriesAndSubcategories();
-    } catch (error: any) {
+    } catch (error) {
+      const err = error as ErrorResponse;
+      console.error('Failed to delete category:', err);
       toast.error('Failed to delete category');
     }
   };
@@ -1073,7 +1079,9 @@ export default function CategoryManagement({ vendorId, operationalCategory }: Ca
       if (error) throw error;
       toast.success('Subcategory deleted');
       fetchCategoriesAndSubcategories();
-    } catch (error: any) {
+    } catch (error) {
+      const err = error as ErrorResponse;
+      console.error('Failed to delete subcategory:', err);
       toast.error('Failed to delete subcategory');
     }
   };
