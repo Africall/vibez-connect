@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowLeft, Bell, Lock, Globe, Moon, Sun, Trash, User, Phone, Mail, Camera, Save, Loader2, CalendarDays, Users, Utensils } from "lucide-react";
+import { ArrowLeft, Bell, Lock, Globe, Moon, Sun, Trash, User, Phone, Mail, Save, Loader2, CalendarDays, Users, Utensils } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
