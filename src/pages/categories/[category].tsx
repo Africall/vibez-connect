@@ -9,11 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ArrowLeft, Search, Filter, Star, Clock, MapPin, Store, Package, TrendingUp, Award, ShoppingBag } from 'lucide-react';
 import { SUBCATEGORY_OPTIONS } from '@/lib/categories';
 import { 
-  isVendorOpen, 
-  calculateAverageRating,
   calculateDeliveryFee,
   calculateDeliveryTime,
-  calculateDistance
 } from '@/lib/vendorUtils';
 import { vendors as staticVendors } from '@/data/vendors';
 

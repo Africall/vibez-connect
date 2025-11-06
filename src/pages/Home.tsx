@@ -76,7 +76,8 @@ const Home = () => {
         // if they have a real estate_id
         if (pref && pref.estate_id) {
           // prefer joined estate name if available
-          const estateName = pref.estates?.name || pref.apartment_name || "Selected Estate";
+          // Note: estates is a joined object from Supabase, accessed as an array join
+          const estateName = pref.estates?.[0]?.name || pref.apartment_name || "Selected Estate";
 
           setCurrentApartment({
             id: pref.estate_id,
@@ -108,7 +109,7 @@ const Home = () => {
       try {
         setLoadingVendors(true);
         
-        let query = supabase
+        const query = supabase
           .from('vendor_profiles')
           .select('*')
           .eq('is_approved', true)
@@ -117,17 +118,24 @@ const Home = () => {
 
         // Filter by estate if user has selected one
         if (currentApartment && currentApartment.id !== 'general-location') {
-          query = query.eq('estate_id', currentApartment.id);
+          const { data, error } = await query.eq('estate_id', currentApartment.id).limit(12);
+
+          if (error) {
+            console.error('Error fetching vendors:', error);
+            throw error;
+          }
+
+          setVendors(data || []);
+        } else {
+          const { data, error } = await query.limit(12);
+
+          if (error) {
+            console.error('Error fetching vendors:', error);
+            throw error;
+          }
+
+          setVendors(data || []);
         }
-
-        const { data, error } = await query.limit(12);
-
-        if (error) {
-          console.error('Error fetching vendors:', error);
-          throw error;
-        }
-
-        setVendors(data || []);
       } catch (error) {
         console.error('Failed to load vendors:', error);
         // Don't show toast error, just silently fail
@@ -147,7 +155,7 @@ const Home = () => {
       try {
         setLoadingCategories(true);
 
-        let query = supabase
+        const query = supabase
           .from('vendor_categories')
           .select('name')
           .eq('is_active', true);

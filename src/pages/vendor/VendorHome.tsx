@@ -225,7 +225,7 @@ export default function VendorHome() {
 
   return (
     <div className="min-h-screen bg-background">
-      <VendorNavbar vendor={{ ...vendor, slug: vendorSlug, vendorCategories: dbCategories, logo: vendor.cover_image_url || vendor.logo_url, business_name: vendor.business_name }} />
+      <VendorNavbar vendor={{ ...vendor, slug: vendorSlug, vendor_categories: dbCategories }} />
 
       <div className="max-w-7xl mx-auto px-6 py-8">
         {/* Hero Banner */}
