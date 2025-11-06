@@ -5,6 +5,7 @@ import { Badge } from '../../components/ui/badge';
 import { Clock, Eye, Check, X, Phone, MessageSquare, MapPin, Navigation, Package } from 'lucide-react';
 import { fetchActiveDeliveries, getRiderProfileId, type ActiveDelivery } from '../../lib/riderDeliveries';
 import { toast } from 'sonner';
+import { ErrorResponse } from '@/types/common';
 
 interface ActiveDeliveriesProps {
   riderId?: string; // Optional, will fetch from profile if not provided
@@ -25,14 +26,10 @@ export function ActiveDeliveries({ riderId }: ActiveDeliveriesProps) {
 
       const data = await fetchActiveDeliveries(profileId);
       setDeliveries(data);
-    } catch (error: unknown) {
-      if (error instanceof Error) {
-        console.error('Failed to load active deliveries:', error);
-        toast.error('Failed to load active deliveries');
-      } else {
-        console.error('Failed to load active deliveries:', error);
-        toast.error('Failed to load active deliveries');
-      }
+    } catch (error) {
+      const err = error as ErrorResponse;
+      console.error('Failed to load active deliveries:', err);
+      toast.error('Failed to load active deliveries');
     } finally {
       setLoading(false);
     }

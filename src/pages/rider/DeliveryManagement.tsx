@@ -1,5 +1,4 @@
-import React from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -7,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
 import { MapPin, Package } from 'lucide-react';
+import { ErrorResponse, DeliveryUpdate, BadgeVariant } from '@/types/common';
 
 interface Delivery {
   id: string;
@@ -29,7 +29,7 @@ export default function DeliveryManagement({ riderId }: DeliveryManagementProps)
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchDeliveries = React.useCallback(async () => {
+  const fetchDeliveries = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('deliveries')
@@ -45,12 +45,8 @@ export default function DeliveryManagement({ riderId }: DeliveryManagementProps)
 
       if (error) throw error;
       setDeliveries(data || []);
-    } catch (error: unknown) {
-      if (error instanceof Error) {
-        console.error('Error fetching deliveries:', error);
-      } else {
-        console.error('Error fetching deliveries:', error);
-      }
+    } catch (error) {
+      console.error('Error fetching deliveries:', error);
     } finally {
       setLoading(false);
     }
@@ -58,6 +54,7 @@ export default function DeliveryManagement({ riderId }: DeliveryManagementProps)
 
   useEffect(() => {
     fetchDeliveries();
+    
     // Subscribe to real-time updates
     const channel = supabase
       .channel('rider-deliveries')
@@ -80,11 +77,10 @@ export default function DeliveryManagement({ riderId }: DeliveryManagementProps)
     };
   }, [riderId, fetchDeliveries]);
 
-  // Removed duplicate fetchDeliveries; now only useCallback version exists
-
   const updateDeliveryStatus = async (deliveryId: string, newStatus: string) => {
     try {
-      const updates: Record<string, unknown> = { status: newStatus };
+      const updates: DeliveryUpdate & Record<string, string> = { status: newStatus };
+      
       if (newStatus === 'picked_up') {
         updates.pickup_time = new Date().toISOString();
       } else if (newStatus === 'delivered') {
@@ -99,23 +95,21 @@ export default function DeliveryManagement({ riderId }: DeliveryManagementProps)
       if (error) throw error;
       toast.success(`Delivery ${newStatus.replace('_', ' ')}`);
       fetchDeliveries();
-    } catch (error: unknown) {
-      if (error instanceof Error) {
-        toast.error('Failed to update delivery');
-      } else {
-        toast.error('Failed to update delivery');
-      }
+    } catch (error) {
+      const err = error as ErrorResponse;
+      console.error('Update error:', err);
+      toast.error('Failed to update delivery');
     }
   };
 
   const getStatusBadge = (status: string) => {
-    const statusColors: Record<string, 'secondary' | 'default'> = {
+    const statusColors: Record<string, BadgeVariant> = {
       assigned: 'secondary',
       picked_up: 'default',
       in_transit: 'default',
       delivered: 'default',
     };
-    return <Badge variant={statusColors[status] || 'default'}>{status.replace('_', ' ').toUpperCase()}</Badge>;
+    return <Badge variant={statusColors[status] || 'secondary'}>{status.replace('_', ' ').toUpperCase()}</Badge>;
   };
 
   const filterDeliveries = (status: string) => {
