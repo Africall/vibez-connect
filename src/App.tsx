@@ -3,6 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { ThemeProvider } from "@/components/theme-provider";
 import { CartProvider } from "./contexts/CartContext";
 import { ApartmentProvider } from "./contexts/ApartmentContext";
 import { AddressProvider } from "./contexts/AddressContext";
@@ -24,8 +25,6 @@ import UserManagement from "./pages/admin/UserManagement";
 import VendorApprovals from "./pages/admin/VendorApprovals";
 import EstateApprovals from "./pages/admin/EstateApprovals";
 import RiderApprovals from "./pages/admin/RiderApprovals";
-import DatabaseCheck from "./pages/admin/DatabaseCheck";
-import SeedDemoData from "./pages/admin/SeedDemoData";
 
 // Role-specific dashboards
 import RiderDashboard from "./pages/rider/RiderDashboard";
@@ -126,13 +125,14 @@ const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <ApartmentProvider>
-      <CartProvider>
-        <AddressProvider>
-          <TooltipProvider>
-          <Toaster />
-          <Sonner />
-          <BrowserRouter>
+    <ThemeProvider defaultTheme="system" storageKey="mtaaloop-ui-theme">
+      <ApartmentProvider>
+        <CartProvider>
+          <AddressProvider>
+            <TooltipProvider>
+              <Toaster />
+              <Sonner />
+              <BrowserRouter>
       <Routes>
         <Route path="/" element={<Index />} />
         <Route path="/admin/login" element={<AdminLogin />} />
@@ -297,16 +297,6 @@ const App = () => (
                 <RiderApprovals />
               </ProtectedRoute>
             } />
-            <Route path="/admin/database-check" element={
-              <ProtectedRoute requiredRole="admin">
-                <DatabaseCheck />
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/seed-demo-data" element={
-              <ProtectedRoute requiredRole="admin">
-                <SeedDemoData />
-              </ProtectedRoute>
-            } />
 
             {/* Vendor routes */}
             <Route path="/vendor/dashboard" element={
@@ -408,6 +398,7 @@ const App = () => (
         </AddressProvider>
     </CartProvider>
     </ApartmentProvider>
+    </ThemeProvider>
   </QueryClientProvider>
 );
 

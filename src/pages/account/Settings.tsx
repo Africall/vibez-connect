@@ -1,10 +1,18 @@
 import { Link } from "react-router-dom";
-import { ArrowLeft, Bell, Lock, Globe, Moon, Trash } from "lucide-react";
+import { ArrowLeft, Bell, Lock, Globe, Moon, Sun, Trash } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
+import { useTheme } from "@/components/theme-provider";
 
 const Settings = () => {
+  const { theme, setTheme } = useTheme();
+  const isDark = theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+
+  const handleThemeToggle = () => {
+    setTheme(isDark ? "light" : "dark");
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <div className="container px-4 py-6 max-w-4xl mx-auto">
@@ -70,13 +78,20 @@ const Settings = () => {
             </h3>
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium">Dark Mode</p>
-                  <p className="text-sm text-muted-foreground">
-                    Toggle dark theme
-                  </p>
+                <div className="flex items-center gap-3">
+                  {isDark ? (
+                    <Moon className="h-5 w-5 text-primary" />
+                  ) : (
+                    <Sun className="h-5 w-5 text-primary" />
+                  )}
+                  <div>
+                    <p className="font-medium">Dark Mode</p>
+                    <p className="text-sm text-muted-foreground">
+                      {isDark ? "Currently using dark theme" : "Currently using light theme"}
+                    </p>
+                  </div>
                 </div>
-                <Switch />
+                <Switch checked={isDark} onCheckedChange={handleThemeToggle} />
               </div>
             </div>
           </Card>
