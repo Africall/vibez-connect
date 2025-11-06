@@ -291,38 +291,6 @@ export default function VendorHome() {
             <p className="text-muted-foreground">This vendor hasn't added any products yet. Check back soon!</p>
           </div>
         )}
-
-        {/* Shop by Category */}
-        <section>
-          <h3 className="text-2xl font-bold mb-6">Shop by Category</h3>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {dbCategories.map(category => {
-              const Icon = category.icon;
-              return (
-                <button
-                  key={category.id}
-                  onClick={() => {
-                    if (category.slug === 'all') {
-                      // Scroll to top for "All Products"
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    } else {
-                      navigate(`/vendor/${vendorSlug}/category/${category.slug}`);
-                    }
-                  }}
-                  className="bg-card border rounded-xl p-6 hover:border-primary hover:shadow-lg transition-all"
-                >
-                  <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-3">
-                    <Icon className="h-8 w-8 text-primary" />
-                  </div>
-                  <h4 className="font-semibold text-center">{category.name}</h4>
-                  <p className="text-sm text-muted-foreground text-center mt-1">
-                    {category.productCount} items
-                  </p>
-                </button>
-              );
-            })}
-          </div>
-        </section>
       </div>
 
       {/* Floating Cart Button */}
