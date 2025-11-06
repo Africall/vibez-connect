@@ -127,6 +127,8 @@ import AnalyticsDashboard from "./pages/vendor/AnalyticsDashboard";
 import CommunicationsHub from "./pages/vendor/CommunicationsHub";
 import VendorStaff from "./pages/vendor/VendorStaff";
 import VendorSettings from "./pages/vendor/VendorSettings";
+import SupportLiveChat from "./pages/SupportLiveChat";
+
 
 const queryClient = new QueryClient();
 
@@ -312,6 +314,7 @@ const App = () => (
             <Route path="/subcategory/party-supplies" element={<PartySupplies />} />
             <Route path="/subcategory/photography" element={<Photography />} />
             <Route path="/subcategory/entertainment" element={<Entertainment />} />
+            <Route path="/support" element={<SupportLiveChat />} />
             
             {/* Admin routes */}
             <Route path="/admin/dashboard" element={

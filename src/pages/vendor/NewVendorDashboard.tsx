@@ -296,6 +296,9 @@ export default function NewVendorDashboard() {
               <Users className="h-4 w-4" />
               Staff
             </Button>
+            <Button onClick={() => navigate('/support')}>
+              Live Support
+            </Button>
           </div>
         </div>
       </header>
