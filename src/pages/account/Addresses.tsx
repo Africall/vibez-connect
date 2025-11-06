@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Dialog,
@@ -75,27 +75,7 @@ const Addresses = () => {
     is_default: false,
   });
 
-  useEffect(() => {
-    fetchAddresses();
-    fetchEstates();
-  }, []);
-
-  const fetchEstates = async () => {
-    try {
-      const { data, error } = await supabase
-        .from("estates")
-        .select("id, name, location")
-        .eq("is_active", true)
-        .order("name");
-
-      if (error) throw error;
-      setEstates(data || []);
-    } catch (error) {
-      console.error("Error fetching estates:", error);
-    }
-  };
-
-  const fetchAddresses = async () => {
+  const fetchAddresses = useCallback(async () => {
     try {
       setLoading(true);
       const { data: { user }, error: userError } = await supabase.auth.getUser();
@@ -129,7 +109,27 @@ const Addresses = () => {
     } finally {
       setLoading(false);
     }
+  }, [toast]);
+
+  const fetchEstates = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("estates")
+        .select("id, name, location")
+        .eq("is_active", true)
+        .order("name");
+
+      if (error) throw error;
+      setEstates(data || []);
+    } catch (error) {
+      console.error("Error fetching estates:", error);
+    }
   };
+
+  useEffect(() => {
+    fetchAddresses();
+    fetchEstates();
+  }, [fetchAddresses]);
 
   const openAddDialog = () => {
     setEditingAddress(null);
@@ -473,7 +473,7 @@ const Addresses = () => {
               <Label htmlFor="address_type">Address Type</Label>
               <Select
                 value={formData.address_type}
-                onValueChange={(value: any) => setFormData({ ...formData, address_type: value })}
+                onValueChange={(value: "home" | "work" | "other") => setFormData({ ...formData, address_type: value })}
               >
                 <SelectTrigger>
                   <SelectValue />

@@ -17,6 +17,13 @@ import { Card } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 
+interface UserMetadata {
+  full_name?: string;
+  name?: string;
+  phone?: string;
+  phone_number?: string;
+}
+
 interface ProfileData {
   name: string;
   email: string;
@@ -85,15 +92,16 @@ const Account = () => {
           });
         } else {
           // Fallback to user metadata if profile doesn't exist yet
+          const metadata = user.user_metadata as UserMetadata;
           const fullName =
-            (user.user_metadata as any)?.full_name ||
-            (user.user_metadata as any)?.name ||
+            metadata?.full_name ||
+            metadata?.name ||
             user.email?.split("@")[0] ||
             "MtaaLoop User";
 
           const phone =
-            (user.user_metadata as any)?.phone ||
-            (user.user_metadata as any)?.phone_number ||
+            metadata?.phone ||
+            metadata?.phone_number ||
             "";
 
           setProfile({
