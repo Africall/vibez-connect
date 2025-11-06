@@ -1,33 +1,85 @@
+import { useEffect, useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Target, Clock, TrendingUp, Star } from 'lucide-react';
 
+interface InsightsData {
+  peakHours: string;
+  avgDeliveryTime: number;
+  weekendBonus: number;
+  rating: number;
+  weeklyDeliveries: number;
+  weeklyEarnings: number;
+  monthlyEarnings: number;
+  monthlyTarget: number;
+  weeklyTarget: number;
+  ratingTarget: number;
+}
+
 export default function RiderBusinessInsights() {
+  const { user } = useAuth();
+  const [loading, setLoading] = useState(true);
+  const [insightsData, setInsightsData] = useState<InsightsData>({
+    peakHours: '12-2 PM, 6-8 PM',
+    avgDeliveryTime: 22,
+    weekendBonus: 35,
+    rating: 4.7,
+    weeklyDeliveries: 24,
+    weeklyEarnings: 4200,
+    monthlyEarnings: 16800,
+    monthlyTarget: 20000,
+    weeklyTarget: 30,
+    ratingTarget: 5.0
+  });
+
+  useEffect(() => {
+    if (user) {
+      fetchInsightsData();
+    }
+  }, [user]);
+
+  const fetchInsightsData = async () => {
+    // Use hardcoded dummy data as requested
+    setTimeout(() => {
+      setLoading(false);
+    }, 1000);
+  };
+
   const insights = [
     {
       icon: <Target className="h-5 w-5 text-blue-600" />,
       title: 'Peak Hours',
-      description: 'Most deliveries happen during lunch (12-2 PM) and evening (6-8 PM). Focus on these times to maximize earnings.',
+      description: `Most deliveries happen around ${insightsData.peakHours}. Focus on these times to maximize earnings.`,
       color: 'bg-blue-50 border-blue-200'
     },
     {
       icon: <Clock className="h-5 w-5 text-green-600" />,
       title: 'Fast Deliveries',
-      description: 'Your average delivery time is 22 minutes. Deliveries under 25 minutes typically get better ratings.',
+      description: `Your average delivery time is ${insightsData.avgDeliveryTime} minutes. Deliveries under 25 minutes typically get better ratings.`,
       color: 'bg-green-50 border-green-200'
     },
     {
       icon: <TrendingUp className="h-5 w-5 text-purple-600" />,
       title: 'Weekend Bonus',
-      description: 'Weekend deliveries can earn up to 35% more. Consider working weekends to boost your income.',
+      description: `Weekend deliveries earn ${insightsData.weekendBonus}% more than weekdays. Consider working weekends to boost your income.`,
       color: 'bg-purple-50 border-purple-200'
     },
     {
       icon: <Star className="h-5 w-5 text-amber-600" />,
       title: 'Customer Satisfaction',
-      description: 'Maintain your 4.7 rating by staying responsive and delivering on time. Good ratings lead to more orders.',
+      description: `Maintain your ${insightsData.rating} rating by staying responsive and delivering on time. Good ratings lead to more orders.`,
       color: 'bg-amber-50 border-amber-200'
     }
   ];
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -69,19 +121,19 @@ export default function RiderBusinessInsights() {
             <CardContent>
               <div className="grid grid-cols-2 gap-4">
                 <div className="text-center p-4 bg-green-50 rounded-lg">
-                  <div className="text-2xl font-bold text-green-700">24</div>
+                  <div className="text-2xl font-bold text-green-700">{insightsData.weeklyDeliveries}</div>
                   <div className="text-sm text-green-600">Deliveries</div>
                 </div>
                 <div className="text-center p-4 bg-blue-50 rounded-lg">
-                  <div className="text-2xl font-bold text-blue-700">KES 4,200</div>
+                  <div className="text-2xl font-bold text-blue-700">KES {insightsData.weeklyEarnings.toLocaleString()}</div>
                   <div className="text-sm text-blue-600">Earnings</div>
                 </div>
                 <div className="text-center p-4 bg-purple-50 rounded-lg">
-                  <div className="text-2xl font-bold text-purple-700">4.7</div>
+                  <div className="text-2xl font-bold text-purple-700">{insightsData.rating}</div>
                   <div className="text-sm text-purple-600">Rating</div>
                 </div>
                 <div className="text-center p-4 bg-orange-50 rounded-lg">
-                  <div className="text-2xl font-bold text-orange-700">22min</div>
+                  <div className="text-2xl font-bold text-orange-700">{insightsData.avgDeliveryTime}min</div>
                   <div className="text-sm text-orange-600">Avg Time</div>
                 </div>
               </div>
@@ -99,30 +151,30 @@ export default function RiderBusinessInsights() {
               <div>
                 <div className="flex justify-between text-sm mb-2">
                   <span>Weekly Deliveries</span>
-                  <span className="font-medium">24/30</span>
+                  <span className="font-medium">{insightsData.weeklyDeliveries}/{insightsData.weeklyTarget}</span>
                 </div>
                 <div className="w-full bg-gray-200 rounded-full h-2.5">
-                  <div className="bg-blue-600 h-2.5 rounded-full" style={{ width: '80%' }} />
+                  <div className="bg-blue-600 h-2.5 rounded-full" style={{ width: `${Math.min((insightsData.weeklyDeliveries / insightsData.weeklyTarget) * 100, 100)}%` }} />
                 </div>
               </div>
 
               <div>
                 <div className="flex justify-between text-sm mb-2">
                   <span>Monthly Earnings</span>
-                  <span className="font-medium">KES 16,800/20,000</span>
+                  <span className="font-medium">KES {insightsData.monthlyEarnings.toLocaleString()}/{insightsData.monthlyTarget.toLocaleString()}</span>
                 </div>
                 <div className="w-full bg-gray-200 rounded-full h-2.5">
-                  <div className="bg-green-600 h-2.5 rounded-full" style={{ width: '84%' }} />
+                  <div className="bg-green-600 h-2.5 rounded-full" style={{ width: `${Math.min((insightsData.monthlyEarnings / insightsData.monthlyTarget) * 100, 100)}%` }} />
                 </div>
               </div>
 
               <div>
                 <div className="flex justify-between text-sm mb-2">
                   <span>Rating Target</span>
-                  <span className="font-medium">4.7/5.0</span>
+                  <span className="font-medium">{insightsData.rating}/{insightsData.ratingTarget}</span>
                 </div>
                 <div className="w-full bg-gray-200 rounded-full h-2.5">
-                  <div className="bg-purple-600 h-2.5 rounded-full" style={{ width: '94%' }} />
+                  <div className="bg-purple-600 h-2.5 rounded-full" style={{ width: `${(insightsData.rating / insightsData.ratingTarget) * 100}%` }} />
                 </div>
               </div>
             </CardContent>

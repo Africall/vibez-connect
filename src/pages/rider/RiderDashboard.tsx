@@ -90,6 +90,10 @@ export default function RiderDashboard() {
   const [activeDeliveries, setActiveDeliveries] = useState<ActiveDelivery[]>([]);
   const [loadingActive, setLoadingActive] = useState(false);
 
+  // Recent deliveries state
+  const [recentDeliveries, setRecentDeliveries] = useState<any[]>([]);
+  const [loadingRecent, setLoadingRecent] = useState(false);
+
   const { delivery, loading: deliveryLoading, updating, error: deliveryError, advance } = useActiveDelivery();
 
   // load initial status from Supabase once
@@ -185,6 +189,7 @@ export default function RiderDashboard() {
   useEffect(() => {
     if (riderProfileId) {
       loadActiveDeliveries();
+      loadRecentDeliveries();
     }
   }, [riderProfileId]);
 
@@ -198,6 +203,42 @@ export default function RiderDashboard() {
       console.error('Failed to load active deliveries:', error);
     } finally {
       setLoadingActive(false);
+    }
+  };
+
+  const loadRecentDeliveries = async () => {
+    if (!riderProfileId) return;
+    setLoadingRecent(true);
+    try {
+      const { data, error } = await supabase
+        .from('deliveries')
+        .select(`
+          id,
+          status,
+          delivery_fee,
+          created_at,
+          pickup_time,
+          delivery_time,
+          orders (
+            id,
+            total_amount,
+            delivery_address,
+            vendor_profiles (
+              business_name
+            )
+          )
+        `)
+        .eq('rider_id', riderProfileId)
+        .eq('status', 'delivered')
+        .order('delivery_time', { ascending: false })
+        .limit(5);
+
+      if (error) throw error;
+      setRecentDeliveries(data || []);
+    } catch (error) {
+      console.error('Failed to load recent deliveries:', error);
+    } finally {
+      setLoadingRecent(false);
     }
   };
 
@@ -325,12 +366,13 @@ export default function RiderDashboard() {
           {/* Navigation Tabs */}
           <div className="mt-2 sm:mt-4">
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="grid w-full grid-cols-5 h-auto">
+              <TabsList className="grid w-full grid-cols-6 h-auto">
                 <TabsTrigger value="overview" className="text-xs sm:text-sm px-1 sm:px-3">Overview</TabsTrigger>
                 <TabsTrigger value="active-orders" className="text-xs sm:text-sm px-1 sm:px-3">Active Orders</TabsTrigger>
                 <TabsTrigger value="customers" className="text-xs sm:text-sm px-1 sm:px-3">Customers</TabsTrigger>
                 <TabsTrigger value="analytics" className="text-xs sm:text-sm px-1 sm:px-3">Analytics</TabsTrigger>
                 <TabsTrigger value="insights" className="text-xs sm:text-sm px-1 sm:px-3">Insights</TabsTrigger>
+                <TabsTrigger value="offers" className="text-xs sm:text-sm px-1 sm:px-3">Offers</TabsTrigger>
               </TabsList>
             </Tabs>
           </div>
@@ -502,28 +544,41 @@ export default function RiderDashboard() {
 
                   <Card>
                     <CardHeader>
-                      <CardTitle>Current Location</CardTitle>
+                      <CardTitle>Recent Deliveries</CardTitle>
                     </CardHeader>
                     <CardContent>
-                      {currentLocation ? (
-                        <div className="space-y-2">
-                          <p className="text-sm text-muted-foreground">
-                            Lat: {currentLocation.lat.toFixed(6)}
-                          </p>
-                          <p className="text-sm text-muted-foreground">
-                            Lng: {currentLocation.lng.toFixed(6)}
-                          </p>
-                          <p className="text-sm text-muted-foreground">
-                            Accuracy:{' '}
-                            {currentLocation.accuracy
-                              ? `${currentLocation.accuracy}m`
-                              : 'N/A'}
-                          </p>
+                      {loadingRecent ? (
+                        <p className="text-sm text-muted-foreground">Loading...</p>
+                      ) : recentDeliveries.length > 0 ? (
+                        <div className="space-y-3">
+                          {recentDeliveries.slice(0, 3).map((delivery: any) => (
+                            <div key={delivery.id} className="flex items-center justify-between p-2 bg-gray-50 rounded-lg">
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium truncate">
+                                  {delivery.orders?.vendor_profiles?.business_name || 'Unknown Vendor'}
+                                </p>
+                                <p className="text-xs text-muted-foreground truncate">
+                                  {delivery.orders?.delivery_address || 'N/A'}
+                                </p>
+                              </div>
+                              <div className="text-right ml-2">
+                                <p className="text-sm font-medium text-green-600">
+                                  KES {delivery.delivery_fee || 0}
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                  {delivery.delivery_time ? new Date(delivery.delivery_time).toLocaleDateString() : 'N/A'}
+                                </p>
+                              </div>
+                            </div>
+                          ))}
+                          {recentDeliveries.length > 3 && (
+                            <Button variant="link" className="w-full text-xs p-0 h-auto">
+                              View All Recent Deliveries →
+                            </Button>
+                          )}
                         </div>
                       ) : (
-                        <p className="text-sm text-muted-foreground">
-                          Location not available
-                        </p>
+                        <p className="text-sm text-muted-foreground">No recent deliveries</p>
                       )}
                     </CardContent>
                   </Card>
@@ -738,6 +793,10 @@ export default function RiderDashboard() {
 
             {activeTab === 'insights' && (
               <RiderBusinessInsights />
+            )}
+
+            {activeTab === 'offers' && (
+              <RiderOffersList />
             )}
 
             {/* Communications */}
