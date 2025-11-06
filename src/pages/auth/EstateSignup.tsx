@@ -107,19 +107,15 @@ export default function EstateSignup() {
         amenities: selectedAmenities,
         is_approved: false
       });
-      if (estateError) throw estateError;
-      toast.success("Estate registration submitted successfully! You'll be notified via email once approved.");
-      navigate("/pending-approval");
-    } catch (error: unknown) {
-      if (error instanceof Error) {
-        toast.error(error.message || "An error occurred during registration");
-      } else {
-        toast.error("An error occurred during registration");
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
+    if (estateError) throw estateError;
+    toast.success("Estate registration submitted successfully! You'll be notified via email once approved.");
+    navigate("/");
+  } catch (error: any) {
+    toast.error(error.message || "An error occurred during registration");
+  } finally {
+    setLoading(false);
+  }
+};
 
   const toggleAmenity = (amenity: string) => {
     if (selectedAmenities.includes(amenity)) {
