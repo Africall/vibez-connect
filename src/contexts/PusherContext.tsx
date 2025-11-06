@@ -1,22 +1,32 @@
-// src/context/PusherContext.tsx
 import Pusher from 'pusher-js';
 import { createContext, useContext, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
 
 const PusherContext = createContext<any>(null);
 
 export function PusherProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
-    const pusher = new Pusher(import.meta.env.VITE_PUSHER_KEY, {
-      cluster: import.meta.env.VITE_PUSHER_CLUSTER,
-    });
+    const pusherKey = import.meta.env.VITE_PUSHER_KEY;
+    const pusherCluster = import.meta.env.VITE_PUSHER_CLUSTER;
 
-    const channel = pusher.subscribe('support-chat');
-    channel.bind('new-message', (data: any) => {
-      window.dispatchEvent(new CustomEvent('pusher-message', { detail: data }));
-    });
+    if (!pusherKey || !pusherCluster) {
+      console.warn('Pusher credentials not configured. Real-time features will be disabled.');
+      return;
+    }
 
-    return () => pusher.disconnect();
+    try {
+      const pusher = new Pusher(pusherKey, {
+        cluster: pusherCluster,
+      });
+
+      const channel = pusher.subscribe('support-chat');
+      channel.bind('new-message', (data: any) => {
+        window.dispatchEvent(new CustomEvent('pusher-message', { detail: data }));
+      });
+
+      return () => pusher.disconnect();
+    } catch (error) {
+      console.error('Failed to initialize Pusher:', error);
+    }
   }, []);
 
   return <PusherContext.Provider value={null}>{children}</PusherContext.Provider>;
