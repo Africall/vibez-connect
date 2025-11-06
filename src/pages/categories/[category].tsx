@@ -54,7 +54,23 @@ export default function CategoryPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedSubcategory, setSelectedSubcategory] = useState<string>('all');
 
-  const categoryName = category?.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+  // Map URL slugs to actual category names in database
+  const slugToCategoryName = (slug: string | undefined): string => {
+    if (!slug) return '';
+    const mapping: Record<string, string> = {
+      'food-drinks': 'Food & Drinks',
+      'shopping': 'Shopping',
+      'health-wellness': 'Health & Wellness',
+      'beauty-spa': 'Beauty & Spa',
+      'home-services': 'Home Services',
+      'transport-car': 'Transport & Car',
+      'living-essentials': 'Living Essentials',
+      'special-occasions': 'Special Occasions',
+    };
+    return mapping[slug] || slug.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+  };
+
+  const categoryName = slugToCategoryName(category);
   const subcategories = SUBCATEGORY_OPTIONS[categoryName || ''] || [];
 
   const fetchVendors = React.useCallback(async () => {
