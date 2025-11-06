@@ -24,6 +24,8 @@ import UserManagement from "./pages/admin/UserManagement";
 import VendorApprovals from "./pages/admin/VendorApprovals";
 import EstateApprovals from "./pages/admin/EstateApprovals";
 import RiderApprovals from "./pages/admin/RiderApprovals";
+import DatabaseCheck from "./pages/admin/DatabaseCheck";
+import SeedDemoData from "./pages/admin/SeedDemoData";
 
 // Role-specific dashboards
 import RiderDashboard from "./pages/rider/RiderDashboard";
@@ -293,6 +295,16 @@ const App = () => (
             <Route path="/admin/rider-approvals" element={
               <ProtectedRoute requiredRole="admin">
                 <RiderApprovals />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/database-check" element={
+              <ProtectedRoute requiredRole="admin">
+                <DatabaseCheck />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/seed-demo-data" element={
+              <ProtectedRoute requiredRole="admin">
+                <SeedDemoData />
               </ProtectedRoute>
             } />
 
