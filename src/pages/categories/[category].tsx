@@ -6,14 +6,25 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, Search, Filter } from 'lucide-react';
-import { SUBCATEGORY_OPTIONS } from '@/pages/vendor/CategoryManagement';
+import { ArrowLeft, Search, Filter, Star, Clock, MapPin, Store, Package, TrendingUp, Award, ShoppingBag } from 'lucide-react';
+import { SUBCATEGORY_OPTIONS } from '@/lib/categories';
 
 interface Vendor {
   id: string;
   business_name: string;
+  slug: string;
   description: string;
   operational_category: string;
+  logo_url: string | null;
+  cover_image_url: string | null;
+  tagline: string | null;
+  rating: number;
+  delivery_time: string | null;
+  delivery_fee: number | null;
+  is_open: boolean;
+  total_orders?: number;
+  total_customers?: number;
+  avg_order_value?: number;
   vendor_categories: Array<{
     name: string;
     vendor_subcategories: Array<{
@@ -25,12 +36,20 @@ interface Vendor {
     name: string;
     price: number;
     description: string;
+    image_url: string | null;
   }>;
+}
+
+interface SubcategoryGroup {
+  subcategory: string;
+  vendors: Vendor[];
 }
 
 export default function CategoryPage() {
   const { category } = useParams<{ category: string }>();
   const [vendors, setVendors] = useState<Vendor[]>([]);
+  const [subcategoryGroups, setSubcategoryGroups] = useState<SubcategoryGroup[]>([]);
+  const [vendorsWithoutSub, setVendorsWithoutSub] = useState<Vendor[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedSubcategory, setSelectedSubcategory] = useState<string>('all');
@@ -38,13 +57,7 @@ export default function CategoryPage() {
   const categoryName = category?.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
   const subcategories = SUBCATEGORY_OPTIONS[categoryName || ''] || [];
 
-  useEffect(() => {
-    if (categoryName) {
-      fetchVendors();
-    }
-  }, [categoryName]);
-
-  const fetchVendors = async () => {
+  const fetchVendors = React.useCallback(async () => {
     try {
       setLoading(true);
 
@@ -52,34 +65,55 @@ export default function CategoryPage() {
       const { data: vendorCategories, error: catError } = await supabase
         .from('vendor_categories')
         .select(`
+          id,
           vendor_id,
           name,
           vendor_profiles!inner (
             id,
             business_name,
+            slug,
             description,
-            operational_category
+            operational_category,
+            logo_url,
+            cover_image_url,
+            tagline,
+            rating,
+            delivery_time,
+            delivery_fee,
+            is_open
           )
         `)
-        .eq('name', categoryName);
+        .eq('name', categoryName)
+        .eq('is_active', true);
 
       if (catError) throw catError;
 
       if (!vendorCategories || vendorCategories.length === 0) {
         setVendors([]);
+        setSubcategoryGroups([]);
+        setVendorsWithoutSub([]);
         return;
       }
 
       const vendorIds = vendorCategories.map(vc => vc.vendor_id);
+      const categoryIds = vendorCategories.map(vc => vc.id);
 
-      // Get detailed vendor information
+      // Get detailed vendor information with products
       const { data: vendorsData, error: vendorsError } = await supabase
         .from('vendor_profiles')
         .select(`
           id,
           business_name,
+          slug,
           description,
           operational_category,
+          logo_url,
+          cover_image_url,
+          tagline,
+          rating,
+          delivery_time,
+          delivery_fee,
+          is_open,
           vendor_categories (
             name,
             vendor_subcategories (
@@ -90,20 +124,114 @@ export default function CategoryPage() {
             id,
             name,
             price,
-            description
+            description,
+            image_url
           )
         `)
-        .in('id', vendorIds);
+        .in('id', vendorIds)
+        .eq('is_approved', true)
+        .eq('is_active', true);
 
       if (vendorsError) throw vendorsError;
 
-      setVendors(vendorsData || []);
+      // Get vendor statistics (orders and customers)
+      const { data: orderStats } = await supabase
+        .from('orders')
+        .select('vendor_id, total_amount, customer_id')
+        .in('vendor_id', vendorIds);
+
+      // Calculate vendor stats
+      const vendorStatsMap = new Map();
+      if (orderStats) {
+        orderStats.forEach(order => {
+          const stats = vendorStatsMap.get(order.vendor_id) || {
+            totalOrders: 0,
+            totalRevenue: 0,
+            uniqueCustomers: new Set()
+          };
+          stats.totalOrders++;
+          stats.totalRevenue += order.total_amount;
+          stats.uniqueCustomers.add(order.customer_id);
+          vendorStatsMap.set(order.vendor_id, stats);
+        });
+      }
+
+      // Enrich vendor data with stats
+      const enrichedVendors = vendorsData?.map(vendor => {
+        const stats = vendorStatsMap.get(vendor.id);
+        return {
+          ...vendor,
+          total_orders: stats?.totalOrders || 0,
+          total_customers: stats?.uniqueCustomers.size || 0,
+          avg_order_value: stats?.totalOrders > 0 ? stats.totalRevenue / stats.totalOrders : 0
+        };
+      }) || [];
+
+      // Fetch subcategories for this category
+      const { data: subcategories, error: subError } = await supabase
+        .from('vendor_subcategories')
+        .select('id, name, vendor_id, category_id')
+        .in('category_id', categoryIds)
+        .eq('is_active', true);
+
+      if (subError) throw subError;
+
+      // Group vendors by subcategory
+      const subGroups: { [key: string]: Vendor[] } = {};
+      const vendorsWithSub = new Set<string>();
+
+      if (subcategories && subcategories.length > 0) {
+        subcategories.forEach(sub => {
+          const vendor = enrichedVendors?.find(v => v.id === sub.vendor_id);
+          if (vendor) {
+            if (!subGroups[sub.name]) {
+              subGroups[sub.name] = [];
+            }
+            subGroups[sub.name].push(vendor);
+            vendorsWithSub.add(vendor.id);
+          }
+        });
+      }
+
+      // Vendors without subcategories
+      const withoutSub = enrichedVendors?.filter(v => !vendorsWithSub.has(v.id)) || [];
+
+      // Convert to array format
+      const groupsArray = Object.entries(subGroups).map(([subcategory, vendors]) => ({
+        subcategory,
+        vendors,
+      }));
+
+      console.log('📋 Category page - Fetched vendors:', {
+        totalVendors: enrichedVendors?.length || 0,
+        withSubcategories: Object.keys(subGroups).length,
+        withoutSubcategories: withoutSub.length,
+        subcategoryGroups: groupsArray.map(g => ({
+          name: g.subcategory,
+          vendorCount: g.vendors.length,
+          vendors: g.vendors.map(v => ({
+            id: v.id,
+            name: v.business_name,
+            slug: v.slug || 'NO_SLUG'
+          }))
+        }))
+      });
+
+      setVendors(enrichedVendors || []);
+      setSubcategoryGroups(groupsArray);
+      setVendorsWithoutSub(withoutSub);
     } catch (error) {
       console.error('Error fetching vendors:', error);
     } finally {
       setLoading(false);
     }
-  };
+  }, [categoryName]);
+
+  useEffect(() => {
+    if (categoryName) {
+      fetchVendors();
+    }
+  }, [categoryName, fetchVendors]);
 
   const filteredVendors = vendors.filter(vendor => {
     const matchesSearch = vendor.business_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -129,19 +257,60 @@ export default function CategoryPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="container mx-auto px-4 py-8">
-        {/* Header */}
-        <div className="mb-8">
-          <Link to="/" className="inline-flex items-center text-muted-foreground hover:text-primary mb-4">
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to Home
-          </Link>
-
-          <h1 className="text-4xl font-bold mb-2">{categoryName}</h1>
-          <p className="text-xl text-muted-foreground">
-            Discover {filteredVendors.length} vendor{filteredVendors.length !== 1 ? 's' : ''} in this category
-          </p>
+      {/* Hero Banner */}
+      <div className="relative h-64 md:h-80 overflow-hidden bg-gradient-to-br from-primary/20 to-primary/5">
+        {(() => {
+          // Category-specific splash images
+          const categoryImages: Record<string, string> = {
+            'Food & Drinks': 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=1200&h=600&fit=crop',
+            'Shopping': 'https://images.unsplash.com/photo-1543423924-b9f161af87e4?w=1200&h=600&fit=crop',
+            'Health & Wellness': 'https://images.unsplash.com/photo-1631549916768-4119b2e5f926?w=1200&h=600&fit=crop',
+            'Beauty & Spa': 'https://images.unsplash.com/photo-1560066984-138dadb4c035?w=1200&h=600&fit=crop',
+            'Home Services': 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=1200&h=600&fit=crop',
+            'Transport & Car': 'https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?w=1200&h=600&fit=crop',
+            'Living Essentials': 'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?w=1200&h=600&fit=crop',
+            'Special Occasions': 'https://images.unsplash.com/photo-1513885535751-8b9238bd345a?w=1200&h=600&fit=crop',
+          };
+          
+          const bannerImage = categoryImages[categoryName || ''] || 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=1200&h=600&fit=crop';
+          
+          return (
+            <>
+              <img
+                src={bannerImage}
+                alt={categoryName}
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/50 to-transparent" />
+            </>
+          );
+        })()}
+        
+        {/* Hero Content */}
+        <div className="absolute inset-0 container mx-auto px-4 py-8 flex items-center">
+          <div className="max-w-3xl text-white">
+            <Link to="/" className="inline-flex items-center text-white/90 hover:text-white mb-4 transition-colors">
+              <ArrowLeft className="h-5 w-5 mr-2" />
+              Back to Home
+            </Link>
+            <h1 className="text-4xl md:text-5xl font-bold mb-3 drop-shadow-lg">{categoryName}</h1>
+            <p className="text-lg md:text-xl drop-shadow-md mb-4">
+              Discover {filteredVendors.length} vendor{filteredVendors.length !== 1 ? 's' : ''} ready to serve you
+            </p>
+            <div className="flex gap-2">
+              <Badge variant="secondary" className="text-sm py-1.5 px-3 bg-white/90 text-foreground">
+                ⚡ Fast Delivery
+              </Badge>
+              <Badge variant="secondary" className="text-sm py-1.5 px-3 bg-white/90 text-foreground">
+                🏢 In Your Building
+              </Badge>
+            </div>
+          </div>
         </div>
+      </div>
+
+      <div className="container mx-auto px-4 py-8">
+        {/* Header - Simplified since we have hero banner */}
 
         {/* Filters */}
         <div className="mb-8 flex flex-col sm:flex-row gap-4">
@@ -173,68 +342,306 @@ export default function CategoryPage() {
           )}
         </div>
 
-        {/* Vendors Grid */}
-        {filteredVendors.length === 0 ? (
-          <div className="text-center py-12">
-            <p className="text-muted-foreground text-lg">
-              No vendors found in this category.
+        {/* Vendors by Subcategories */}
+        {subcategoryGroups.length === 0 && vendorsWithoutSub.length === 0 ? (
+          <Card className="p-12 text-center">
+            <p className="text-muted-foreground mb-2">
+              No vendors found in this category yet.
             </p>
-          </div>
+            <p className="text-sm text-muted-foreground">
+              Check back soon as more vendors join MtaaLoop!
+            </p>
+          </Card>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredVendors.map((vendor) => (
-              <Card key={vendor.id} className="hover:shadow-lg transition-shadow">
-                <CardHeader>
-                  <CardTitle className="text-xl">{vendor.business_name}</CardTitle>
-                  <div className="flex flex-wrap gap-2">
-                    <Badge variant="secondary">{vendor.operational_category}</Badge>
-                    {vendor.vendor_categories.map((cat, index) => (
-                      <Badge key={index} variant="outline">{cat.name}</Badge>
-                    ))}
-                  </div>
-                </CardHeader>
+          <div className="space-y-6">
+            {/* Vendors grouped by subcategories */}
+            {subcategoryGroups.map((group) => (
+              <div key={group.subcategory}>
+                <h2 className="text-xl font-semibold mb-3">{group.subcategory}</h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {group.vendors.slice(0, 3).map((vendor) => {
+                    const link = `/vendor/${vendor.slug || vendor.id}`;
+                    const hasProducts = vendor.vendor_products && vendor.vendor_products.length > 0;
+                    const productCount = vendor.vendor_products?.length || 0;
+                    
+                    return (
+                      <Link key={vendor.id} to={link}>
+                        <Card className="hover:border-primary transition-all hover:shadow-md cursor-pointer overflow-hidden">
+                          {/* Cover Image or Gradient */}
+                          {vendor.cover_image_url ? (
+                            <div className="h-32 w-full overflow-hidden">
+                              <img
+                                src={vendor.cover_image_url}
+                                alt={vendor.business_name}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                          ) : (
+                            <div className="h-32 w-full bg-gradient-to-r from-primary/20 to-primary/10" />
+                          )}
+                          
+                          <div className="p-4">
+                            <div className="flex items-start gap-3 mb-3">
+                              {vendor.logo_url ? (
+                                <img
+                                  src={vendor.logo_url}
+                                  alt={vendor.business_name}
+                                  className="w-16 h-16 rounded-lg object-cover border-2 border-white shadow-sm -mt-8"
+                                />
+                              ) : (
+                                <div className="w-16 h-16 rounded-lg bg-white border-2 border-white shadow-sm -mt-8 flex items-center justify-center text-2xl">
+                                  <Store className="w-8 h-8 text-primary" />
+                                </div>
+                              )}
+                              <div className="flex-1 pt-1">
+                                <div className="flex items-center justify-between mb-1">
+                                  <h3 className="font-bold text-lg">{vendor.business_name}</h3>
+                                  {!vendor.is_open && (
+                                    <Badge variant="destructive" className="text-xs">
+                                      Closed
+                                    </Badge>
+                                  )}
+                                </div>
+                                {vendor.tagline && (
+                                  <p className="text-sm text-muted-foreground line-clamp-1">{vendor.tagline}</p>
+                                )}
+                              </div>
+                            </div>
 
-                <CardContent className="space-y-4">
-                  <p className="text-muted-foreground">{vendor.description}</p>
+                            {/* Vendor Stats */}
+                            <div className="grid grid-cols-3 gap-2 mb-3 py-2 px-2 bg-muted/30 rounded-lg">
+                              <div className="text-center">
+                                <div className="flex items-center justify-center gap-1 mb-1">
+                                  <Package className="w-3 h-3 text-primary" />
+                                  <span className="text-xs font-semibold">{productCount}</span>
+                                </div>
+                                <span className="text-[10px] text-muted-foreground">Products</span>
+                              </div>
+                              <div className="text-center">
+                                <div className="flex items-center justify-center gap-1 mb-1">
+                                  <ShoppingBag className="w-3 h-3 text-primary" />
+                                  <span className="text-xs font-semibold">{vendor.total_orders || 0}</span>
+                                </div>
+                                <span className="text-[10px] text-muted-foreground">Orders</span>
+                              </div>
+                              <div className="text-center">
+                                <div className="flex items-center justify-center gap-1 mb-1">
+                                  <Award className="w-3 h-3 text-primary" />
+                                  <span className="text-xs font-semibold">{vendor.total_customers || 0}</span>
+                                </div>
+                                <span className="text-[10px] text-muted-foreground">Customers</span>
+                              </div>
+                            </div>
 
-                  {/* Subcategories */}
-                  {vendor.vendor_categories.some(cat => cat.vendor_subcategories.length > 0) && (
-                    <div>
-                      <p className="text-sm font-medium mb-2">Specialties:</p>
-                      <div className="flex flex-wrap gap-1">
-                        {vendor.vendor_categories.flatMap(cat =>
-                          cat.vendor_subcategories.map((sub, index) => (
-                            <Badge key={index} variant="outline" className="text-xs">
-                              {sub.name}
-                            </Badge>
-                          ))
-                        )}
-                      </div>
-                    </div>
-                  )}
+                            {/* Rating and Delivery Info */}
+                            <div className="flex items-center justify-between text-xs text-muted-foreground mb-3">
+                              <div className="flex items-center gap-1">
+                                <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                                <span className="font-medium">{vendor.rating.toFixed(1)}</span>
+                              </div>
+                              {vendor.delivery_time && (
+                                <div className="flex items-center gap-1">
+                                  <Clock className="w-4 h-4" />
+                                  <span>{vendor.delivery_time}</span>
+                                </div>
+                              )}
+                              {vendor.delivery_fee !== null && (
+                                <div className="flex items-center gap-1">
+                                  <MapPin className="w-4 h-4" />
+                                  <span>KES {vendor.delivery_fee}</span>
+                                </div>
+                              )}
+                            </div>
 
-                  {/* Sample Products */}
-                  {vendor.vendor_products.length > 0 && (
-                    <div>
-                      <p className="text-sm font-medium mb-2">Popular Items:</p>
-                      <div className="space-y-1">
-                        {vendor.vendor_products.slice(0, 2).map((product) => (
-                          <div key={product.id} className="text-sm text-muted-foreground">
-                            {product.name} - KES {product.price}
+                            {/* Featured Products */}
+                            {hasProducts && (
+                              <div>
+                                <p className="text-xs font-medium text-muted-foreground mb-2">Featured items:</p>
+                                <div className="flex gap-2 overflow-x-auto pb-1">
+                                  {vendor.vendor_products.slice(0, 3).map((product) => (
+                                    <div
+                                      key={product.id}
+                                      className="flex-shrink-0 w-20 group"
+                                    >
+                                      {product.image_url ? (
+                                        <img
+                                          src={product.image_url}
+                                          alt={product.name}
+                                          className="w-20 h-20 object-cover rounded-md mb-1"
+                                        />
+                                      ) : (
+                                        <div className="w-20 h-20 bg-muted rounded-md flex items-center justify-center mb-1">
+                                          <Package className="w-6 h-6 text-muted-foreground" />
+                                        </div>
+                                      )}
+                                      <p className="text-[10px] font-medium line-clamp-2">{product.name}</p>
+                                      <p className="text-[10px] text-primary font-bold">KES {product.price}</p>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+
+                            {/* View Store Button */}
+                            <Button className="w-full mt-3" size="sm">
+                              View Store
+                            </Button>
                           </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  <Button className="w-full" asChild>
-                    <Link to={`/vendor/${vendor.id}`}>
-                      View Vendor
-                    </Link>
-                  </Button>
-                </CardContent>
-              </Card>
+                        </Card>
+                      </Link>
+                    );
+                  })}
+                </div>
+                {group.vendors.length > 3 && (
+                  <div className="text-center mt-4">
+                    <Button variant="outline" size="sm">
+                      View all {group.vendors.length} {group.subcategory.toLowerCase()} vendors
+                    </Button>
+                  </div>
+                )}
+              </div>
             ))}
+
+            {/* Vendors without subcategories */}
+            {vendorsWithoutSub.length > 0 && (
+              <div>
+                <h2 className="text-xl font-semibold mb-3">Other {categoryName}</h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {vendorsWithoutSub.map((vendor) => {
+                    const link = `/vendor/${vendor.slug || vendor.id}`;
+                    const hasProducts = vendor.vendor_products && vendor.vendor_products.length > 0;
+                    const productCount = vendor.vendor_products?.length || 0;
+                    
+                    return (
+                      <Link key={vendor.id} to={link}>
+                        <Card className="hover:border-primary transition-all hover:shadow-md cursor-pointer overflow-hidden">
+                          {/* Cover Image or Gradient */}
+                          {vendor.cover_image_url ? (
+                            <div className="h-32 w-full overflow-hidden">
+                              <img
+                                src={vendor.cover_image_url}
+                                alt={vendor.business_name}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                          ) : (
+                            <div className="h-32 w-full bg-gradient-to-r from-primary/20 to-primary/10" />
+                          )}
+                          
+                          <div className="p-4">
+                            <div className="flex items-start gap-3 mb-3">
+                              {vendor.logo_url ? (
+                                <img
+                                  src={vendor.logo_url}
+                                  alt={vendor.business_name}
+                                  className="w-16 h-16 rounded-lg object-cover border-2 border-white shadow-sm -mt-8"
+                                />
+                              ) : (
+                                <div className="w-16 h-16 rounded-lg bg-white border-2 border-white shadow-sm -mt-8 flex items-center justify-center text-2xl">
+                                  <Store className="w-8 h-8 text-primary" />
+                                </div>
+                              )}
+                              <div className="flex-1 pt-1">
+                                <div className="flex items-center justify-between mb-1">
+                                  <h3 className="font-bold text-lg">{vendor.business_name}</h3>
+                                  {!vendor.is_open && (
+                                    <Badge variant="destructive" className="text-xs">
+                                      Closed
+                                    </Badge>
+                                  )}
+                                </div>
+                                {vendor.tagline && (
+                                  <p className="text-sm text-muted-foreground line-clamp-1">{vendor.tagline}</p>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Vendor Stats */}
+                            <div className="grid grid-cols-3 gap-2 mb-3 py-2 px-2 bg-muted/30 rounded-lg">
+                              <div className="text-center">
+                                <div className="flex items-center justify-center gap-1 mb-1">
+                                  <Package className="w-3 h-3 text-primary" />
+                                  <span className="text-xs font-semibold">{productCount}</span>
+                                </div>
+                                <span className="text-[10px] text-muted-foreground">Products</span>
+                              </div>
+                              <div className="text-center">
+                                <div className="flex items-center justify-center gap-1 mb-1">
+                                  <ShoppingBag className="w-3 h-3 text-primary" />
+                                  <span className="text-xs font-semibold">{vendor.total_orders || 0}</span>
+                                </div>
+                                <span className="text-[10px] text-muted-foreground">Orders</span>
+                              </div>
+                              <div className="text-center">
+                                <div className="flex items-center justify-center gap-1 mb-1">
+                                  <Award className="w-3 h-3 text-primary" />
+                                  <span className="text-xs font-semibold">{vendor.total_customers || 0}</span>
+                                </div>
+                                <span className="text-[10px] text-muted-foreground">Customers</span>
+                              </div>
+                            </div>
+
+                            {/* Rating and Delivery Info */}
+                            <div className="flex items-center justify-between text-xs text-muted-foreground mb-3">
+                              <div className="flex items-center gap-1">
+                                <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                                <span className="font-medium">{vendor.rating.toFixed(1)}</span>
+                              </div>
+                              {vendor.delivery_time && (
+                                <div className="flex items-center gap-1">
+                                  <Clock className="w-4 h-4" />
+                                  <span>{vendor.delivery_time}</span>
+                                </div>
+                              )}
+                              {vendor.delivery_fee !== null && (
+                                <div className="flex items-center gap-1">
+                                  <MapPin className="w-4 h-4" />
+                                  <span>KES {vendor.delivery_fee}</span>
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Featured Products */}
+                            {hasProducts && (
+                              <div>
+                                <p className="text-xs font-medium text-muted-foreground mb-2">Featured items:</p>
+                                <div className="flex gap-2 overflow-x-auto pb-1">
+                                  {vendor.vendor_products.slice(0, 3).map((product) => (
+                                    <div
+                                      key={product.id}
+                                      className="flex-shrink-0 w-20 group"
+                                    >
+                                      {product.image_url ? (
+                                        <img
+                                          src={product.image_url}
+                                          alt={product.name}
+                                          className="w-20 h-20 object-cover rounded-md mb-1"
+                                        />
+                                      ) : (
+                                        <div className="w-20 h-20 bg-muted rounded-md flex items-center justify-center mb-1">
+                                          <Package className="w-6 h-6 text-muted-foreground" />
+                                        </div>
+                                      )}
+                                      <p className="text-[10px] font-medium line-clamp-2">{product.name}</p>
+                                      <p className="text-[10px] text-primary font-bold">KES {product.price}</p>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+
+                            {/* View Store Button */}
+                            <Button className="w-full mt-3" size="sm">
+                              View Store
+                            </Button>
+                          </div>
+                        </Card>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

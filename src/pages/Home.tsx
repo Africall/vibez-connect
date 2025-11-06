@@ -73,7 +73,8 @@ const Home = () => {
         // if they have a real estate_id
         if (pref && pref.estate_id) {
           // prefer joined estate name if available
-          const estateName = pref.estates?.name || pref.apartment_name || "Selected Estate";
+          const estate = Array.isArray(pref.estates) ? pref.estates[0] : pref.estates;
+          const estateName = estate?.name || pref.apartment_name || "Selected Estate";
 
           setCurrentApartment({
             id: pref.estate_id,
@@ -152,6 +153,7 @@ const Home = () => {
       subtitle: "Traditional, Fast Food, Juices & More",
       link: "/food-drinks-db",
       gradient: "from-orange-500 to-red-500",
+      splashImage: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=600&h=400&fit=crop",
     },
     {
       icon: ShoppingBag,
@@ -159,6 +161,7 @@ const Home = () => {
       subtitle: "Groceries, Liquor, Fashion & More",
       link: "/shopping",
       gradient: "from-blue-500 to-cyan-500",
+      splashImage: "https://images.unsplash.com/photo-1543423924-b9f161af87e4?w=600&h=400&fit=crop",
     },
     {
       icon: Pill,
@@ -166,6 +169,7 @@ const Home = () => {
       subtitle: "Pharmacy, Medicine & Health Products",
       link: "/health",
       gradient: "from-green-500 to-emerald-500",
+      splashImage: "https://images.unsplash.com/photo-1631549916768-4119b2e5f926?w=600&h=400&fit=crop",
     },
     {
       icon: Sparkles,
@@ -173,6 +177,7 @@ const Home = () => {
       subtitle: "Hair, Nails, Massage & Makeup",
       link: "/beauty",
       gradient: "from-pink-500 to-purple-500",
+      splashImage: "https://images.unsplash.com/photo-1560066984-138dadb4c035?w=600&h=400&fit=crop",
     },
     {
       icon: HomeIcon,
@@ -180,6 +185,7 @@ const Home = () => {
       subtitle: "Cleaning, Laundry, Repairs & More",
       link: "/home-services",
       gradient: "from-teal-500 to-green-500",
+      splashImage: "https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=600&h=400&fit=crop",
     },
     {
       icon: Car,
@@ -187,6 +193,7 @@ const Home = () => {
       subtitle: "Car Wash, Hire, Errands & Printing",
       link: "/transport",
       gradient: "from-slate-500 to-gray-500",
+      splashImage: "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?w=600&h=400&fit=crop",
     },
     {
       icon: Droplet,
@@ -194,6 +201,7 @@ const Home = () => {
       subtitle: "Water, Gas, House Hunting & Airbnb",
       link: "/essentials",
       gradient: "from-cyan-500 to-blue-500",
+      splashImage: "https://images.unsplash.com/photo-1541888946425-d81bb19240f5?w=600&h=400&fit=crop",
     },
     {
       icon: Gift,
@@ -201,6 +209,7 @@ const Home = () => {
       subtitle: "Gifts, Events & Celebrations",
       link: "/special-occasions",
       gradient: "from-rose-500 to-pink-500",
+      splashImage: "https://images.unsplash.com/photo-1513885535751-8b9238bd345a?w=600&h=400&fit=crop",
     },
   ];
 
@@ -254,16 +263,41 @@ const Home = () => {
         </div>
       </header>
 
-      <div className="container px-4 py-8 max-w-6xl mx-auto">
-        {/* Welcome Section */}
-        <div className="mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold mb-2">
-            Welcome to Your Building's Marketplace
-          </h1>
-          <p className="text-muted-foreground text-lg">
-            Everything you need from vendors in your building and nearby businesses
-          </p>
+      {/* Hero Banner */}
+      <div className="relative h-64 md:h-80 overflow-hidden">
+        <img
+          src="https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=1200&h=600&fit=crop"
+          alt="Marketplace Hero"
+          className="w-full h-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/40 to-transparent" />
+        
+        {/* Hero Content */}
+        <div className="absolute inset-0 container px-4 py-8 max-w-6xl mx-auto flex items-center">
+          <div className="max-w-2xl text-white">
+            <h1 className="text-4xl md:text-5xl font-bold mb-4 drop-shadow-lg">
+              Your Building's Marketplace
+            </h1>
+            <p className="text-lg md:text-xl mb-6 drop-shadow-md">
+              Everything you need from vendors in your building and nearby businesses
+            </p>
+            <div className="flex gap-3">
+              <Badge variant="secondary" className="text-sm py-1.5 px-3 bg-white/90 text-foreground">
+                🚀 5-15 Min Delivery
+              </Badge>
+              <Badge variant="secondary" className="text-sm py-1.5 px-3 bg-white/90 text-foreground">
+                🏢 {currentApartment?.name || 'Your Building'}
+              </Badge>
+              <Badge variant="secondary" className="text-sm py-1.5 px-3 bg-white/90 text-foreground">
+                ⚡ 500m Radius
+              </Badge>
+            </div>
+          </div>
         </div>
+      </div>
+
+      <div className="container px-4 py-8 max-w-6xl mx-auto">
+        {/* Welcome Section - Removed as it's now in hero */}
 
         {/* Search */}
         <form onSubmit={handleSearch} className="relative mb-8">
@@ -304,23 +338,31 @@ const Home = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {categories.map((category) => (
               <Link key={category.name} to={category.link}>
-                <Card className="group relative overflow-hidden h-full p-6 cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1 border-2 hover:border-primary/50">
-                  {/* Gradient Background on Hover */}
-                  <div className={`absolute inset-0 bg-gradient-to-br ${category.gradient} opacity-0 group-hover:opacity-10 transition-opacity duration-300`} />
-                  
-                  <div className="relative space-y-3">
-                    <div className={`w-14 h-14 rounded-xl bg-gradient-to-br ${category.gradient} p-3 shadow-lg`}>
-                      <category.icon className="w-full h-full text-white" />
-                    </div>
+                <Card className="group relative overflow-hidden h-full cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1 border-2 hover:border-primary/50">
+                  {/* Splash Image Background */}
+                  <div className="relative h-40 overflow-hidden">
+                    <img
+                      src={category.splashImage}
+                      alt={category.name}
+                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                    />
+                    {/* Gradient Overlay */}
+                    <div className={`absolute inset-0 bg-gradient-to-br ${category.gradient} opacity-70 group-hover:opacity-60 transition-opacity duration-300`} />
                     
-                    <div>
-                      <h3 className="text-lg font-bold mb-1 group-hover:text-primary transition-colors">
-                        {category.name}
-                      </h3>
-                      <p className="text-sm text-muted-foreground line-clamp-2">
-                        {category.subtitle}
-                      </p>
+                    {/* Icon Overlay */}
+                    <div className="absolute top-4 left-4 w-12 h-12 rounded-xl bg-white/90 backdrop-blur-sm p-2.5 shadow-lg">
+                      <category.icon className="w-full h-full text-primary" />
                     </div>
+                  </div>
+                  
+                  {/* Content */}
+                  <div className="relative p-4 bg-background">
+                    <h3 className="text-lg font-bold mb-1 group-hover:text-primary transition-colors">
+                      {category.name}
+                    </h3>
+                    <p className="text-sm text-muted-foreground line-clamp-2 mb-2">
+                      {category.subtitle}
+                    </p>
 
                     <div className="flex items-center text-sm font-medium text-primary opacity-0 group-hover:opacity-100 transition-opacity">
                       Browse options →
