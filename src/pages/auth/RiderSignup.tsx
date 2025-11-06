@@ -8,12 +8,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { Estate, ErrorResponse } from "@/types/common";
 
 const RiderSignup = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
-  const [estates, setEstates] = useState<any[]>([]);
+  const [estates, setEstates] = useState<Estate[]>([]);
   const [formData, setFormData] = useState({
     fullName: "",
     email: "",
@@ -92,8 +93,9 @@ const RiderSignup = () => {
 
       toast.success("Rider application submitted successfully!");
       navigate("/pending-approval");
-    } catch (error: any) {
-      toast.error(error.message || "An error occurred during signup");
+    } catch (error) {
+      const err = error as ErrorResponse;
+      toast.error(err.message || "An error occurred during signup");
     } finally {
       setLoading(false);
     }

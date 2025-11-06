@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
+import { ErrorResponse } from '@/types/common';
 
 interface Resident {
   id: string;
@@ -22,11 +23,7 @@ export default function ResidentManagement({ estateId }: ResidentManagementProps
   const [residents, setResidents] = useState<Resident[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchResidents();
-  }, [estateId]);
-
-  const fetchResidents = async () => {
+  const fetchResidents = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('estate_residents')
@@ -41,7 +38,11 @@ export default function ResidentManagement({ estateId }: ResidentManagementProps
     } finally {
       setLoading(false);
     }
-  };
+  }, [estateId]);
+
+  useEffect(() => {
+    fetchResidents();
+  }, [estateId, fetchResidents]);
 
   const approveResident = async (residentId: string) => {
     try {
@@ -53,7 +54,9 @@ export default function ResidentManagement({ estateId }: ResidentManagementProps
       if (error) throw error;
       toast.success('Resident approved');
       fetchResidents();
-    } catch (error: any) {
+    } catch (error) {
+      const err = error as ErrorResponse;
+      console.error('Failed to approve resident:', err);
       toast.error('Failed to approve resident');
     }
   };
@@ -70,7 +73,9 @@ export default function ResidentManagement({ estateId }: ResidentManagementProps
       if (error) throw error;
       toast.success('Resident removed');
       fetchResidents();
-    } catch (error: any) {
+    } catch (error) {
+      const err = error as ErrorResponse;
+      console.error('Failed to remove resident:', err);
       toast.error('Failed to remove resident');
     }
   };

@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 import { useVendorCategories } from '@/hooks/useVendorCategories';
+import { ProductData, ErrorResponse } from '@/types/common';
 
 interface Product {
   id: string;
@@ -139,7 +140,7 @@ export default function ProductFormDialog({
         return;
       }
 
-      const productData: any = {
+      const productData: ProductData = {
         vendor_id: realVendorId,
         name: formData.name,
         description: formData.description,
@@ -171,10 +172,11 @@ export default function ProductFormDialog({
       }
 
       onSuccess();
-    } catch (error: any) {
-      console.error(error);
+    } catch (error) {
+      const err = error as ErrorResponse;
+      console.error(err);
       toast.error('Failed to save product', {
-        description: error.message,
+        description: err.message,
       });
     } finally {
       setLoading(false);

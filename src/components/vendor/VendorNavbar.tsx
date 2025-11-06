@@ -3,9 +3,19 @@ import { Input } from "@/components/ui/input";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { useCart } from "@/contexts/CartContext";
+import { VendorWithProducts } from "@/types/database";
+
+// Simplified category type for navigation - only needs id, slug, name
+interface NavCategory {
+  id: string;
+  slug: string;
+  name: string;
+}
 
 interface VendorNavbarProps {
-  vendor: any;
+  vendor: Omit<VendorWithProducts, 'vendor_categories'> & {
+    vendor_categories?: NavCategory[];
+  };
 }
 
 export function VendorNavbar({ vendor }: VendorNavbarProps) {
@@ -56,24 +66,19 @@ export function VendorNavbar({ vendor }: VendorNavbarProps) {
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-4">
               <img
-                src={vendor.logo_url || vendor.cover_image_url || vendor.logo || vendor.images?.[0] || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c"}
-                alt={vendor.business_name || vendor.name}
+                src={vendor.logo_url || vendor.cover_image_url || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c"}
+                alt={vendor.business_name}
                 className="w-14 h-14 rounded-full object-cover border-2 border-primary"
               />
               <div>
-                <h1 className="text-2xl font-bold">{vendor.business_name || vendor.name}</h1>
+                <h1 className="text-2xl font-bold">{vendor.business_name}</h1>
                 <div className="flex items-center gap-3 text-sm text-muted-foreground">
                   <div className="flex items-center gap-1">
                     <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
                     <span>{vendor.rating || 0} ({vendor.review_count || 0})</span>
                   </div>
                   <span>•</span>
-                  <span>
-                    {vendor.estate_name && vendor.estate_location
-                      ? `${vendor.estate_name} • ${vendor.estate_location}`
-                      : vendor.business_address || vendor.location || vendor.distance || "Location not specified"
-                    }
-                  </span>
+                  <span>{vendor.business_address || "Location not specified"}</span>
                   <span>•</span>
                   <span className={vendor.is_open ? "text-primary" : "text-destructive"}>
                     {vendor.is_open ? "Open" : "Closed"}
@@ -95,7 +100,7 @@ export function VendorNavbar({ vendor }: VendorNavbarProps) {
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder={`Search in ${vendor.business_name || vendor.name}...`}
+                  placeholder={`Search in ${vendor.business_name}...`}
                   className="pl-10"
                 />
               </div>
@@ -103,34 +108,36 @@ export function VendorNavbar({ vendor }: VendorNavbarProps) {
           </div>
 
           {/* Category Tabs */}
-          {vendor.vendorCategories && vendor.vendorCategories.length > 0 && (
+          {vendor.vendor_categories && vendor.vendor_categories.length > 0 && (
             <div className="flex items-center gap-4 overflow-x-auto pb-2 scrollbar-hide">
-              <button 
-                onClick={() => navigate(`/vendor/${vendor.slug}`)}
-                className={cn(
-                  "whitespace-nowrap px-4 py-2 rounded-lg font-medium transition-colors",
-                  location.pathname === `/vendor/${vendor.slug}`
-                    ? "bg-primary text-primary-foreground" 
-                    : "hover:bg-muted"
-                )}
-              >
-                All Products
-              </button>
-
-              {vendor.vendorCategories.map((category: any) => (
-                <button
-                  key={category.id}
-                  onClick={() => navigate(`/vendor/${vendor.slug}/category/${category.slug}`)}
-                  className={cn(
-                    "whitespace-nowrap px-4 py-2 rounded-lg font-medium transition-colors",
-                    categorySlug === category.slug
-                      ? "bg-primary text-primary-foreground"
-                      : "hover:bg-muted"
-                  )}
-                >
-                  {category.name}
-                </button>
-              ))}
+              {vendor.vendor_categories.map((category) => {
+                // For "All Products", link to vendor home page
+                const isAllProducts = category.slug === 'all';
+                const isActive = isAllProducts 
+                  ? location.pathname === `/vendor/${vendor.slug}`
+                  : categorySlug === category.slug;
+                
+                return (
+                  <button
+                    key={category.id}
+                    onClick={() => {
+                      if (isAllProducts) {
+                        navigate(`/vendor/${vendor.slug}`);
+                      } else {
+                        navigate(`/vendor/${vendor.slug}/category/${category.slug}`);
+                      }
+                    }}
+                    className={cn(
+                      "whitespace-nowrap px-4 py-2 rounded-lg font-medium transition-colors",
+                      isActive
+                        ? "bg-primary text-primary-foreground"
+                        : "hover:bg-muted"
+                    )}
+                  >
+                    {category.name}
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>

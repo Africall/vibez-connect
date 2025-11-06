@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { Search, ShoppingBag, UtensilsCrossed, Pill, Sparkles, Home as HomeIcon, Car, Droplet, Gift, Building2, MapPin, Star, Clock, TrendingUp } from "lucide-react";
+import { Search, ShoppingBag, UtensilsCrossed, Pill, Sparkles, Home as HomeIcon, Car, Droplet, Gift, Building2, MapPin, Star, Clock, TrendingUp, Wine, Wrench, Shirt, Laptop, Dumbbell, GraduationCap, Music, Briefcase, PawPrint, Flower2, BookOpen, Baby, Truck, Hotel, Package, Shield, Church, Palette, HardHat, Sprout, Trash2, Heart } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,9 @@ const Home = () => {
   const [loadingPref, setLoadingPref] = useState(true);
   const [vendors, setVendors] = useState<VendorProfile[]>([]);
   const [loadingVendors, setLoadingVendors] = useState(true);
+  const [availableCategories, setAvailableCategories] = useState<string[]>([]);
+  const [loadingCategories, setLoadingCategories] = useState(true);
+  const [showAllCategories, setShowAllCategories] = useState(false);
 
   // fetch user's apartment from DB on mount
   useEffect(() => {
@@ -73,7 +76,8 @@ const Home = () => {
         // if they have a real estate_id
         if (pref && pref.estate_id) {
           // prefer joined estate name if available
-          const estateName = pref.estates?.name || pref.apartment_name || "Selected Estate";
+          // Note: estates is a joined object from Supabase, accessed as an array join
+          const estateName = pref.estates?.[0]?.name || pref.apartment_name || "Selected Estate";
 
           setCurrentApartment({
             id: pref.estate_id,
@@ -105,7 +109,7 @@ const Home = () => {
       try {
         setLoadingVendors(true);
         
-        let query = supabase
+        const query = supabase
           .from('vendor_profiles')
           .select('*')
           .eq('is_approved', true)
@@ -114,17 +118,24 @@ const Home = () => {
 
         // Filter by estate if user has selected one
         if (currentApartment && currentApartment.id !== 'general-location') {
-          query = query.eq('estate_id', currentApartment.id);
+          const { data, error } = await query.eq('estate_id', currentApartment.id).limit(12);
+
+          if (error) {
+            console.error('Error fetching vendors:', error);
+            throw error;
+          }
+
+          setVendors(data || []);
+        } else {
+          const { data, error } = await query.limit(12);
+
+          if (error) {
+            console.error('Error fetching vendors:', error);
+            throw error;
+          }
+
+          setVendors(data || []);
         }
-
-        const { data, error } = await query.limit(12);
-
-        if (error) {
-          console.error('Error fetching vendors:', error);
-          throw error;
-        }
-
-        setVendors(data || []);
       } catch (error) {
         console.error('Failed to load vendors:', error);
         // Don't show toast error, just silently fail
@@ -135,6 +146,72 @@ const Home = () => {
 
     if (!loadingPref) {
       fetchVendors();
+    }
+  }, [currentApartment, loadingPref]);
+
+  // Fetch available categories based on vendors in user's location
+  useEffect(() => {
+    const fetchAvailableCategories = async () => {
+      try {
+        setLoadingCategories(true);
+
+        const query = supabase
+          .from('vendor_categories')
+          .select('name')
+          .eq('is_active', true);
+
+        // If user has a specific estate, join with vendor_profiles to filter
+        if (currentApartment && currentApartment.id !== 'general-location') {
+          const { data: vendorData, error: vendorError } = await supabase
+            .from('vendor_profiles')
+            .select('id')
+            .eq('estate_id', currentApartment.id)
+            .eq('is_approved', true)
+            .eq('is_active', true);
+
+          if (vendorError) throw vendorError;
+
+          const vendorIds = vendorData?.map(v => v.id) || [];
+
+          if (vendorIds.length > 0) {
+            // Get categories that have vendors in this location
+            const { data: categoryData, error: categoryError } = await supabase
+              .from('vendor_categories')
+              .select('name')
+              .in('vendor_id', vendorIds)
+              .eq('is_active', true);
+
+            if (categoryError) throw categoryError;
+
+            // Get unique category names
+            const uniqueCategories = [...new Set(categoryData?.map(c => c.name) || [])];
+            setAvailableCategories(uniqueCategories);
+          } else {
+            setAvailableCategories([]);
+          }
+        } else {
+          // Show all categories if no specific location selected
+          const { data, error } = await supabase
+            .from('vendor_categories')
+            .select('name')
+            .eq('is_active', true);
+
+          if (error) throw error;
+
+          const uniqueCategories = [...new Set(data?.map(c => c.name) || [])];
+          setAvailableCategories(uniqueCategories);
+        }
+      } catch (error) {
+        console.error('Failed to load categories:', error);
+        // Show all categories on error
+        setAvailableCategories([]);
+      } finally {
+        setLoadingCategories(false);
+      }
+    };
+
+    if (!loadingPref) {
+      fetchAvailableCategories();
     }
   }, [currentApartment, loadingPref]);
 
@@ -152,55 +229,239 @@ const Home = () => {
       subtitle: "Traditional, Fast Food, Juices & More",
       link: "/food-drinks-db",
       gradient: "from-orange-500 to-red-500",
+      image: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=500&q=80"
     },
     {
       icon: ShoppingBag,
-      name: "Shopping",
-      subtitle: "Groceries, Liquor, Fashion & More",
-      link: "/shopping",
+      name: "Groceries & Essentials",
+      subtitle: "Daily necessities and household items",
+      link: "/shopping-db",
       gradient: "from-blue-500 to-cyan-500",
+      image: "https://images.unsplash.com/photo-1542838132-92c53300491e?w=500&q=80"
     },
     {
       icon: Pill,
       name: "Health & Wellness",
       subtitle: "Pharmacy, Medicine & Health Products",
-      link: "/health",
+      link: "/health-db",
       gradient: "from-green-500 to-emerald-500",
+      image: "https://images.unsplash.com/photo-1505751172876-fa1923c5c528?w=500&q=80"
     },
     {
       icon: Sparkles,
       name: "Beauty & Spa",
       subtitle: "Hair, Nails, Massage & Makeup",
-      link: "/beauty",
+      link: "/beauty-db",
       gradient: "from-pink-500 to-purple-500",
+      image: "https://images.unsplash.com/photo-1560066984-138dadb4c035?w=500&q=80"
+    },
+    {
+      icon: Car,
+      name: "Auto Services",
+      subtitle: "Car Wash, Repairs & Maintenance",
+      link: "/transport-db",
+      gradient: "from-slate-500 to-gray-500",
+      image: "https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?w=500&q=80"
+    },
+    {
+      icon: Wine,
+      name: "Liquor Store",
+      subtitle: "Wine, Beer, Spirits & Beverages",
+      link: "/liquor-db",
+      gradient: "from-red-600 to-rose-500",
+      image: "https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=500&q=80"
     },
     {
       icon: HomeIcon,
       name: "Home Services",
-      subtitle: "Cleaning, Laundry, Repairs & More",
-      link: "/home-services",
+      subtitle: "Cleaning, Plumbing & Home Care",
+      link: "/home-services-db",
       gradient: "from-teal-500 to-green-500",
+      image: "https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=500&q=80"
     },
     {
-      icon: Car,
-      name: "Transport & Car",
-      subtitle: "Car Wash, Hire, Errands & Printing",
-      link: "/transport",
-      gradient: "from-slate-500 to-gray-500",
+      icon: Wrench,
+      name: "Repairs & Maintenance",
+      subtitle: "Electronics, Appliances & More",
+      link: "/repairs-db",
+      gradient: "from-amber-500 to-orange-600",
+      image: "https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?w=500&q=80"
     },
     {
-      icon: Droplet,
-      name: "Living Essentials",
-      subtitle: "Water, Gas, House Hunting & Airbnb",
-      link: "/essentials",
-      gradient: "from-cyan-500 to-blue-500",
+      icon: Shirt,
+      name: "Fashion & Clothing",
+      subtitle: "Apparel, Shoes & Accessories",
+      link: "/fashion-db",
+      gradient: "from-violet-500 to-purple-600",
+      image: "https://images.unsplash.com/photo-1445205170230-053b83016050?w=500&q=80"
+    },
+    {
+      icon: Laptop,
+      name: "Electronics & Gadgets",
+      subtitle: "Phones, Computers & Tech",
+      link: "/electronics-db",
+      gradient: "from-blue-600 to-indigo-600",
+      image: "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=500&q=80"
+    },
+    {
+      icon: Dumbbell,
+      name: "Fitness & Sports",
+      subtitle: "Gyms, Training & Sports Equipment",
+      link: "/fitness-db",
+      gradient: "from-red-500 to-orange-500",
+      image: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=500&q=80"
+    },
+    {
+      icon: GraduationCap,
+      name: "Education & Tutoring",
+      subtitle: "Classes, Tutors & Learning",
+      link: "/education-db",
+      gradient: "from-blue-500 to-sky-500",
+      image: "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=500&q=80"
+    },
+    {
+      icon: Music,
+      name: "Events & Entertainment",
+      subtitle: "DJ, Photography & Event Planning",
+      link: "/events-db",
+      gradient: "from-purple-500 to-pink-600",
+      image: "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=500&q=80"
+    },
+    {
+      icon: Briefcase,
+      name: "Professional Services",
+      subtitle: "Legal, Accounting & Consulting",
+      link: "/professional-db",
+      gradient: "from-gray-600 to-slate-700",
+      image: "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=500&q=80"
+    },
+    {
+      icon: PawPrint,
+      name: "Pet Services",
+      subtitle: "Veterinary, Grooming & Pet Care",
+      link: "/pets-db",
+      gradient: "from-amber-500 to-yellow-500",
+      image: "https://images.unsplash.com/photo-1450778869180-41d0601e046e?w=500&q=80"
+    },
+    {
+      icon: Flower2,
+      name: "Home & Garden",
+      subtitle: "Plants, Furniture & Decor",
+      link: "/home-garden-db",
+      gradient: "from-green-600 to-lime-600",
+      image: "https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?w=500&q=80"
+    },
+    {
+      icon: BookOpen,
+      name: "Books & Stationery",
+      subtitle: "Books, Office Supplies & More",
+      link: "/books-db",
+      gradient: "from-indigo-500 to-blue-600",
+      image: "https://images.unsplash.com/photo-1497633762265-9d179a990aa6?w=500&q=80"
+    },
+    {
+      icon: Baby,
+      name: "Baby & Kids",
+      subtitle: "Baby Care, Toys & Children Items",
+      link: "/baby-kids-db",
+      gradient: "from-pink-400 to-rose-400",
+      image: "https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?w=500&q=80"
+    },
+    {
+      icon: Truck,
+      name: "Transport & Logistics",
+      subtitle: "Moving, Delivery & Transport",
+      link: "/logistics-db",
+      gradient: "from-orange-600 to-red-600",
+      image: "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?w=500&q=80"
+    },
+    {
+      icon: Hotel,
+      name: "Accommodation",
+      subtitle: "Hotels, Airbnb & Short Stays",
+      link: "/accommodation-db",
+      gradient: "from-teal-600 to-cyan-600",
+      image: "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=500&q=80"
+    },
+    {
+      icon: Gift,
+      name: "Flowers & Gifts",
+      subtitle: "Flowers, Gift Baskets & More",
+      link: "/flowers-gifts-db",
+      gradient: "from-rose-500 to-pink-500",
+      image: "https://images.unsplash.com/photo-1563241527-3004b7be0ffd?w=500&q=80"
+    },
+    {
+      icon: Package,
+      name: "Utilities & Services",
+      subtitle: "Bill Payments, Airtime & More",
+      link: "/utilities-db",
+      gradient: "from-gray-500 to-zinc-600",
+      image: "https://images.unsplash.com/photo-1563013544-824ae1b704d3?w=500&q=80"
+    },
+    {
+      icon: Shield,
+      name: "Security Services",
+      subtitle: "Guards, CCTV & Alarm Systems",
+      link: "/security-db",
+      gradient: "from-red-700 to-red-900",
+      image: "https://images.unsplash.com/photo-1557597774-9d273605dfa9?w=500&q=80"
+    },
+    {
+      icon: Church,
+      name: "Religious Services",
+      subtitle: "Churches, Mosques & Spiritual",
+      link: "/religious-db",
+      gradient: "from-blue-700 to-indigo-800",
+      image: "https://images.unsplash.com/photo-1438232992991-995b7058bbb3?w=500&q=80"
+    },
+    {
+      icon: Palette,
+      name: "Creative Services",
+      subtitle: "Design, Video & Content Creation",
+      link: "/creative-db",
+      gradient: "from-fuchsia-500 to-purple-600",
+      image: "https://images.unsplash.com/photo-1561070791-2526d30994b5?w=500&q=80"
+    },
+    {
+      icon: HardHat,
+      name: "Construction Services",
+      subtitle: "Building, Masonry & Construction",
+      link: "/construction-db",
+      gradient: "from-yellow-600 to-orange-700",
+      image: "https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=500&q=80"
+    },
+    {
+      icon: Sprout,
+      name: "Agriculture & Farming",
+      subtitle: "Farm Produce & Agricultural Supplies",
+      link: "/agriculture-db",
+      gradient: "from-lime-600 to-green-700",
+      image: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=500&q=80"
+    },
+    {
+      icon: Trash2,
+      name: "Waste & Recycling",
+      subtitle: "Garbage Collection & Recycling",
+      link: "/waste-db",
+      gradient: "from-emerald-600 to-teal-700",
+      image: "https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?w=500&q=80"
+    },
+    {
+      icon: Heart,
+      name: "Wedding Services",
+      subtitle: "Wedding Planning & Bridal Services",
+      link: "/wedding-db",
+      gradient: "from-pink-500 to-rose-600",
+      image: "https://images.unsplash.com/photo-1519741497674-611481863552?w=500&q=80"
     },
     {
       icon: Gift,
       name: "Special Occasions",
       subtitle: "Gifts, Events & Celebrations",
-      link: "/special-occasions",
+      link: "/special-occasions-db",
       gradient: "from-rose-500 to-pink-500",
+      image: "https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?w=500&q=80"
     },
   ];
 
@@ -284,14 +545,34 @@ const Home = () => {
           <div className="flex items-center justify-between">
             <div>
               <div className="flex items-center gap-2 mb-2">
-                <div className="w-2 h-2 rounded-full bg-live animate-pulse" />
-                <span className="text-sm font-medium text-muted-foreground">Live in Your Building</span>
+                <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+                <span className="text-sm font-medium text-muted-foreground">
+                  {currentApartment && currentApartment.id !== 'general-location' 
+                    ? `Live in ${currentApartment.name}` 
+                    : 'Live in Your Area'}
+                </span>
               </div>
-              <p className="text-2xl font-bold">42 vendors active now</p>
-              <p className="text-sm text-muted-foreground">Average delivery: 8 minutes</p>
+              <p className="text-2xl font-bold">
+                {loadingVendors ? (
+                  <span className="animate-pulse">Loading...</span>
+                ) : (
+                  `${vendors.length} vendors active now`
+                )}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {loadingCategories ? (
+                  'Loading categories...'
+                ) : currentApartment && currentApartment.id !== 'general-location' ? (
+                  `${availableCategories.length} categories available`
+                ) : (
+                  'Average delivery: 8 minutes'
+                )}
+              </p>
             </div>
             <div className="hidden md:flex flex-col items-end gap-1">
-              <div className="text-3xl font-bold text-primary">500m</div>
+              <div className="text-3xl font-bold text-primary">
+                {currentApartment && currentApartment.id !== 'general-location' ? '0-500m' : '500m'}
+              </div>
               <div className="text-xs text-muted-foreground">Search Radius</div>
             </div>
           </div>
@@ -299,37 +580,120 @@ const Home = () => {
 
         {/* Categories */}
         <div className="mb-8">
-          <h2 className="text-2xl font-bold mb-6">What are you looking for?</h2>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {categories.map((category) => (
-              <Link key={category.name} to={category.link}>
-                <Card className="group relative overflow-hidden h-full p-6 cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1 border-2 hover:border-primary/50">
-                  {/* Gradient Background on Hover */}
-                  <div className={`absolute inset-0 bg-gradient-to-br ${category.gradient} opacity-0 group-hover:opacity-10 transition-opacity duration-300`} />
-                  
-                  <div className="relative space-y-3">
-                    <div className={`w-14 h-14 rounded-xl bg-gradient-to-br ${category.gradient} p-3 shadow-lg`}>
-                      <category.icon className="w-full h-full text-white" />
-                    </div>
-                    
-                    <div>
-                      <h3 className="text-lg font-bold mb-1 group-hover:text-primary transition-colors">
-                        {category.name}
-                      </h3>
-                      <p className="text-sm text-muted-foreground line-clamp-2">
-                        {category.subtitle}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center text-sm font-medium text-primary opacity-0 group-hover:opacity-100 transition-opacity">
-                      Browse options →
-                    </div>
-                  </div>
-                </Card>
-              </Link>
-            ))}
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h2 className="text-2xl font-bold">What are you looking for?</h2>
+              {currentApartment && currentApartment.id !== 'general-location' && !loadingCategories && (
+                <p className="text-sm text-muted-foreground mt-1">
+                  {showAllCategories 
+                    ? `Showing all categories` 
+                    : availableCategories.length > 0 
+                      ? `Showing ${availableCategories.length} categories available in ${currentApartment.name}`
+                      : `No categories available in ${currentApartment.name}`
+                  }
+                </p>
+              )}
+            </div>
+            {currentApartment && currentApartment.id !== 'general-location' && availableCategories.length > 0 && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowAllCategories(!showAllCategories)}
+              >
+                {showAllCategories ? 'Show Available Only' : 'Show All Categories'}
+              </Button>
+            )}
           </div>
+          
+          {loadingCategories ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {[1, 2, 3, 4, 5, 6].map(i => (
+                <Card key={i} className="h-40 animate-pulse bg-muted" />
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {categories
+                .filter(category => {
+                  // If showing all or no specific location, show all categories
+                  if (showAllCategories || !currentApartment || currentApartment.id === 'general-location') {
+                    return true;
+                  }
+                  // Otherwise, only show categories available in the location
+                  return availableCategories.length === 0 || availableCategories.includes(category.name);
+                })
+                .map((category) => {
+                  const isAvailable = availableCategories.includes(category.name) || 
+                                     !currentApartment || 
+                                     currentApartment.id === 'general-location' ||
+                                     showAllCategories;
+                  const isUnavailable = currentApartment && 
+                                       currentApartment.id !== 'general-location' && 
+                                       !showAllCategories &&
+                                       availableCategories.length > 0 &&
+                                       !availableCategories.includes(category.name);
+
+                  return (
+                    <Link key={category.name} to={category.link} className={isUnavailable ? 'pointer-events-none' : ''}>
+                      <Card className={`group relative overflow-hidden h-full cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1 border-2 hover:border-primary/50 ${isUnavailable ? 'opacity-50' : ''}`}>
+                        {/* Badge for unavailable categories */}
+                        {isUnavailable && (
+                          <div className="absolute top-3 right-3 z-10">
+                            <Badge variant="secondary" className="text-xs">
+                              Not available nearby
+                            </Badge>
+                          </div>
+                        )}
+
+                        {/* Badge for available categories when viewing all */}
+                        {showAllCategories && isAvailable && currentApartment && currentApartment.id !== 'general-location' && (
+                          <div className="absolute top-3 right-3 z-10">
+                            <Badge variant="default" className="text-xs bg-green-600">
+                              ✓ Available
+                            </Badge>
+                          </div>
+                        )}
+
+                        {/* Background Image with Overlay */}
+                        {category.image && (
+                          <>
+                            <div 
+                              className="absolute inset-0 bg-cover bg-center transition-transform duration-300 group-hover:scale-110"
+                              style={{ backgroundImage: `url(${category.image})` }}
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/50 to-black/30" />
+                          </>
+                        )}
+                        
+                        {/* Gradient Background Fallback (if no image) */}
+                        {!category.image && (
+                          <div className={`absolute inset-0 bg-gradient-to-br ${category.gradient} opacity-0 group-hover:opacity-10 transition-opacity duration-300`} />
+                        )}
+                        
+                        <div className="relative p-6 space-y-3">
+                          <div className={`w-14 h-14 rounded-xl ${category.image ? 'bg-white/20 backdrop-blur-sm' : `bg-gradient-to-br ${category.gradient}`} p-3 shadow-lg`}>
+                            <category.icon className={`w-full h-full ${category.image ? 'text-white' : 'text-white'}`} />
+                          </div>
+                          
+                          <div>
+                            <h3 className={`text-lg font-bold mb-1 transition-colors ${category.image ? 'text-white' : 'text-foreground group-hover:text-primary'}`}>
+                              {category.name}
+                            </h3>
+                            <p className={`text-sm line-clamp-2 ${category.image ? 'text-white/90' : 'text-muted-foreground'}`}>
+                              {category.subtitle}
+                            </p>
+                          </div>
+
+                          <div className={`flex items-center text-sm font-medium transition-opacity ${category.image ? 'text-white' : 'text-primary'} opacity-0 group-hover:opacity-100`}>
+                            {isUnavailable ? 'Not available →' : 'Browse options →'}
+                          </div>
+                        </div>
+                      </Card>
+                    </Link>
+                  );
+                })}
+            </div>
+          )}
         </div>
 
         {/* Featured Vendors Section */}

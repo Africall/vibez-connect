@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Clock, Eye, Check, X, Phone, MessageSquare, MapPin, Navigation, Package } from 'lucide-react';
 import { toast } from 'sonner';
+import { ErrorResponse, DeliveryUpdate } from '@/types/common';
 
 interface Order {
   id: string;
@@ -41,31 +42,7 @@ export default function RiderActiveOrders({ riderId }: RiderActiveOrdersProps) {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchActiveOrders();
-
-    const channel = supabase
-      .channel('rider-active-orders')
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'deliveries',
-          filter: `rider_id=eq.${riderId}`
-        },
-        () => {
-          fetchActiveOrders();
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [riderId]);
-
-  const fetchActiveOrders = async () => {
+  const fetchActiveOrders = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from("deliveries")
@@ -114,18 +91,43 @@ export default function RiderActiveOrders({ riderId }: RiderActiveOrdersProps) {
       })) || [];
 
       setOrders(transformedOrders);
-    } catch (error: any) {
-      console.error('Error fetching orders:', error);
-      toast.error(error.message || 'Failed to load active orders');
+    } catch (error) {
+      const err = error as ErrorResponse;
+      console.error('Error fetching orders:', err);
+      toast.error(err.message || 'Failed to load active orders');
     } finally {
       setLoading(false);
     }
-  };
+  }, [riderId]);
+
+  useEffect(() => {
+    fetchActiveOrders();
+
+    const channel = supabase
+      .channel('rider-active-orders')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'deliveries',
+          filter: `rider_id=eq.${riderId}`
+        },
+        () => {
+          fetchActiveOrders();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [riderId, fetchActiveOrders]);
 
   const updateDeliveryStatus = async (orderId: string, newStatus: string) => {
     try {
       const statusField = `${newStatus}_at`;
-      const updates: any = { status: newStatus };
+      const updates: DeliveryUpdate & Record<string, string> = { status: newStatus };
       if (['picked_up', 'in_transit', 'delivered'].includes(newStatus)) {
         updates[statusField] = new Date().toISOString();
       }
@@ -150,9 +152,10 @@ export default function RiderActiveOrders({ riderId }: RiderActiveOrdersProps) {
 
       toast.success(`Order ${newStatus.replace('_', ' ')}`);
       fetchActiveOrders();
-    } catch (error: any) {
-      console.error('Error updating delivery status:', error);
-      toast.error(error.message || 'Failed to update delivery status');
+    } catch (error) {
+      const err = error as ErrorResponse;
+      console.error('Error updating status:', err);
+      toast.error(err.message || 'Failed to update order status');
     }
   };
 

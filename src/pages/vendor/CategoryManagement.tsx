@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,6 +9,8 @@ import { Badge } from '@/components/ui/badge';
 import { Plus, Edit, Trash2, GripVertical, Layers, FolderTree } from 'lucide-react';
 import { toast } from 'sonner';
 import { VendorCategory, VendorSubcategory } from '@/types/database';
+import { ErrorResponse } from '@/types/common';
+import { MAIN_CATEGORIES, SUBCATEGORY_OPTIONS } from '@/constants/categories';
 
 interface CategoryManagementProps {
   vendorId: string;
@@ -55,801 +57,6 @@ const BOOKING_CATEGORIES = [
   "Special Occasions"
 ] as const;
 
-// 1. Full main categories (for fallback)
-export const MAIN_CATEGORIES = [
-  "Food & Drinks",
-  "Groceries & Essentials",
-  "Health & Wellness",
-  "Beauty & Spa",
-  "Auto Services",
-  "Liquor Store",
-  "Home Services",
-  "Repairs & Maintenance",
-  "Fashion & Clothing",
-  "Electronics & Gadgets",
-  "Fitness & Sports",
-  "Education & Tutoring",
-  "Events & Entertainment",
-  "Professional Services",
-  "Pet Services",
-  "Home & Garden",
-  "Books & Stationery",
-  "Baby & Kids",
-  "Transport & Logistics",
-  "Accommodation",
-  "Flowers & Gifts",
-  "Utilities & Services",
-  "Security Services",
-  "Religious Services",
-  "Creative Services",
-  "Construction Services",
-  "Agriculture & Farming",
-  "Waste & Recycling",
-  "Wedding Services",
-  "Special Occasions",
-] as const;
-
-
-// Common subcategories for each main category
-// 2. Subcategories per main category
-export const SUBCATEGORY_OPTIONS: Record<string, string[]> = {
-  "Food & Drinks": [
-    "Fast Food",
-    "Restaurants",
-    "Cafes & Coffee Shops",
-    "Bakery & Pastries",
-    "Traditional Food",
-    "International Cuisine",
-    "Chinese",
-    "Indian",
-    "Italian",
-    "Mexican",
-    "Japanese",
-    "Lebanese",
-    "Ethiopian",
-    "Nigerian",
-    "Pizza & Pasta",
-    "Burgers & Sandwiches",
-    "Chicken & Wings",
-    "Seafood",
-    "Vegetarian & Vegan",
-    "Healthy Food & Salads",
-    "Breakfast & Brunch",
-    "Street Food",
-    "BBQ & Grills",
-    "Desserts & Ice Cream",
-    "Juice Bar & Smoothies",
-    "Tea & Coffee",
-    "Alcoholic Beverages (Restaurant Only)",
-    "Meal Prep & Catering",
-  ],
-
-  "Groceries & Essentials": [
-    "Supermarkets",
-    "Mini Marts",
-    "Fresh Produce",
-    "Fruits",
-    "Vegetables",
-    "Herbs & Spices",
-    "Meat & Poultry",
-    "Fish & Seafood",
-    "Dairy & Eggs",
-    "Bread & Bakery",
-    "Cereals & Breakfast",
-    "Canned & Packaged Foods",
-    "Snacks & Confectionery",
-    "Beverages & Drinks",
-    "Cooking Ingredients",
-    "Oils & Sauces",
-    "Frozen Foods",
-    "Organic & Health Foods",
-    "Baby Food & Formula",
-    "Pet Food & Supplies",
-    "Household Cleaning",
-    "Paper Products & Toiletries",
-  ],
-
-  "Health & Wellness": [
-    "Pharmacies & Drugstores",
-    "Medical Consultation",
-    "General Practitioner",
-    "Specialist Doctors",
-    "Telemedicine",
-    "Laboratory & Diagnostics",
-    "Blood Tests",
-    "X-Ray & Imaging",
-    "COVID-19 Testing",
-    "Hospitals & Clinics",
-    "Dental Services",
-    "Optical & Eye Care",
-    "Physiotherapy",
-    "Mental Health Services",
-    "Counseling",
-    "Therapy",
-    "Psychiatry",
-    "Nutrition & Dietetics",
-    "Alternative Medicine",
-    "Acupuncture",
-    "Homeopathy",
-    "Herbal Medicine",
-    "Medical Equipment & Supplies",
-    "First Aid Services",
-    "Health Checkup Packages",
-    "Vaccination Services",
-    "Maternity Services",
-  ],
-
-  "Beauty & Spa": [
-    "Hair Salons",
-    "Haircuts & Styling",
-    "Hair Coloring",
-    "Hair Treatment",
-    "Braiding & Extensions",
-    "Dreadlocks",
-    "Barber Services",
-    "Nail Salons",
-    "Manicure",
-    "Pedicure",
-    "Nail Art",
-    "Gel & Acrylic Nails",
-    "Spa Services",
-    "Massage",
-    "Facials",
-    "Body Treatments",
-    "Sauna & Steam",
-    "Makeup Services",
-    "Bridal Makeup",
-    "Event Makeup",
-    "Makeup Lessons",
-    "Skin Care",
-    "Facial Treatments",
-    "Skin Analysis",
-    "Anti-Aging",
-    "Waxing & Threading",
-    "Eyelash & Eyebrow Services",
-    "Tattoo & Piercing",
-    "Beauty Products & Cosmetics",
-    "Men's Grooming",
-    "Bridal Beauty Packages",
-  ],
-
-  "Auto Services": [
-    "Car Wash & Detailing",
-    "Exterior Wash",
-    "Interior Cleaning",
-    "Full Detailing",
-    "Waxing & Polishing",
-    "Auto Repair & Maintenance",
-    "General Repairs",
-    "Engine Services",
-    "Brake Services",
-    "Transmission Services",
-    "Suspension & Steering",
-    "Tire Services",
-    "Tire Sales",
-    "Tire Fitting",
-    "Wheel Alignment",
-    "Balancing",
-    "Battery Services",
-    "Battery Sales",
-    "Battery Installation",
-    "Jump Start",
-    "Oil Change & Lubrication",
-    "Auto Electrical",
-    "Air Conditioning Services",
-    "Car Parts & Accessories",
-    "Vehicle Inspection",
-    "Towing Services",
-    "Windscreen Repair & Replacement",
-    "Auto Body & Paint",
-    "Car Rental",
-  ],
-
-  "Liquor Store": [
-    "Beer",
-    "Local Beer",
-    "Imported Beer",
-    "Craft Beer",
-    "Wine",
-    "Red Wine",
-    "White Wine",
-    "Rosé Wine",
-    "Sparkling Wine",
-    "Spirits",
-    "Whiskey",
-    "Vodka",
-    "Gin",
-    "Rum",
-    "Tequila",
-    "Brandy",
-    "Cognac",
-    "Liqueurs & Cocktails",
-    "Champagne",
-    "Traditional Drinks",
-    "Mixers & Sodas",
-    "Bar Accessories",
-    "Ice & Garnishes",
-    "Party Packages",
-    "Gift Sets",
-  ],
-
-  "Home Services": [
-    "Cleaning Services",
-    "House Cleaning",
-    "Deep Cleaning",
-    "Move In/Out Cleaning",
-    "Window Cleaning",
-    "Carpet Cleaning",
-    "Upholstery Cleaning",
-    "Pest Control",
-    "Laundry Services",
-    "Wash & Fold",
-    "Dry Cleaning",
-    "Ironing",
-    "Shoe Cleaning",
-    "Plumbing Services",
-    "Pipe Repairs",
-    "Leak Fixing",
-    "Drainage Services",
-    "Water Heater Installation",
-    "Bathroom Fitting",
-    "Electrical Services",
-    "Wiring & Installation",
-    "Electrical Repairs",
-    "Solar Installation",
-    "Generator Services",
-    "Carpentry & Furniture",
-    "Furniture Assembly",
-    "Custom Furniture",
-    "Repairs",
-    "Painting & Decoration",
-    "Gardening & Landscaping",
-    "Lawn Mowing",
-    "Garden Design",
-    "Tree Trimming",
-    "Appliance Repair",
-    "Handyman Services",
-    "Security Systems Installation",
-    "Satellite & TV Installation",
-    "Home Renovation",
-    "Moving & Relocation Services",
-    "Fumigation Services",
-  ],
-
-  "Repairs & Maintenance": [
-    "Electronics Repair",
-    "Phone Repair",
-    "Laptop Repair",
-    "Tablet Repair",
-    "Computer Repair",
-    "Appliance Repair",
-    "Washing Machine",
-    "Refrigerator",
-    "Microwave",
-    "Oven",
-    "Air Conditioner",
-    "Furniture Repair",
-    "Shoe Repair",
-    "Watch Repair",
-    "Jewelry Repair",
-    "Bag & Luggage Repair",
-    "Lock & Key Services",
-    "Bicycle Repair",
-    "Musical Instrument Repair",
-    "Sports Equipment Repair",
-    "Home Equipment Repair",
-  ],
-
-  "Fashion & Clothing": [
-    "Men's Clothing",
-    "Casual Wear",
-    "Formal Wear",
-    "Sportswear",
-    "Underwear & Socks",
-    "Suits & Blazers",
-    "Women's Clothing",
-    "Dresses",
-    "Tops & Blouses",
-    "Pants & Skirts",
-    "Activewear",
-    "Lingerie",
-    "Plus Size",
-    "Children's Clothing",
-    "Boys",
-    "Girls",
-    "Baby Clothes",
-    "Shoes & Footwear",
-    "Men's Shoes",
-    "Women's Shoes",
-    "Children's Shoes",
-    "Sports Shoes",
-    "Sandals & Slippers",
-    "Accessories",
-    "Bags & Handbags",
-    "Belts",
-    "Hats & Caps",
-    "Scarves",
-    "Jewelry",
-    "Watches",
-    "Traditional Wear",
-    "Wedding & Bridal",
-    "Uniforms",
-    "Fabrics & Textiles",
-    "Tailoring & Alterations",
-  ],
-
-  "Electronics & Gadgets": [
-    "Mobile Phones & Accessories",
-    "Smartphones",
-    "Feature Phones",
-    "Phone Cases",
-    "Screen Protectors",
-    "Chargers & Cables",
-    "Power Banks",
-    "Computers & Laptops",
-    "Desktop Computers",
-    "Laptops",
-    "Tablets",
-    "Computer Accessories",
-    "Audio & Video",
-    "Headphones & Earphones",
-    "Speakers",
-    "Microphones",
-    "Cameras",
-    "Projectors",
-    "Home Electronics",
-    "TVs",
-    "Home Theater Systems",
-    "DVD Players",
-    "Gaming Consoles",
-    "Small Electronics",
-    "Smartwatches",
-    "Fitness Trackers",
-    "E-Readers",
-    "Networking Equipment",
-    "Routers",
-    "Modems",
-    "WiFi Extenders",
-    "Office Electronics",
-    "Printers",
-    "Scanners",
-    "Photocopiers",
-    "Solar & Power Solutions",
-  ],
-
-  "Groceries": [
-    // keep for backward compatibility with old code
-    "Supermarkets",
-    "Mini Marts",
-    "Fresh Produce",
-    "Fruits",
-    "Vegetables",
-    "Herbs & Spices",
-    "Meat & Poultry",
-    "Fish & Seafood",
-    "Dairy & Eggs",
-    "Bread & Bakery",
-    "Cereals & Breakfast",
-    "Canned & Packaged Foods",
-    "Snacks & Confectionery",
-    "Beverages & Drinks",
-    "Cooking Ingredients",
-    "Oils & Sauces",
-    "Frozen Foods",
-    "Organic & Health Foods",
-    "Baby Food & Formula",
-    "Pet Food & Supplies",
-    "Household Cleaning",
-    "Paper Products & Toiletries",
-  ],
-
-  "Fitness & Sports": [
-    "Gyms & Fitness Centers",
-    "Personal Training",
-    "Yoga Classes",
-    "Pilates",
-    "Zumba & Dance",
-    "CrossFit",
-    "Martial Arts",
-    "Karate",
-    "Taekwondo",
-    "Boxing",
-    "Kickboxing",
-    "Swimming Pools & Lessons",
-    "Sports Coaching",
-    "Football",
-    "Basketball",
-    "Tennis",
-    "Badminton",
-    "Volleyball",
-    "Sports Equipment Sales",
-    "Nutrition & Supplements",
-    "Massage & Recovery",
-    "Sports Medicine",
-  ],
-
-  "Education & Tutoring": [
-    "Private Tutoring",
-    "Primary School",
-    "Secondary School",
-    "College/University",
-    "Subject-Specific Tutoring",
-    "Mathematics",
-    "Science",
-    "Languages",
-    "Computer Science",
-    "Music Lessons",
-    "Piano",
-    "Guitar",
-    "Drums",
-    "Violin",
-    "Voice Training",
-    "Art & Craft Classes",
-    "Dance Classes",
-    "Driving School",
-    "Language Classes",
-    "English",
-    "French",
-    "Spanish",
-    "Swahili",
-    "German",
-    "Chinese",
-    "Computer Training",
-    "Basic Computer Skills",
-    "Programming",
-    "Graphic Design",
-    "Digital Marketing",
-    "Professional Development",
-    "Exam Preparation",
-    "KCPE",
-    "KCSE",
-    "SAT/ACT",
-    "IELTS/TOEFL",
-    "Daycare & Preschool",
-  ],
-
-  "Events & Entertainment": [
-    "Event Planning",
-    "Wedding Planning",
-    "Birthday Parties",
-    "Corporate Events",
-    "Baby Showers",
-    "Graduations",
-    "Catering Services",
-    "Photography & Videography",
-    "Wedding Photography",
-    "Event Photography",
-    "Studio Photography",
-    "Video Production",
-    "Entertainment",
-    "DJs",
-    "Live Bands",
-    "MCs & Hosts",
-    "Comedians",
-    "Dancers",
-    "Magicians",
-    "Venue Rental",
-    "Event Halls",
-    "Gardens",
-    "Conference Rooms",
-    "Decoration & Styling",
-    "Party Supplies",
-    "Balloons",
-    "Banners",
-    "Party Favors",
-    "Rentals",
-    "Chairs & Tables",
-    "Tents & Canopies",
-    "Sound Systems",
-    "Lighting",
-    "Generators",
-    "Bouncing Castles",
-  ],
-
-  "Professional Services": [
-    "Legal Services",
-    "Lawyers",
-    "Notary Services",
-    "Legal Consultation",
-    "Accounting & Finance",
-    "Bookkeeping",
-    "Tax Services",
-    "Auditing",
-    "Financial Planning",
-    "Real Estate Services",
-    "Property Sales",
-    "Rentals",
-    "Property Management",
-    "Valuation",
-    "Insurance Services",
-    "Marketing & Advertising",
-    "Digital Marketing",
-    "Social Media Management",
-    "Graphic Design",
-    "Content Creation",
-    "IT Services",
-    "Software Development",
-    "Website Design",
-    "IT Support",
-    "Network Setup",
-    "Consulting Services",
-    "Business Consulting",
-    "HR Consulting",
-    "Management Consulting",
-    "Architecture & Engineering",
-    "Printing Services",
-    "Business Cards",
-    "Flyers & Brochures",
-    "Banners",
-    "T-Shirt Printing",
-    "Translation Services",
-    "Photography Studios",
-    "Video Production",
-  ],
-
-  "Pet Services": [
-    "Pet Shops",
-    "Dogs",
-    "Cats",
-    "Birds",
-    "Fish",
-    "Small Pets",
-    "Pet Food & Supplies",
-    "Dog Food",
-    "Cat Food",
-    "Bird Food",
-    "Fish Food",
-    "Pet Accessories",
-    "Veterinary Services",
-    "Checkups",
-    "Vaccinations",
-    "Surgery",
-    "Emergency Care",
-    "Pet Grooming",
-    "Bathing",
-    "Haircuts",
-    "Nail Trimming",
-    "Pet Training",
-    "Obedience Training",
-    "Behavior Training",
-    "Pet Sitting & Boarding",
-    "Dog Walking",
-    "Pet Photography",
-  ],
-
-  "Home & Garden": [
-    "Furniture Stores",
-    "Living Room",
-    "Bedroom",
-    "Dining Room",
-    "Office Furniture",
-    "Outdoor Furniture",
-    "Home Decor",
-    "Curtains & Blinds",
-    "Rugs & Carpets",
-    "Wall Art",
-    "Lighting",
-    "Mirrors",
-    "Kitchenware",
-    "Cookware",
-    "Utensils",
-    "Small Appliances",
-    "Bedding & Linens",
-    "Hardware Stores",
-    "Tools",
-    "Building Materials",
-    "Paint & Supplies",
-    "Garden Supplies",
-    "Plants & Seeds",
-    "Soil & Fertilizers",
-    "Garden Tools",
-    "Pots & Planters",
-    "Outdoor & Patio",
-  ],
-
-  "Books & Stationery": [
-    "Books",
-    "Fiction",
-    "Non-Fiction",
-    "Academic Books",
-    "Children's Books",
-    "Comics & Magazines",
-    "School Supplies",
-    "Notebooks",
-    "Pens & Pencils",
-    "Backpacks",
-    "Calculators",
-    "Office Supplies",
-    "Paper Products",
-    "Filing & Storage",
-    "Desk Accessories",
-    "Art Supplies",
-    "Drawing Materials",
-    "Paints & Brushes",
-    "Craft Supplies",
-    "Cards & Gift Wrap",
-  ],
-
-  "Baby & Kids": [
-    "Baby Clothing",
-    "Newborn",
-    "Infant",
-    "Toddler",
-    "Baby Care Products",
-    "Diapers",
-    "Wipes",
-    "Bath Products",
-    "Lotions & Creams",
-    "Baby Food & Formula",
-    "Baby Gear",
-    "Strollers",
-    "Car Seats",
-    "Baby Carriers",
-    "Cribs & Beds",
-    "Toys & Games",
-    "Educational Toys",
-    "Action Figures",
-    "Dolls",
-    "Board Games",
-    "Outdoor Toys",
-    "Kids Furniture",
-    "Baby Photography",
-    "Birthday Party Services",
-  ],
-
-  "Transport & Logistics": [
-    "Taxi & Ride Hailing",
-    "Motorcycle Taxi (Boda Boda)",
-    "Car Rental",
-    "Self-Drive",
-    "With Driver",
-    "Moving & Relocation",
-    "Courier Services",
-    "Same Day Delivery",
-    "Express Delivery",
-    "International Shipping",
-    "Freight & Cargo",
-    "Truck Rental",
-    "Airport Transfer",
-    "Chauffeur Services",
-    "Bus & Van Hire",
-  ],
-
-  "Accommodation": [
-    "Hotels",
-    "Budget Hotels",
-    "Mid-Range Hotels",
-    "Luxury Hotels",
-    "Guest Houses",
-    "Airbnb & Short-Term Rentals",
-    "Serviced Apartments",
-    "Hostels",
-    "Lodges & Camps",
-    "Bed & Breakfast",
-  ],
-
-  "Flowers & Gifts": [
-    "Flower Shops",
-    "Fresh Flowers",
-    "Bouquets",
-    "Arrangements",
-    "Plants",
-    "Gift Shops",
-    "Birthday Gifts",
-    "Wedding Gifts",
-    "Corporate Gifts",
-    "Personalized Gifts",
-    "Balloon Decoration",
-    "Gift Baskets",
-    "Greeting Cards",
-  ],
-
-  "Utilities & Services": [
-    "Mobile Money Services",
-    "M-Pesa",
-    "Airtel Money",
-    "Bill Payment Services",
-    "Airtime & Data Bundles",
-    "Water Delivery",
-    "Gas Delivery",
-    "LPG",
-    "Cooking Gas",
-    "Generator Services",
-    "Solar Installation",
-    "Satellite TV Services",
-  ],
-
-  "Security Services": [
-    "Security Guards",
-    "CCTV Installation",
-    "Alarm Systems",
-    "Access Control Systems",
-    "Security Consultation",
-    "Bodyguard Services",
-    "K9 Security",
-  ],
-
-  "Religious Services": [
-    "Churches",
-    "Mosques",
-    "Temples",
-    "Prayer Services",
-    "Religious Education",
-    "Counseling Services",
-  ],
-
-  "Creative Services": [
-    "Graphic Design",
-    "Web Design",
-    "Video Editing",
-    "Animation",
-    "Content Writing",
-    "Voice Over Services",
-    "Illustration",
-    "3D Design",
-  ],
-
-  "Construction Services": [
-    "General Contractors",
-    "Masonry",
-    "Roofing",
-    "Flooring",
-    "Tiling",
-    "Painting",
-    "Welding & Fabrication",
-    "Demolition Services",
-  ],
-
-  "Agriculture & Farming": [
-    "Fresh Farm Produce",
-    "Seeds & Seedlings",
-    "Fertilizers & Pesticides",
-    "Farm Equipment",
-    "Livestock & Poultry",
-    "Agricultural Consultation",
-    "Irrigation Services",
-  ],
-
-  "Waste & Recycling": [
-    "Garbage Collection",
-    "Recycling Services",
-    "Waste Disposal",
-    "Septic Tank Services",
-    "E-Waste Collection",
-  ],
-
-  "Wedding Services": [
-    "Wedding Planning",
-    "Bridal Shops",
-    "Wedding Dresses",
-    "Bridesmaid Dresses",
-    "Accessories",
-    "Men's Formalwear",
-    "Wedding Cakes",
-    "Wedding Catering",
-    "Wedding Photography & Video",
-    "Wedding Venues",
-    "Wedding Decoration",
-    "Wedding Flowers",
-    "Wedding Entertainment",
-    "Wedding Transportation",
-    "Honeymoon Planning",
-    "Wedding Invitations",
-  ],
-
-  "Special Occasions": [
-    "Birthday Parties",
-    "Anniversary Celebrations",
-    "Baby Showers",
-    "Graduation Parties",
-    "Retirement Parties",
-    "Themed Parties",
-    "Corporate Events",
-    "Team Building",
-  ],
-};
-
-
 export default function CategoryManagement({ vendorId, operationalCategory }: CategoryManagementProps) {
   const [categories, setCategories] = useState<VendorCategory[]>([]);
   const [subcategories, setSubcategories] = useState<VendorSubcategory[]>([]);
@@ -871,13 +78,35 @@ export default function CategoryManagement({ vendorId, operationalCategory }: Ca
   
   const [selectedParentCategory, setSelectedParentCategory] = useState<string>('');
 
-  useEffect(() => {
-    if (vendorId) {
-      fetchVendorProfile();
+  const fetchCategoriesAndSubcategories = useCallback(async () => {
+    try {
+      const { data: categoriesData, error: categoriesError } = await supabase
+        .from('vendor_categories')
+        .select('*')
+        .eq('vendor_id', vendorId)
+        .order('display_order', { ascending: true });
+
+      if (categoriesError) throw categoriesError;
+      setCategories(categoriesData || []);
+
+      const { data: subcategoriesData, error: subcategoriesError } = await supabase
+        .from('vendor_subcategories')
+        .select('*')
+        .eq('vendor_id', vendorId)
+        .order('display_order', { ascending: true });
+
+      if (subcategoriesError) throw subcategoriesError;
+      setSubcategories(subcategoriesData || []);
+    } catch (error) {
+      const err = error as ErrorResponse;
+      console.error('Error fetching categories and subcategories:', err);
+      toast.error('Failed to load categories');
+    } finally {
+      setLoading(false);
     }
   }, [vendorId]);
 
-  const fetchVendorProfile = async () => {
+  const fetchVendorProfile = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('vendor_profiles')
@@ -889,42 +118,19 @@ export default function CategoryManagement({ vendorId, operationalCategory }: Ca
 
       setFetchedOperationalCategory(data?.operational_category || null);
       fetchCategoriesAndSubcategories();
-    } catch (error: any) {
-      console.error('Error fetching vendor profile:', error);
+    } catch (error) {
+      const err = error as ErrorResponse;
+      console.error('Error fetching vendor profile:', err);
       toast.error('Failed to load vendor profile');
       setLoading(false);
     }
-  };
+  }, [vendorId, fetchCategoriesAndSubcategories]);
 
-  const fetchCategoriesAndSubcategories = async () => {
-    try {
-      setLoading(true);
-
-      const { data: categoriesData, error: categoriesError } = await supabase
-        .from('vendor_categories')
-        .select('*')
-        .eq('vendor_id', vendorId)
-        .order('display_order', { ascending: true });
-
-      if (categoriesError) throw categoriesError;
-
-      const { data: subcategoriesData, error: subcategoriesError } = await supabase
-        .from('vendor_subcategories')
-        .select('*')
-        .eq('vendor_id', vendorId)
-        .order('display_order', { ascending: true });
-
-      if (subcategoriesError) throw subcategoriesError;
-
-      setCategories(categoriesData || []);
-      setSubcategories(subcategoriesData || []);
-    } catch (error: any) {
-      console.error('Error fetching categories:', error);
-      toast.error('Failed to load categories');
-    } finally {
-      setLoading(false);
+  useEffect(() => {
+    if (vendorId) {
+      fetchVendorProfile();
     }
-  };
+  }, [vendorId, fetchVendorProfile]);
 
   const generateSlug = (name: string) => {
     return name
@@ -970,9 +176,10 @@ export default function CategoryManagement({ vendorId, operationalCategory }: Ca
       setCategoryDialogOpen(false);
       resetCategoryForm();
       fetchCategoriesAndSubcategories();
-    } catch (error: any) {
+    } catch (error) {
+      const err = error as ErrorResponse;
       toast.error('Failed to save category', {
-        description: error.message,
+        description: err.message,
       });
     }
   };
@@ -1020,9 +227,10 @@ export default function CategoryManagement({ vendorId, operationalCategory }: Ca
       setSubcategoryDialogOpen(false);
       resetSubcategoryForm();
       fetchCategoriesAndSubcategories();
-    } catch (error: any) {
+    } catch (error) {
+      const err = error as ErrorResponse;
       toast.error('Failed to save subcategory', {
-        description: error.message,
+        description: err.message,
       });
     }
   };
@@ -1037,7 +245,9 @@ export default function CategoryManagement({ vendorId, operationalCategory }: Ca
       if (error) throw error;
       toast.success(`Category ${!category.is_active ? 'activated' : 'deactivated'}`);
       fetchCategoriesAndSubcategories();
-    } catch (error: any) {
+    } catch (error) {
+      const err = error as ErrorResponse;
+      console.error('Failed to update category:', err);
       toast.error('Failed to update category');
     }
   };
@@ -1054,7 +264,9 @@ export default function CategoryManagement({ vendorId, operationalCategory }: Ca
       if (error) throw error;
       toast.success('Category deleted');
       fetchCategoriesAndSubcategories();
-    } catch (error: any) {
+    } catch (error) {
+      const err = error as ErrorResponse;
+      console.error('Failed to delete category:', err);
       toast.error('Failed to delete category');
     }
   };
@@ -1071,7 +283,9 @@ export default function CategoryManagement({ vendorId, operationalCategory }: Ca
       if (error) throw error;
       toast.success('Subcategory deleted');
       fetchCategoriesAndSubcategories();
-    } catch (error: any) {
+    } catch (error) {
+      const err = error as ErrorResponse;
+      console.error('Failed to delete subcategory:', err);
       toast.error('Failed to delete subcategory');
     }
   };
@@ -1261,33 +475,87 @@ export default function CategoryManagement({ vendorId, operationalCategory }: Ca
         setCategoryDialogOpen(open);
         if (!open) resetCategoryForm();
       }}>
-        <DialogContent>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {editingCategory ? 'Edit Category' : 'Add New Category'}
+              {editingCategory ? 'Edit Category' : 'Select Your Business Category'}
             </DialogTitle>
+            <p className="text-sm text-muted-foreground">
+              Choose the category that best represents your business. This is how customers will find you.
+            </p>
           </DialogHeader>
           <form onSubmit={handleCategorySubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="cat-name">Category *</Label>
-              <select
-                id="cat-name"
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                value={categoryForm.name}
-                onChange={(e) => setCategoryForm({ ...categoryForm, name: e.target.value })}
-                required
-              >
-                <option value="">Select category</option>
-                {getAvailableCategories().map((cat) => (
-                  <option key={cat} value={cat}>{cat}</option>
-                ))}
-              </select>
-              <p className="text-xs text-muted-foreground">
-                Select the main business category for your products
-              </p>
+              <Label>Available Categories</Label>
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                {(() => {
+                  const categoryImages: Record<string, string> = {
+                    'Food & Drinks': 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=400&h=300&fit=crop',
+                    'Shopping': 'https://images.unsplash.com/photo-1543423924-b9f161af87e4?w=400&h=300&fit=crop',
+                    'Groceries & Essentials': 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=400&h=300&fit=crop',
+                    'Health & Wellness': 'https://images.unsplash.com/photo-1631549916768-4119b2e5f926?w=400&h=300&fit=crop',
+                    'Beauty & Spa': 'https://images.unsplash.com/photo-1560066984-138dadb4c035?w=400&h=300&fit=crop',
+                    'Home Services': 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=400&h=300&fit=crop',
+                    'Transport & Car': 'https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?w=400&h=300&fit=crop',
+                    'Living Essentials': 'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?w=400&h=300&fit=crop',
+                    'Special Occasions': 'https://images.unsplash.com/photo-1513885535751-8b9238bd345a?w=400&h=300&fit=crop',
+                    'Liquor Store': 'https://images.unsplash.com/photo-1569529465841-dfecdab7503b?w=400&h=300&fit=crop',
+                    'Auto Services': 'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?w=400&h=300&fit=crop',
+                    'Repairs & Maintenance': 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=400&h=300&fit=crop',
+                    'Fashion & Clothing': 'https://images.unsplash.com/photo-1445205170230-053b83016050?w=400&h=300&fit=crop',
+                  };
+
+                  return getAvailableCategories().map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setCategoryForm({ name: cat })}
+                      className={`relative overflow-hidden rounded-lg border-2 transition-all hover:scale-105 ${
+                        categoryForm.name === cat 
+                          ? 'border-primary ring-2 ring-primary' 
+                          : 'border-gray-200 hover:border-primary/50'
+                      }`}
+                    >
+                      {/* Splash Image */}
+                      <div className="relative h-24 overflow-hidden">
+                        <img
+                          src={categoryImages[cat] || 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=400&h=300&fit=crop'}
+                          alt={cat}
+                          className="w-full h-full object-cover"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
+                      </div>
+                      
+                      {/* Category Name */}
+                      <div className="absolute bottom-0 left-0 right-0 p-2 text-white">
+                        <p className="text-xs font-semibold text-center leading-tight">{cat}</p>
+                      </div>
+
+                      {/* Selected Checkmark */}
+                      {categoryForm.name === cat && (
+                        <div className="absolute top-1 right-1 bg-primary text-primary-foreground rounded-full p-1">
+                          <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                          </svg>
+                        </div>
+                      )}
+                    </button>
+                  ));
+                })()}
+              </div>
+              {!categoryForm.name && (
+                <p className="text-xs text-muted-foreground mt-2">
+                  Click on a category card above to select it
+                </p>
+              )}
+              {categoryForm.name && (
+                <p className="text-xs text-primary font-medium mt-2">
+                  Selected: {categoryForm.name}
+                </p>
+              )}
             </div>
-            <Button type="submit" className="w-full">
-              {editingCategory ? 'Update Category' : 'Create Category'}
+            <Button type="submit" className="w-full" disabled={!categoryForm.name}>
+              {editingCategory ? 'Update Category' : 'Add This Category'}
             </Button>
           </form>
         </DialogContent>

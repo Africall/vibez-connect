@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { Badge } from '../../components/ui/badge';
 import { MapPin, Package, Clock, RefreshCw } from 'lucide-react';
 import { fetchAvailableDeliveries, acceptDelivery, type AvailableDelivery } from '../../lib/riderDeliveries';
 import { toast } from 'sonner';
+import { ErrorResponse } from '@/types/common';
 
 interface AvailableDeliveriesProps {
   onDeliveryAccepted?: () => void;
@@ -17,18 +18,19 @@ export function AvailableDeliveries({ onDeliveryAccepted, isOnline = true }: Ava
   const [accepting, setAccepting] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
-  const loadDeliveries = async () => {
+  const loadDeliveries = useCallback(async () => {
     try {
       const data = await fetchAvailableDeliveries();
       setDeliveries(data);
-    } catch (error: any) {
-      console.error('Failed to load available deliveries:', error);
+    } catch (error) {
+      const err = error as ErrorResponse;
+      console.error('Failed to load available deliveries:', err);
       toast.error('Failed to load available deliveries');
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     if (isOnline) {
@@ -36,7 +38,7 @@ export function AvailableDeliveries({ onDeliveryAccepted, isOnline = true }: Ava
     } else {
       setLoading(false);
     }
-  }, [isOnline]);
+  }, [isOnline, loadDeliveries]);
 
   const handleAccept = async (deliveryId: string) => {
     if (accepting) return;
@@ -47,9 +49,10 @@ export function AvailableDeliveries({ onDeliveryAccepted, isOnline = true }: Ava
       toast.success('Delivery accepted successfully!');
       await loadDeliveries();
       onDeliveryAccepted?.();
-    } catch (error: any) {
-      console.error('Failed to accept delivery:', error);
-      toast.error(error.message || 'Failed to accept delivery');
+    } catch (error) {
+      const err = error as ErrorResponse;
+      console.error('Failed to accept delivery:', err);
+      toast.error(err.message || 'Failed to accept delivery');
     } finally {
       setAccepting(null);
     }

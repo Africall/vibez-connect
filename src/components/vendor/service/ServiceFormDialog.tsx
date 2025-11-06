@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 import { useVendorCategories } from '@/hooks/useVendorCategories';
+import { ServiceData, ErrorResponse } from '@/types/common';
 
 interface ServiceProduct {
   id: string;
@@ -109,7 +110,7 @@ export default function ServiceFormDialog({
         return;
       }
 
-      const serviceData: any = {
+      const serviceData: ServiceData = {
         vendor_id: vendorProfileId,
         name: formData.name,
         description: formData.description,
@@ -138,10 +139,11 @@ export default function ServiceFormDialog({
       }
 
       onSuccess();
-    } catch (error: any) {
-      console.error(error);
+    } catch (error) {
+      const err = error as ErrorResponse;
+      console.error(err);
       toast.error('Failed to save service', {
-        description: error.message,
+        description: err.message,
       });
     } finally {
       setLoading(false);

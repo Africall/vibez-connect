@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,6 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
 import { Save, Shield, Bell, CreditCard, Users, Settings as SettingsIcon, AlertTriangle } from 'lucide-react';
+import { EmergencyContact, MaintenanceSchedule, ErrorResponse } from '@/types/common';
 
 interface EstateSettings {
   id: string;
@@ -35,8 +36,8 @@ interface EstateSettings {
     refund_policy: string;
     privacy_policy: string;
   };
-  emergency_contacts: any[];
-  maintenance_schedule: any;
+  emergency_contacts: EmergencyContact[];
+  maintenance_schedule: MaintenanceSchedule;
   rules_and_regulations: string;
 }
 
@@ -72,13 +73,7 @@ export default function Settings() {
     rules_and_regulations: ''
   });
 
-  useEffect(() => {
-    if (user) {
-      fetchSettings();
-    }
-  }, [user]);
-
-  const fetchSettings = async () => {
+  const fetchSettings = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('estates')
@@ -107,7 +102,13 @@ export default function Settings() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user?.id, formData.notifications_settings, formData.payment_methods, formData.service_fees, formData.policies]);
+
+  useEffect(() => {
+    if (user) {
+      fetchSettings();
+    }
+  }, [user, fetchSettings]);
 
   const handleSave = async () => {
     if (!settings) return;
@@ -131,8 +132,9 @@ export default function Settings() {
 
       toast.success('Settings updated successfully');
       fetchSettings();
-    } catch (error: any) {
-      console.error('Error updating settings:', error);
+    } catch (error) {
+      const err = error as ErrorResponse;
+      console.error('Error updating settings:', err);
       toast.error('Failed to update settings');
     } finally {
       setSaving(false);

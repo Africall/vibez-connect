@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { Badge } from '../../components/ui/badge';
 import { Clock, Eye, Check, X, Phone, MessageSquare, MapPin, Navigation, Package } from 'lucide-react';
 import { fetchActiveDeliveries, getRiderProfileId, updateDeliveryStatus, type ActiveDelivery } from '../../lib/riderDeliveries';
 import { toast } from 'sonner';
+import { ErrorResponse } from '@/types/common';
 
 interface ActiveDeliveriesProps {
   riderId?: string; // Optional, will fetch from profile if not provided
@@ -16,7 +17,7 @@ export function ActiveDeliveries({ riderId }: ActiveDeliveriesProps) {
   const [riderProfileId, setRiderProfileId] = useState<string | null>(riderId || null);
   const [updating, setUpdating] = useState<string | null>(null);
 
-  const loadDeliveries = async () => {
+  const loadDeliveries = useCallback(async () => {
     try {
       let profileId = riderProfileId;
       if (!profileId) {
@@ -26,17 +27,18 @@ export function ActiveDeliveries({ riderId }: ActiveDeliveriesProps) {
 
       const data = await fetchActiveDeliveries(profileId);
       setDeliveries(data);
-    } catch (error: any) {
-      console.error('Failed to load active deliveries:', error);
+    } catch (error) {
+      const err = error as ErrorResponse;
+      console.error('Failed to load active deliveries:', err);
       toast.error('Failed to load active deliveries');
     } finally {
       setLoading(false);
     }
-  };
+  }, [riderProfileId]);
 
   useEffect(() => {
     loadDeliveries();
-  }, [riderId]);
+  }, [riderId, loadDeliveries]);
 
   const handleStatusUpdate = async (deliveryId: string, nextStatus: string) => {
     if (updating) return;

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { Eye, CheckCircle, XCircle, Star } from 'lucide-react';
+import { OperatingHours, ErrorResponse } from '@/types/common';
 
 interface Vendor {
   id: string;
@@ -24,7 +25,7 @@ interface Vendor {
   total_revenue: number;
   created_at: string;
   categories: string[];
-  operating_hours: any;
+  operating_hours: OperatingHours;
 }
 
 interface VendorManagementProps {
@@ -36,11 +37,7 @@ export default function VendorManagement({ estateId }: VendorManagementProps) {
   const [loading, setLoading] = useState(true);
   const [selectedVendor, setSelectedVendor] = useState<Vendor | null>(null);
 
-  useEffect(() => {
-    fetchVendors();
-  }, [estateId]);
-
-  const fetchVendors = async () => {
+  const fetchVendors = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('vendors')
@@ -55,7 +52,11 @@ export default function VendorManagement({ estateId }: VendorManagementProps) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [estateId]);
+
+  useEffect(() => {
+    fetchVendors();
+  }, [estateId, fetchVendors]);
 
   const approveVendor = async (vendorId: string) => {
     try {
@@ -67,7 +68,9 @@ export default function VendorManagement({ estateId }: VendorManagementProps) {
       if (error) throw error;
       toast.success('Vendor approved');
       fetchVendors();
-    } catch (error: any) {
+    } catch (error) {
+      const err = error as ErrorResponse;
+      console.error('Failed to approve vendor:', err);
       toast.error('Failed to approve vendor');
     }
   };
@@ -84,7 +87,9 @@ export default function VendorManagement({ estateId }: VendorManagementProps) {
       if (error) throw error;
       toast.success('Vendor rejected');
       fetchVendors();
-    } catch (error: any) {
+    } catch (error) {
+      const err = error as ErrorResponse;
+      console.error('Failed to reject vendor:', err);
       toast.error('Failed to reject vendor');
     }
   };

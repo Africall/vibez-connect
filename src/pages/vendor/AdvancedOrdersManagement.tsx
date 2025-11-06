@@ -8,6 +8,8 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { Separator } from '@/components/ui/separator';
 import {
   Search,
   Filter,
@@ -15,6 +17,12 @@ import {
   Printer,
   Settings,
   ArrowLeft,
+  Eye,
+  Calendar,
+  MapPin,
+  CreditCard,
+  Package,
+  MessageSquare,
 } from 'lucide-react';
 
 interface OrderItem {
@@ -24,6 +32,18 @@ interface OrderItem {
   subtotal?: number;
   total?: number;
   price?: number;
+}
+
+interface Delivery {
+  id: string;
+  rider_id: string | null;
+  status: string;
+  pickup_time: string | null;
+  delivery_time: string | null;
+  delivery_fee: number;
+  rider_profiles: {
+    full_name: string;
+  } | null;
 }
 
 interface Order {
@@ -36,6 +56,7 @@ interface Order {
   payment_status: string;
   created_at: string;
   order_items: OrderItem[];
+  deliveries?: Delivery[];
 }
 
 export default function AdvancedOrdersManagement() {
@@ -46,6 +67,8 @@ export default function AdvancedOrdersManagement() {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [dateFilter, setDateFilter] = useState<'today' | 'week' | 'month' | 'all'>('today');
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -101,7 +124,18 @@ export default function AdvancedOrdersManagement() {
           customer_notes,
           payment_status,
           created_at,
-          order_items (*)
+          order_items (*),
+          deliveries (
+            id,
+            rider_id,
+            status,
+            pickup_time,
+            delivery_time,
+            delivery_fee,
+            rider_profiles (
+              full_name
+            )
+          )
         `)
         .eq('vendor_id', vendorProfile.id)
         .order('created_at', { ascending: false });
@@ -479,9 +513,146 @@ export default function AdvancedOrdersManagement() {
                             Next
                           </Button>
                         )}
-                        <Button size="sm" variant="outline">
-                          View Details
-                        </Button>
+                        <Sheet open={isDetailsOpen && selectedOrder?.id === order.id} onOpenChange={(open) => {
+                          setIsDetailsOpen(open);
+                          if (open) setSelectedOrder(order);
+                          else setSelectedOrder(null);
+                        }}>
+                          <SheetTrigger asChild>
+                            <Button size="sm" variant="outline">
+                              <Eye className="h-4 w-4 mr-2" />
+                              View Details
+                            </Button>
+                          </SheetTrigger>
+                          <SheetContent side="left" className="w-full sm:max-w-lg">
+                            <SheetHeader>
+                              <SheetTitle className="flex items-center gap-2">
+                                <Package className="h-5 w-5" />
+                                Order Details
+                              </SheetTitle>
+                              <SheetDescription>
+                                Complete information for order #{selectedOrder?.order_number ?? selectedOrder?.id.slice(0, 8)}
+                              </SheetDescription>
+                            </SheetHeader>
+
+                            {selectedOrder && (
+                              <div className="mt-6 space-y-6">
+                                {/* Order Header */}
+                                <div className="bg-gray-50 rounded-lg p-4">
+                                  <div className="flex items-center justify-between mb-3">
+                                    <div className="flex items-center gap-2">
+                                      <Calendar className="h-4 w-4 text-gray-500" />
+                                      <span className="text-sm font-medium">Order Date</span>
+                                    </div>
+                                    <span className="text-sm text-gray-600">
+                                      {new Date(selectedOrder.created_at).toLocaleString()}
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center justify-between mb-3">
+                                    <div className="flex items-center gap-2">
+                                      <CreditCard className="h-4 w-4 text-gray-500" />
+                                      <span className="text-sm font-medium">Payment Status</span>
+                                    </div>
+                                    <Badge variant="outline" className="bg-green-50">
+                                      ✓ {selectedOrder.payment_status?.toUpperCase()}
+                                    </Badge>
+                                  </div>
+                                  <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-2">
+                                      <Package className="h-4 w-4 text-gray-500" />
+                                      <span className="text-sm font-medium">Order Status</span>
+                                    </div>
+                                    <Badge>{selectedOrder.status.replace('_', ' ').toUpperCase()}</Badge>
+                                  </div>
+                                </div>
+
+                                {/* Customer & Delivery */}
+                                <div className="space-y-4">
+                                  <div>
+                                    <h3 className="text-sm font-semibold text-gray-900 mb-2">Customer Information</h3>
+                                    <div className="bg-white border rounded-lg p-3">
+                                      <p className="text-sm font-medium">Customer Name</p>
+                                      <p className="text-sm text-gray-600">Customer</p>
+                                    </div>
+                                  </div>
+
+                                  <div>
+                                    <h3 className="text-sm font-semibold text-gray-900 mb-2">Delivery Information</h3>
+                                    <div className="bg-white border rounded-lg p-3">
+                                      <div className="flex items-start gap-2">
+                                        <MapPin className="h-4 w-4 text-gray-500 mt-0.5" />
+                                        <div>
+                                          <p className="text-sm font-medium">Delivery Address</p>
+                                          <p className="text-sm text-gray-600">{selectedOrder.delivery_address}</p>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <Separator />
+
+                                {/* Order Items */}
+                                <div>
+                                  <h3 className="text-sm font-semibold text-gray-900 mb-3">Order Items</h3>
+                                  <div className="space-y-3">
+                                    {selectedOrder.order_items?.map((item, idx) => {
+                                      const price = item.subtotal ?? item.total ?? item.price ?? null;
+                                      return (
+                                        <div key={idx} className="flex items-center justify-between bg-white border rounded-lg p-3">
+                                          <div className="flex-1">
+                                            <p className="text-sm font-medium">{item.product_name ?? 'Item'}</p>
+                                            <p className="text-xs text-gray-500">
+                                              Quantity: {item.quantity ?? 1}
+                                            </p>
+                                          </div>
+                                          {price !== null && (
+                                            <div className="text-right">
+                                              <p className="text-sm font-semibold">
+                                                KES {Number(price).toLocaleString()}
+                                              </p>
+                                            </div>
+                                          )}
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+
+                                {/* Special Instructions */}
+                                {selectedOrder.customer_notes && (
+                                  <>
+                                    <Separator />
+                                    <div>
+                                      <h3 className="text-sm font-semibold text-gray-900 mb-2 flex items-center gap-2">
+                                        <MessageSquare className="h-4 w-4" />
+                                        Special Instructions
+                                      </h3>
+                                      <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
+                                        <p className="text-sm text-gray-700">{selectedOrder.customer_notes}</p>
+                                      </div>
+                                    </div>
+                                  </>
+                                )}
+
+                                <Separator />
+
+
+                                {/* Order Total */}
+                                <div className="bg-gray-900 text-white rounded-lg p-4">
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-lg font-semibold">Total Amount</span>
+                                    <span className="text-2xl font-bold">
+                                      KES {Number(selectedOrder.total_amount).toLocaleString()}
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+
+                            
+                          </SheetContent>
+                        </Sheet>
                         <Button size="sm" variant="outline">
                           Message Customer
                         </Button>
