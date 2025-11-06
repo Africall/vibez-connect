@@ -20,8 +20,24 @@ interface PaymentStatusResponse {
 }
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001/api';
+const DEMO_MODE = import.meta.env.VITE_DEMO_PAYMENT_MODE === 'true';
 
 export const initiateMpesaPayment = async (request: InitiateMpesaPaymentRequest): Promise<PaymentResponse> => {
+  // Demo mode for testing without backend
+  if (DEMO_MODE) {
+    console.log('🔧 Demo Payment Mode - Simulating M-PESA payment:', request);
+    
+    // Simulate network delay
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    
+    // Simulate successful payment
+    return {
+      success: true,
+      message: 'M-PESA STK Push sent successfully (Demo Mode)',
+      transactionId: `DEMO-${Date.now()}-${Math.random().toString(36).substring(7)}`,
+    };
+  }
+
   try {
     const response = await fetch(`${API_BASE_URL}/payments/initiate-mpesa`, {
       method: 'POST',
@@ -47,6 +63,23 @@ export const initiateMpesaPayment = async (request: InitiateMpesaPaymentRequest)
 };
 
 export const checkPaymentStatus = async (request: CheckPaymentStatusRequest): Promise<PaymentStatusResponse> => {
+  // Demo mode for testing without backend
+  if (DEMO_MODE) {
+    console.log('🔧 Demo Payment Mode - Checking payment status:', request);
+    
+    // Simulate network delay
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    
+    // Simulate successful payment after a short delay
+    const isDemoTransaction = request.transactionId.startsWith('DEMO-');
+    if (isDemoTransaction) {
+      return {
+        status: 'success',
+        message: 'Payment successful (Demo Mode)',
+      };
+    }
+  }
+
   try {
     const response = await fetch(`${API_BASE_URL}/payments/status/${request.transactionId}`, {
       method: 'GET',

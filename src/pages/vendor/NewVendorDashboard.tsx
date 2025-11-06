@@ -296,14 +296,17 @@ export default function NewVendorDashboard() {
               <Users className="h-4 w-4" />
               Staff
             </Button>
+            <Button onClick={() => navigate('/support')}>
+              Live Support
+            </Button>
           </div>
         </div>
       </header>
 
       <main className="container mx-auto px-4 py-6 space-y-6">
         {stats && <DashboardMetrics stats={stats} />}
-        {/* pass vendor_profile.id, not user.id */}
-        <ActiveOrdersPanel vendorId={profile?.id || ''} />
+        {/* pass vendor_profile.id, not user.id 
+        <ActiveOrdersPanel vendorId={profile?.id || ''} />*/}
         <div className="grid gap-6 lg:grid-cols-2">
           <PerformanceChart vendorId={profile?.id || ''} />
           <TopProducts vendorId={profile?.id || ''} />
