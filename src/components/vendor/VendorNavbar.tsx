@@ -3,10 +3,19 @@ import { Input } from "@/components/ui/input";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { useCart } from "@/contexts/CartContext";
-import { VendorWithProducts, VendorCategory } from "@/types/database";
+import { VendorWithProducts } from "@/types/database";
+
+// Simplified category type for navigation - only needs id, slug, name
+interface NavCategory {
+  id: string;
+  slug: string;
+  name: string;
+}
 
 interface VendorNavbarProps {
-  vendor: VendorWithProducts;
+  vendor: Omit<VendorWithProducts, 'vendor_categories'> & {
+    vendor_categories?: NavCategory[];
+  };
 }
 
 export function VendorNavbar({ vendor }: VendorNavbarProps) {
@@ -101,7 +110,7 @@ export function VendorNavbar({ vendor }: VendorNavbarProps) {
           {/* Category Tabs */}
           {vendor.vendor_categories && vendor.vendor_categories.length > 0 && (
             <div className="flex items-center gap-4 overflow-x-auto pb-2 scrollbar-hide">
-              {vendor.vendor_categories.map((category: VendorCategory) => {
+              {vendor.vendor_categories.map((category) => {
                 // For "All Products", link to vendor home page
                 const isAllProducts = category.slug === 'all';
                 const isActive = isAllProducts 
