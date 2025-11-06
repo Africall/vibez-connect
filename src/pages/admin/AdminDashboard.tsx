@@ -13,7 +13,8 @@ import {
   LogOut,
   UserCog,
   CheckCircle,
-  XCircle
+  XCircle,
+  MessageSquare
 } from 'lucide-react';
 
 export default function AdminDashboard() {
@@ -100,13 +101,18 @@ export default function AdminDashboard() {
             <h1 className="text-2xl font-bold text-foreground">Admin Panel</h1>
             <p className="text-sm text-muted-foreground">{user?.email}</p>
           </div>
-          <Button onClick={() => navigate('/support')}>
-                        Live Support
-                      </Button>
-          <Button onClick={signOut} variant="outline">
-            <LogOut className="mr-2 h-4 w-4" />
-            Sign Out
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button onClick={() => navigate('/admin/inbox')}>
+              Inbox
+            </Button>
+            <Button onClick={() => navigate('/admin/live-chat-assign')} variant="outline">
+              Assign Chats
+            </Button>
+            <Button onClick={signOut} variant="outline">
+              <LogOut className="mr-2 h-4 w-4" />
+              Sign Out
+            </Button>
+          </div>
         </div>
       </header>
 
@@ -262,6 +268,22 @@ export default function AdminDashboard() {
               <CardContent>
                 <p className="text-sm text-muted-foreground">
                   Review and approve rider applications
+                </p>
+              </CardContent>
+            </Link>
+          </Card>
+
+          <Card className="hover:shadow-lg transition-shadow cursor-pointer">
+            <Link to="/admin/live-chat-assign">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <MessageSquare className="h-5 w-5" />
+                  Chat Assignment
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">
+                  Assign unassigned support chats to admins
                 </p>
               </CardContent>
             </Link>

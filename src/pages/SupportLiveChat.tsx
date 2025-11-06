@@ -5,12 +5,13 @@ import { supabase } from '@/integrations/supabase/client';
 import { Send, Loader2, Check, CheckCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import Pusher from 'pusher-js';
+import { toast } from 'sonner';
 
 type Msg = {
   id: string;
   user_id: string;
   user_role: 'customer' | 'vendor' | 'admin';
+  user_name: string;
   message: string;
   seen_by: string[];
   created_at: string;
@@ -22,17 +23,25 @@ export default function SupportLiveChat() {
   const [isTyping, setIsTyping] = useState(false);
   const [user, setUser] = useState<any>(null);
   const [role, setRole] = useState<'customer' | 'vendor' | 'admin'>('customer');
+  const [chatId, setChatId] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
+  // 1. Load user
   useEffect(() => {
-    supabase.auth.getUser().then(res => setUser(res.data.user));
+  supabase.auth.getUser().then(r => setUser(r.data.user));
   }, []);
 
   const userId = user?.id || 'anon';
+  // Use Account.tsx logic for current user's name
+  const currentUserName =
+    (user?.user_metadata?.full_name as string) ||
+    (user?.user_metadata?.name as string) ||
+    (user?.email?.split("@")[0] as string) ||
+    "MtaaLoop User";
 
-  // Get role from user_roles table
+  // 2. Get role
   useEffect(() => {
-    if (!userId) return;
+    if (!userId || userId === 'anon') return;
     supabase.rpc('has_role', { uid: userId, r: 'admin' }).then(({ data }) => {
       if (data) setRole('admin');
       else supabase.rpc('has_role', { uid: userId, r: 'vendor' }).then(({ data }) => {
@@ -41,101 +50,181 @@ export default function SupportLiveChat() {
     });
   }, [userId]);
 
-  // Load messages
-  useEffect(() => {
-    supabase.from('support_messages')
-      .select('*')
-      .order('created_at')
-      .then(r => setMessages(r.data || []));
-  }, []);
+  // 3. NAME CACHE — ONLY auth.users + user_id fallback
+  const nameCache = useRef<Map<string, string>>(new Map());
 
-  // Pusher
-  useEffect(() => {
-    const pusher = new Pusher(import.meta.env.VITE_PUSHER_KEY, {
-      cluster: 'eu',
-    });
-    const channel = pusher.subscribe('support-chat');
-    channel.bind('new-message', (data: Msg) => {
-      setMessages(m => [...m, data]);
-      if (data.user_id !== userId) markSeen(data.id);
-    });
-
-    return () => pusher.disconnect();
-  }, [userId]);
-
-  // Auto-scroll
-  useEffect(() => endRef.current?.scrollIntoView({ behavior: 'smooth' }), [messages]);
-
-  // Mark seen
-  const markSeen = async (msgId: string) => {
-    await supabase.from('support_messages')
-      .update({ seen_by: supabase.sql`array_append(seen_by, ${userId})` })
-      .eq('id', msgId);
+  const getName = async (uid: string): Promise<string> => {
+    if (nameCache.current.has(uid)) return nameCache.current.get(uid)!;
+    // If it's the current user, use Account.tsx logic
+    if (uid === userId && user) {
+      nameCache.current.set(uid, currentUserName);
+      return currentUserName;
+    }
+    // Otherwise, fallback to DB lookup
+    const { data } = await supabase
+      .from('auth.users')
+      .select('raw_user_meta_data, email')
+      .eq('id', uid)
+      .single();
+    let name = data?.raw_user_meta_data?.full_name ||
+               data?.raw_user_meta_data?.name ||
+               data?.email?.split('@')[0] ||
+               uid.slice(0, 8);
+    nameCache.current.set(uid, name);
+    return name;
   };
 
-  // Send
+  // 4. Setup or fetch private chat with admin, then load messages
+  useEffect(() => {
+    async function setupPrivateChat() {
+      if (!user || role === 'admin') return;
+      // Check for existing open chat for this user (initiator)
+      const { data: chat } = await supabase
+        .from('private_chats')
+        .select('*')
+        .eq('initiator_id', userId)
+        .eq('is_closed', false)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .single();
+
+      let chat_id = chat?.chat_id;
+      // If no chat, create one with recipient_id null (unassigned)
+      if (!chat_id) {
+        const { data: newChat, error } = await supabase
+          .from('private_chats')
+          .insert({
+            initiator_id: userId,
+            initiator_role: role,
+            recipient_id: null,
+            recipient_role: null,
+          })
+          .select()
+          .single();
+        if (error || !newChat) return toast.error('Could not create chat');
+        chat_id = newChat.chat_id;
+      }
+      setChatId(chat_id);
+
+      // Load messages for this chat
+      const { data: msgs } = await supabase
+        .from('private_chat_messages')
+        .select('*')
+        .eq('chat_id', chat_id)
+        .order('created_at');
+      if (!msgs) return setMessages([]);
+      const enriched = await Promise.all(
+        msgs.map(async (m: any) => ({
+          ...m,
+          user_name: await getName(m.sender_id),
+          user_id: m.sender_id,
+          message: m.content,
+        }))
+      );
+      setMessages(enriched);
+    }
+    setupPrivateChat();
+  }, [user, role, userId]);
+
+  // 5. Realtime
+  useEffect(() => {
+    if (!chatId) return;
+    const channel = supabase
+      .channel('private-chat-' + chatId)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'private_chat_messages', filter: `chat_id=eq.${chatId}` }, async (p) => {
+        const name = await getName(p.new.sender_id);
+        setMessages(m => [...m, {
+          ...p.new,
+          user_name: name,
+          user_id: p.new.sender_id,
+          message: p.new.content,
+        } as Msg]);
+      })
+      .subscribe();
+    
+    return () => {
+      // Properly cleanup the channel
+      channel.unsubscribe().then(() => {
+        supabase.removeChannel(channel);
+      }).catch(err => {
+        console.error('Error cleaning up channel:', err);
+      });
+    };
+  }, [chatId]);
+
+  // 6. Scroll
+  useEffect(() => endRef.current?.scrollIntoView({ behavior: 'smooth' }), [messages]);
+
+  // 7. SEND — ZERO AWAIT IN UI
   const send = async () => {
-    if (!input.trim()) return;
+    if (!input.trim() || !user || !chatId) return;
     const text = input.trim();
     setInput('');
     setIsTyping(true);
 
-    // Optimistic
-    const temp: Msg = {
-      id: 'temp-' + Date.now(),
+    const myName = currentUserName;
+    const tempId = 'temp-' + Date.now();
+
+    setMessages(m => [...m, {
+      id: tempId,
       user_id: userId,
       user_role: role,
+      user_name: myName,
       message: text,
       seen_by: [],
       created_at: new Date().toISOString(),
-    };
-    setMessages(m => [...m, temp]);
+    }]);
 
-    // Save to DB
-    const { data } = await supabase
-      .from('support_messages')
-      .insert({ user_id: userId, user_role: role, message: text })
+    const { data, error } = await supabase
+      .from('private_chat_messages')
+      .insert({
+        chat_id: chatId,
+        sender_id: userId,
+        content: text,
+      })
       .select()
       .single();
 
-    // Trigger Pusher via Edge Function
-    await fetch(`https://your-project.supabase.co/functions/v1/pusher-trigger`, {
-      method: 'POST',
-      headers: { 'Authorization': `Bearer ${(await supabase.auth.getSession()).data.session?.access_token}` },
-      body: JSON.stringify({ message: data }),
-    });
+    if (error) {
+      toast.error('Failed');
+      setMessages(m => m.filter(x => x.id !== tempId));
+      setInput(text);
+    } else {
+      // Update cache silently
+      const realName = await getName(userId);
+      nameCache.current.set(userId, realName);
+    }
 
     setIsTyping(false);
   };
 
-  const isSeen = (m: Msg) => m.user_id === userId && m.seen_by.length > 0;
+  if (!user) return <div className="flex h-screen items-center justify-center"><Loader2 className="animate-spin" /></div>;
+  if (role === 'admin') {
+    return <div className="flex h-screen items-center justify-center text-xl">Admins cannot start chats here.</div>;
+  }
 
   return (
     <div className="max-w-2xl mx-auto p-6">
-      <div className="bg-white rounded-2xl shadow-xl h-[700px] flex flex-col overflow-hidden">
-        <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-6">
+      <div className="bg-white rounded-2xl shadow-2xl h-[720px] flex flex-col overflow-hidden">
+        <div className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white p-6">
           <h2 className="text-2xl font-bold">Live Support</h2>
-          <p className="text-sm opacity-90 flex items-center gap-2">
+          <p className="text-sm opacity-90 flex items-center gap-2 mt-1">
             <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
             Online — reply in seconds
           </p>
-          {role === 'admin' && <span className="badge badge-warning mt-2">ADMIN MODE</span>}
         </div>
 
-        <div className="flex-1 overflow-y-auto p-6 space-y-4">
+        <div className="flex-1 overflow-y-auto p-6 space-y-5">
           {messages.map(m => (
             <div key={m.id} className={`flex ${m.user_id === userId ? 'justify-end' : 'justify-start'}`}>
-              <div className={`max-w-xs px-5 py-3 rounded-3xl shadow-md ${
-                m.user_id === userId 
-                  ? 'bg-blue-600 text-white' 
-                  : m.user_role === 'admin' 
-                    ? 'bg-purple-600 text-white' 
-                    : 'bg-gray-100'
+              <div className={`max-w-xs px-5 py-3 rounded-3xl shadow-lg ${
+                m.user_id === userId ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-900'
               }`}>
-                <p className="text-sm font-medium">{m.message}</p>
-                <div className="text-xs opacity-70 mt-1 flex items-center gap-1">
-                  {new Date(m.created_at).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}
-                  {isSeen(m) && (
+                <p className="text-xs font-bold opacity-90">{m.user_name}</p>
+                <p className="text-sm mt-1">{m.message}</p>
+                <div className="text-xs opacity-70 mt-2 flex items-center gap-1">
+                  {new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  {m.user_id === userId && m.seen_by.length > 0 && (
                     m.seen_by.length > 1 ? <CheckCheck className="w-3 h-3" /> : <Check className="w-3 h-3" />
                   )}
                 </div>
@@ -149,19 +238,16 @@ export default function SupportLiveChat() {
         <div className="p-4 border-t bg-gray-50">
           <div className="flex gap-3">
             <Input
-              placeholder="Type your message..."
+              placeholder="Ask anything..."
               value={input}
               onChange={e => setInput(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), send())}
               className="flex-1"
             />
             <Button onClick={send} disabled={!input.trim() || isTyping}>
-              {isTyping ? <Loader2 className="animate-spin" /> : <Send className="w-5 h-5" />}
+              {isTyping ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
             </Button>
           </div>
-          <p className="text-xs text-gray-500 mt-2 text-center">
-            Press Enter to send • Shift+Enter for new line
-          </p>
         </div>
       </div>
     </div>

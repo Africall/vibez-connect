@@ -25,6 +25,7 @@ import UserManagement from "./pages/admin/UserManagement";
 import VendorApprovals from "./pages/admin/VendorApprovals";
 import EstateApprovals from "./pages/admin/EstateApprovals";
 import RiderApprovals from "./pages/admin/RiderApprovals";
+import AdminLiveChatAssign from "./pages/AdminLiveChatAssign";
 
 // Role-specific dashboards
 import RiderDashboard from "./pages/rider/RiderDashboard";
@@ -124,7 +125,7 @@ import VendorServiceManagement from "./pages/vendor/VendorServiceManagement";
 import CustomerManagement from "./pages/vendor/CustomerManagement";
 import MarketingCampaigns from "./pages/vendor/MarketingCampaigns";
 import AnalyticsDashboard from "./pages/vendor/AnalyticsDashboard";
-import CommunicationsHub from "./pages/vendor/CommunicationsHub";
+import Inbox from "./pages/Inbox";
 import VendorStaff from "./pages/vendor/VendorStaff";
 import VendorSettings from "./pages/vendor/VendorSettings";
 import SupportLiveChat from "./pages/SupportLiveChat";
@@ -211,6 +212,11 @@ const App = () => (
             <Route path="/account/orders" element={
               <ProtectedRoute>
                 <MyOrders />
+              </ProtectedRoute>
+            } />
+            <Route path="/inbox" element={
+              <ProtectedRoute>
+                <Inbox />
               </ProtectedRoute>
             } />
             <Route path="/refer" element={
@@ -320,6 +326,14 @@ const App = () => (
             <Route path="/admin/dashboard" element={
               <ProtectedRoute requiredRole="admin">
                 <AdminDashboard />
+                <div style={{marginTop:20}}>
+                  <a href="/admin/inbox" style={{color:'#2563eb',fontWeight:'bold',textDecoration:'underline'}}>Open Inbox</a>
+                </div>
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/inbox" element={
+              <ProtectedRoute requiredRole="admin">
+                <Inbox />
               </ProtectedRoute>
             } />
             <Route path="/admin/users" element={
@@ -340,6 +354,13 @@ const App = () => (
             <Route path="/admin/rider-approvals" element={
               <ProtectedRoute requiredRole="admin">
                 <RiderApprovals />
+              </ProtectedRoute>
+            } />
+
+            {/* Admin live chat assignment route */}
+            <Route path="/admin/live-chat-assign" element={
+              <ProtectedRoute requiredRole="admin">
+                <AdminLiveChatAssign />
               </ProtectedRoute>
             } />
 
@@ -402,7 +423,7 @@ const App = () => (
             } />
             <Route path="/vendor/communications" element={
               <ProtectedRoute requiredRole="vendor" requireApproval>
-                <CommunicationsHub />
+                <Inbox />
               </ProtectedRoute>
             } />
             {/* 👇 NEW STAFF ROUTE */}

@@ -11,6 +11,7 @@ import {
   HelpCircle,
   LogOut,
   ArrowLeft,
+  Send,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -136,14 +137,16 @@ const Account = () => {
   ];
 
   const links = [
-    { icon: Package, label: "My Orders", href: "/account/orders" },
-    { icon: MapPin, label: "Saved Addresses", href: "/account/addresses" },
-    { icon: CreditCard, label: "Payment Methods", href: "/account/payments" },
-    { icon: Wallet, label: "Wallet & Points", href: "/account/wallet" },
-    { icon: Star, label: "My Reviews", href: "/account/reviews" },
-    { icon: Gift, label: "Refer Friends", href: "/refer" },
-    { icon: Settings, label: "Settings", href: "/account/settings" },
-    { icon: HelpCircle, label: "Help & Support", href: "/help" },
+  { icon: Package, label: "My Orders", href: "/account/orders" },
+  { icon: MapPin, label: "Saved Addresses", href: "/account/addresses" },
+  { icon: CreditCard, label: "Payment Methods", href: "/account/payments" },
+  { icon: Wallet, label: "Wallet & Points", href: "/account/wallet" },
+  { icon: Star, label: "My Reviews", href: "/account/reviews" },
+  { icon: Gift, label: "Refer Friends", href: "/refer" },
+  { icon: Settings, label: "Settings", href: "/account/settings" },
+  { icon: HelpCircle, label: "Help & Support", href: "/help" },
+  { icon: Send, label: "Inbox", href: "/inbox" },
+  { icon: HelpCircle, label: "Live Support", href: "/support-live-chat" },
   ];
 
   return (
@@ -157,6 +160,10 @@ const Account = () => {
           </Link>
           <h1 className="text-3xl font-bold">👤 Account</h1>
         </div>
+
+        <Button onClick={() => navigate('/support')} className="mb-6" variant="default">
+          Live Support
+        </Button>
 
         <Card className="p-6 mb-6">
           <div className="flex items-center gap-4 mb-4">
@@ -183,7 +190,7 @@ const Account = () => {
               ) : null}
             </div>
           </div>
-          <Button variant="outline" className="w-full" onClick={() => navigate("/account/settings")}>
+          <Button variant="outline" className="w-full" onClick={() => navigate("/account/settings")}> 
             Edit Profile
           </Button>
         </Card>
@@ -202,7 +209,7 @@ const Account = () => {
 
         <div className="space-y-2">
           <h3 className="font-semibold mb-4">Quick Links</h3>
-          {links.map((link) => (
+          {links.filter(link => link.label !== 'Live Support').map((link) => (
             <Link key={link.label} to={link.href}>
               <Card className="p-4 hover:bg-muted/50 transition-colors cursor-pointer">
                 <div className="flex items-center gap-3">
