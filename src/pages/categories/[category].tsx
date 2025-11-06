@@ -8,6 +8,13 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ArrowLeft, Search, Filter, Star, Clock, MapPin, Store, Package, TrendingUp, Award, ShoppingBag } from 'lucide-react';
 import { SUBCATEGORY_OPTIONS } from '@/lib/categories';
+import { 
+  isVendorOpen, 
+  calculateAverageRating,
+  calculateDeliveryFee,
+  calculateDeliveryTime,
+  calculateDistance
+} from '@/lib/vendorUtils';
 
 interface Vendor {
   id: string;
@@ -22,6 +29,9 @@ interface Vendor {
   delivery_time: string | null;
   delivery_fee: number | null;
   is_open: boolean;
+  operating_hours?: unknown;
+  latitude?: number;
+  longitude?: number;
   total_orders?: number;
   total_customers?: number;
   avg_order_value?: number;
@@ -38,6 +48,7 @@ interface Vendor {
     description: string;
     image_url: string | null;
   }>;
+  reviews?: Array<{ rating: number }>;
 }
 
 interface SubcategoryGroup {
@@ -53,6 +64,30 @@ export default function CategoryPage() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedSubcategory, setSelectedSubcategory] = useState<string>('all');
+  const [expandedSubcategories, setExpandedSubcategories] = useState<Set<string>>(new Set());
+  const [customerLocation, setCustomerLocation] = useState<{ lat: number; lon: number } | null>(null);
+
+  // Get customer location on mount
+  useEffect(() => {
+    if ('geolocation' in navigator) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          setCustomerLocation({
+            lat: position.coords.latitude,
+            lon: position.coords.longitude
+          });
+        },
+        (error) => {
+          console.log('Geolocation error:', error);
+          // Use default location (Nairobi center) if geolocation fails
+          setCustomerLocation({ lat: -1.286389, lon: 36.817223 });
+        }
+      );
+    } else {
+      // Fallback to Nairobi center
+      setCustomerLocation({ lat: -1.286389, lon: 36.817223 });
+    }
+  }, []);
 
   // Map URL slugs to actual category names in database
   const slugToCategoryName = (slug: string | undefined): string => {
@@ -114,7 +149,7 @@ export default function CategoryPage() {
       const vendorIds = vendorCategories.map(vc => vc.vendor_id);
       const categoryIds = vendorCategories.map(vc => vc.id);
 
-      // Get detailed vendor information with products
+      // Get detailed vendor information with products, reviews, and operating hours
       const { data: vendorsData, error: vendorsError } = await supabase
         .from('vendor_profiles')
         .select(`
@@ -130,6 +165,9 @@ export default function CategoryPage() {
           delivery_time,
           delivery_fee,
           is_open,
+          operating_hours,
+          latitude,
+          longitude,
           vendor_categories (
             name,
             vendor_subcategories (
@@ -149,6 +187,23 @@ export default function CategoryPage() {
         .eq('is_active', true);
 
       if (vendorsError) throw vendorsError;
+
+      // Get reviews for all vendors
+      const { data: reviewsData } = await supabase
+        .from('reviews')
+        .select('vendor_id, rating')
+        .in('vendor_id', vendorIds);
+
+      // Group reviews by vendor
+      const reviewsByVendor = new Map<string, Array<{ rating: number }>>();
+      if (reviewsData) {
+        reviewsData.forEach(review => {
+          if (!reviewsByVendor.has(review.vendor_id)) {
+            reviewsByVendor.set(review.vendor_id, []);
+          }
+          reviewsByVendor.get(review.vendor_id)?.push({ rating: review.rating });
+        });
+      }
 
       // Get vendor statistics (orders and customers)
       const { data: orderStats } = await supabase
@@ -172,14 +227,31 @@ export default function CategoryPage() {
         });
       }
 
-      // Enrich vendor data with stats
+      // Enrich vendor data with stats, reviews, and dynamic calculations
       const enrichedVendors = vendorsData?.map(vendor => {
         const stats = vendorStatsMap.get(vendor.id);
+        const vendorReviews = reviewsByVendor.get(vendor.id) || [];
+        
+        // Calculate dynamic values
+        const distance = customerLocation && vendor.latitude && vendor.longitude
+          ? calculateDistance(customerLocation.lat, customerLocation.lon, vendor.latitude, vendor.longitude)
+          : 1; // Default to 1km if location not available
+        
+        const dynamicDeliveryFee = calculateDeliveryFee(distance);
+        const dynamicDeliveryTime = calculateDeliveryTime(distance);
+        const dynamicRating = calculateAverageRating(vendorReviews, vendor.rating);
+        const dynamicIsOpen = isVendorOpen(vendor.operating_hours as never);
+        
         return {
           ...vendor,
           total_orders: stats?.totalOrders || 0,
           total_customers: stats?.uniqueCustomers.size || 0,
-          avg_order_value: stats?.totalOrders > 0 ? stats.totalRevenue / stats.totalOrders : 0
+          avg_order_value: stats?.totalOrders > 0 ? stats.totalRevenue / stats.totalOrders : 0,
+          reviews: vendorReviews,
+          rating: dynamicRating,
+          delivery_fee: dynamicDeliveryFee,
+          delivery_time: dynamicDeliveryTime,
+          is_open: dynamicIsOpen,
         };
       }) || [];
 
@@ -241,7 +313,7 @@ export default function CategoryPage() {
     } finally {
       setLoading(false);
     }
-  }, [categoryName]);
+  }, [categoryName, customerLocation]);
 
   useEffect(() => {
     if (categoryName) {
@@ -375,7 +447,7 @@ export default function CategoryPage() {
               <div key={group.subcategory}>
                 <h2 className="text-xl font-semibold mb-3">{group.subcategory}</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {group.vendors.slice(0, 3).map((vendor) => {
+                  {(expandedSubcategories.has(group.subcategory) ? group.vendors : group.vendors.slice(0, 3)).map((vendor) => {
                     const link = `/vendor/${vendor.slug || vendor.id}`;
                     const hasProducts = vendor.vendor_products && vendor.vendor_products.length > 0;
                     const productCount = vendor.vendor_products?.length || 0;
@@ -510,8 +582,25 @@ export default function CategoryPage() {
                 </div>
                 {group.vendors.length > 3 && (
                   <div className="text-center mt-4">
-                    <Button variant="outline" size="sm">
-                      View all {group.vendors.length} {group.subcategory.toLowerCase()} vendors
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => {
+                        setExpandedSubcategories(prev => {
+                          const newSet = new Set(prev);
+                          if (newSet.has(group.subcategory)) {
+                            newSet.delete(group.subcategory);
+                          } else {
+                            newSet.add(group.subcategory);
+                          }
+                          return newSet;
+                        });
+                      }}
+                    >
+                      {expandedSubcategories.has(group.subcategory) 
+                        ? `Show less` 
+                        : `View all ${group.vendors.length} ${group.subcategory.toLowerCase()} vendors`
+                      }
                     </Button>
                   </div>
                 )}
