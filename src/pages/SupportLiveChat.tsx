@@ -60,18 +60,23 @@ export default function SupportLiveChat() {
       nameCache.current.set(uid, currentUserName);
       return currentUserName;
     }
-    // Otherwise, fallback to DB lookup
-    const { data } = await supabase
-      .from('auth.users')
-      .select('raw_user_meta_data, email')
-      .eq('id', uid)
-      .single();
-    let name = data?.raw_user_meta_data?.full_name ||
-               data?.raw_user_meta_data?.name ||
-               data?.email?.split('@')[0] ||
-               uid.slice(0, 8);
-    nameCache.current.set(uid, name);
-    return name;
+    
+    // Use RPC function to fetch user name
+    try {
+      const { data, error } = await supabase.rpc('get_user_name', { user_id: uid });
+      
+      if (error) {
+        console.error('Error fetching user name:', error);
+        return uid.slice(0, 8);
+      }
+      
+      const name = data || uid.slice(0, 8);
+      nameCache.current.set(uid, name);
+      return name;
+    } catch (err) {
+      console.error('Exception fetching user name:', err);
+      return uid.slice(0, 8);
+    }
   };
 
   // 4. Setup or fetch private chat with admin, then load messages

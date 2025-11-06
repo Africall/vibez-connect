@@ -57,11 +57,13 @@ import { RiderOffersList } from '../../components/rider/RiderOffersList';
 import { AvailableDeliveries } from '../../components/rider/AvailableDeliveries';
 import { ActiveDeliveries } from '../../components/rider/ActiveDeliveries';
 import { useAuth } from '../../hooks/useAuth';
+import { useNavigate } from 'react-router-dom';
 import { supabase } from '../../integrations/supabase/client';
 import { getRiderProfileId, fetchActiveDeliveries, type ActiveDelivery } from '../../lib/riderDeliveries';
 
 export default function RiderDashboard() {
   const { user, signOut } = useAuth();
+  const navigate = useNavigate();
 
   const {
     status,
@@ -346,11 +348,8 @@ export default function RiderDashboard() {
                 variant="ghost"
                 size="icon"
                 className="h-8 w-8 sm:h-10 sm:w-10"
-                onClick={() =>
-                  setActiveView(
-                    activeView === 'communications' ? null : 'communications'
-                  )
-                }
+                onClick={() => navigate('/inbox')}
+                title="Inbox"
               >
                 <MessageSquare className="h-4 w-4 sm:h-5 sm:w-5" />
               </Button>
@@ -537,6 +536,14 @@ export default function RiderDashboard() {
                         <Button variant="outline" className="justify-start">
                           <Wallet className="mr-2 h-4 w-4" />
                           Wallet & Payouts
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          className="justify-start"
+                          onClick={() => navigate('/support')}
+                        >
+                          <MessageSquare className="mr-2 h-4 w-4" />
+                          Live Support
                         </Button>
                       </div>
                     </CardContent>
