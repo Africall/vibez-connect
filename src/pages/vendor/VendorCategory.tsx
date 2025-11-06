@@ -1,170 +1,18 @@
 import { useParams, useNavigate } from "react-router-dom";
-import { useEffect, useState } from "react";
 import { VendorNavbar } from "@/components/vendor/VendorNavbar";
 import { VendorProductCard } from "@/components/vendor/VendorProductCard";
 import { Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbSeparator, BreadcrumbPage } from "@/components/ui/breadcrumb";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Filter, Package, ShoppingBag } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { useCart } from "@/contexts/CartContext";
-import { useToast } from "@/hooks/use-toast";
-import { FloatingCartButton } from "@/components/FloatingCartButton";
+import { Filter, Package, Star } from "lucide-react";
+import { getVendorById } from "@/data/vendors";
 
 export default function VendorCategory() {
   const { vendorSlug, categorySlug } = useParams();
   const navigate = useNavigate();
-  const [vendor, setVendor] = useState<any>(null);
-  const [products, setProducts] = useState<any[]>([]);
-  const [filteredProducts, setFilteredProducts] = useState<any[]>([]);
-  const [subcategories, setSubcategories] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [categoryName, setCategoryName] = useState("All Products");
   
-  const { addItem, getItemCount, getTotal } = useCart();
-  const { toast } = useToast();
-
-  useEffect(() => {
-    fetchVendorAndProducts();
-  }, [vendorSlug, categorySlug]);
-
-  const fetchVendorAndProducts = async () => {
-    if (!vendorSlug) {
-      console.log('❌ No vendorSlug provided');
-      return;
-    }
-
-    setLoading(true);
-
-    try {
-      // Check if vendorSlug is a UUID (vendor_id) or a slug
-      const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(vendorSlug);
-      
-      let query = supabase
-        .from('vendor_profiles')
-        .select('*')
-        .eq('is_approved', true)
-        .eq('is_active', true);
-
-      if (isUUID) {
-        query = query.eq('id', vendorSlug);
-      } else {
-        query = query.eq('slug', vendorSlug);
-      }
-
-      const { data: vendorData, error: vendorError } = await query.single();
-
-      if (vendorError || !vendorData) {
-        console.error('❌ Vendor fetch error:', vendorError);
-        setVendor(null);
-        setLoading(false);
-        return;
-      }
-
-      console.log('✅ Vendor found:', vendorData.business_name);
-
-      // Fetch estate information if vendor has estate_id
-      let estateInfo = null;
-      if (vendorData.estate_id) {
-        const { data: estateData, error: estateError } = await supabase
-          .from('estates')
-          .select('name, location')
-          .eq('id', vendorData.estate_id)
-          .single();
-
-        if (!estateError && estateData) {
-          estateInfo = estateData;
-        }
-      }
-
-      // Fetch all products for this vendor
-      const { data: productsData, error: productsError } = await supabase
-        .from('products')
-        .select('*')
-        .eq('vendor_id', vendorData.id)
-        .eq('is_available', true)
-        .order('created_at', { ascending: false });
-
-      if (productsError) {
-        console.error('❌ Products fetch error:', productsError);
-        throw productsError;
-      }
-
-      console.log('✅ Found', productsData?.length || 0, 'products');
-
-      // Fetch subcategories for navigation
-      const { data: subcategoriesData, error: subcategoriesError } = await supabase
-        .from('vendor_subcategories')
-        .select('id, name, slug, category_id')
-        .eq('vendor_id', vendorData.id)
-        .eq('is_active', true)
-        .order('display_order', { ascending: true });
-
-      if (subcategoriesError) {
-        console.error('❌ Subcategories fetch error:', subcategoriesError);
-      }
-
-      console.log('✅ Found', subcategoriesData?.length || 0, 'subcategories');
-
-      // Include estate info in vendor object
-      const vendorWithEstate = {
-        ...vendorData,
-        estate_name: estateInfo?.name,
-        estate_location: estateInfo?.location
-      };
-
-      setVendor(vendorWithEstate);
-      setProducts(productsData || []);
-      setSubcategories(subcategoriesData || []);
-
-      // Filter products based on categorySlug
-      let filtered = productsData || [];
-      let catName = "All Products";
-
-      if (categorySlug && categorySlug !== 'all') {
-        // Find the subcategory by slug
-        const subcategory = subcategoriesData?.find(sub => 
-          sub.slug === categorySlug || 
-          sub.name.toLowerCase().replace(/\s+/g, '-') === categorySlug
-        );
-
-        if (subcategory) {
-          catName = subcategory.name;
-          // Filter products that match this subcategory
-          filtered = productsData?.filter(p => 
-            p.subcategory === subcategory.name || 
-            p.category === subcategory.name
-          ) || [];
-        }
-      }
-
-      setCategoryName(catName);
-      setFilteredProducts(filtered);
-
-    } catch (error) {
-      console.error('❌ Error fetching vendor data:', error);
-      setVendor(null);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-background">
-        <div className="max-w-7xl mx-auto px-6 py-8">
-          <Skeleton className="h-48 w-full rounded-2xl mb-8" />
-          <Skeleton className="h-8 w-48 mb-6" />
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-            {[1, 2, 3, 4].map(i => (
-              <Skeleton key={i} className="h-64 w-full" />
-            ))}
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const vendorId = vendorSlug || "";
+  const vendor = getVendorById(vendorId);
 
   if (!vendor) {
     return (
@@ -179,27 +27,30 @@ export default function VendorCategory() {
     );
   }
 
-  // Create categories array for VendorNavbar
-  const dbCategories = [
-    { 
-      id: "all", 
-      slug: "all", 
-      name: "All Products", 
-      icon: Package, 
-      productCount: products.length 
-    },
-    ...subcategories.map((sub) => ({
-      id: sub.id,
-      slug: sub.slug || sub.name.toLowerCase().replace(/\s+/g, '-'),
-      name: sub.name,
-      icon: ShoppingBag,
-      productCount: products.filter(p => p.subcategory === sub.name || p.category === sub.name).length
-    }))
-  ];
+  // Filter products based on category
+  let products = vendor.menu;
+  let categoryName = "All Items";
+  
+  if (categorySlug === "popular") {
+    products = vendor.menu.filter(m => m.isPopular);
+    categoryName = "Popular Items";
+  } else if (categorySlug === "new") {
+    products = vendor.menu.filter(m => m.isNew);
+    categoryName = "New Items";
+  }
+
+  // Create subcategories from menu categories
+  const subcategories = Array.from(new Set(vendor.menu.map(m => m.category))).map((cat, i) => ({
+    id: `${i}`,
+    slug: cat.toLowerCase().replace(/\s+/g, '-'),
+    name: cat,
+    icon: Package,
+    productCount: vendor.menu.filter(m => m.category === cat).length
+  }));
 
   return (
     <div className="min-h-screen bg-background">
-      <VendorNavbar vendor={{ ...vendor, slug: vendorSlug, vendorCategories: dbCategories, logo: vendor.cover_image_url || vendor.logo_url, business_name: vendor.business_name }} />
+      <VendorNavbar vendor={{ ...vendor, slug: vendorSlug, logo: vendor.images[0] }} />
 
       <div className="max-w-7xl mx-auto px-6 py-8">
         {/* Breadcrumbs */}
@@ -213,7 +64,7 @@ export default function VendorCategory() {
             <BreadcrumbSeparator />
             <BreadcrumbItem>
               <BreadcrumbLink onClick={() => navigate(`/vendor/${vendorSlug}`)} className="cursor-pointer">
-                {vendor.business_name}
+                {vendor.name}
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
@@ -226,8 +77,31 @@ export default function VendorCategory() {
         {/* Category Header */}
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">{categoryName}</h1>
-          <p className="text-muted-foreground">{filteredProducts.length} items available</p>
+          <p className="text-muted-foreground">{products.length} items available</p>
         </div>
+
+        {/* Subcategories */}
+        <section className="mb-12">
+          <h2 className="text-xl font-bold mb-4">Browse by Type</h2>
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+            {subcategories.map(subcategory => {
+              const Icon = subcategory.icon;
+              return (
+                <button
+                  key={subcategory.id}
+                  onClick={() => navigate(`/vendor/${vendorSlug}/category/${categorySlug}/${subcategory.slug}`)}
+                  className="bg-card border rounded-lg p-4 hover:border-primary hover:shadow-md transition-all text-center"
+                >
+                  <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-2">
+                    <Icon className="h-6 w-6 text-primary" />
+                  </div>
+                  <p className="font-medium text-sm">{subcategory.name}</p>
+                  <p className="text-xs text-muted-foreground mt-1">{subcategory.productCount}</p>
+                </button>
+              );
+            })}
+          </div>
+        </section>
 
         {/* All Products */}
         <section>
@@ -254,70 +128,17 @@ export default function VendorCategory() {
             </div>
           </div>
 
-          {filteredProducts.length > 0 ? (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-              {filteredProducts.map((product) => (
-                <div key={product.id} className="bg-card border rounded-xl p-4 hover:shadow-lg transition-all">
-                  <div className="aspect-square mb-3 bg-muted rounded-lg overflow-hidden">
-                    {product.image_url ? (
-                      <img
-                        src={product.image_url}
-                        alt={product.name}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <div className="w-full h-full bg-primary/10 flex items-center justify-center text-4xl">
-                        🍽️
-                      </div>
-                    )}
-                  </div>
-                  <h4 className="font-semibold mb-2 line-clamp-2">{product.name}</h4>
-                  <p className="text-sm text-muted-foreground mb-3 line-clamp-2">{product.description}</p>
-                  <div className="flex items-center justify-between">
-                    <span className="text-lg font-bold text-primary">KSh {product.price.toLocaleString()}</span>
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        addItem({
-                          id: product.id,
-                          vendorId: vendor.id,
-                          vendorName: vendor.business_name,
-                          name: product.name,
-                          price: product.price,
-                          quantity: 1,
-                          image: product.image_url,
-                        });
-                        toast({
-                          title: "Added to cart",
-                          description: `1x ${product.name}`,
-                        });
-                      }}
-                    >
-                      + Add
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="text-center py-16">
-              <div className="text-6xl mb-4">📦</div>
-              <h3 className="text-2xl font-bold mb-2">No Products in this Category</h3>
-              <p className="text-muted-foreground mb-4">
-                This vendor hasn't added any products to {categoryName} yet.
-              </p>
-              <Button onClick={() => navigate(`/vendor/${vendorSlug}`)}>
-                View All Products
-              </Button>
-            </div>
-          )}
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            {products.map(product => (
+              <VendorProductCard 
+                key={product.id} 
+                product={product} 
+                onClick={() => navigate(`/vendor/${vendorSlug}/product/${product.id}`)}
+              />
+            ))}
+          </div>
         </section>
       </div>
-
-      {/* Floating Cart Button */}
-      {getItemCount() > 0 && (
-        <FloatingCartButton itemCount={getItemCount()} total={getTotal()} />
-      )}
     </div>
   );
 }

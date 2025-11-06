@@ -1,7 +1,7 @@
 import { HeroSection } from "@/components/landing/HeroSection";
 import { ProblemSection } from "@/components/landing/ProblemSection";
 import { HowItWorksSection } from "@/components/landing/HowItWorksSection";
-//import { CategoryShowcase } from "@/components/landing/CategoryShowcase";
+import { CategoryShowcase } from "@/components/landing/CategoryShowcase";
 import { SocialProof } from "@/components/landing/SocialProof";
 import { GuaranteeSection } from "@/components/landing/GuaranteeSection";
 import { FinalCTA } from "@/components/landing/FinalCTA";
@@ -14,7 +14,7 @@ const Index = () => {
       <HeroSection />
       <ProblemSection />
       <HowItWorksSection />
-      {/*<CategoryShowcase />*/}
+      <CategoryShowcase />
       <SocialProof />
       <GuaranteeSection />
       <FinalCTA />

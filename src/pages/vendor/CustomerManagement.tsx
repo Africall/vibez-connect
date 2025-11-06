@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   Search, Users, TrendingUp, Award, MessageSquare,
-  Mail, Phone, Eye, Star, ShoppingBag, DollarSign, ArrowLeft
+  Mail, Phone, Eye, ShoppingBag, DollarSign, ArrowLeft
 } from 'lucide-react';
 import CustomerDetailPanel from '@/components/vendor/customer/CustomerDetailPanel';
 import CustomerSegments from '@/components/vendor/customer/CustomerSegments';
@@ -30,41 +30,62 @@ interface Customer {
   address?: string;
 }
 
-interface Order {
-  customer_id: string;
-  total_amount: number;
-  created_at: string;
-  status: string;
-}
-
 export default function CustomerManagement() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [segmentFilter, setSegmentFilter] = useState('all');
   const [sortBy, setSortBy] = useState('recent');
   const [selectedCustomer, setSelectedCustomer] = useState<string | null>(null);
   const [showSegments, setShowSegments] = useState(false);
 
   const fetchCustomers = useCallback(async () => {
     try {
-      const { data: orders } = await supabase
+      if (!user) return;
+
+      const { data: vendorProfile, error: vpError } = await supabase
+        .from('vendor_profiles')
+        .select('id')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+      if (vpError || !vendorProfile) {
+        console.error('Vendor profile not found', vpError);
+        setCustomers([]);
+        setLoading(false);
+        return;
+      }
+
+      const { data: orders, error: ordersError } = await supabase
         .from('orders')
         .select('customer_id, total_amount, created_at, status')
-        .eq('vendor_id', user?.id);
+        .eq('vendor_id', vendorProfile.id);
 
-      interface CustomerStats {
+      if (ordersError) {
+        console.error('Error fetching orders:', ordersError);
+        setCustomers([]);
+        setLoading(false);
+        return;
+      }
+
+      if (!orders || orders.length === 0) {
+        setCustomers([]);
+        setLoading(false);
+        return;
+      }
+
+      const customerMap = new Map<string, {
         id: string;
         orderCount: number;
         totalSpent: number;
-        orders: Order[];
-      }
+        orders: any[];
+      }>();
 
-      const customerMap = new Map<string, CustomerStats>();
-
-      orders?.forEach(order => {
+      orders.forEach((order) => {
         const customerId = order.customer_id;
+        if (!customerId) return;
         if (!customerMap.has(customerId)) {
           customerMap.set(customerId, {
             id: customerId,
@@ -74,60 +95,50 @@ export default function CustomerManagement() {
           });
         }
 
-        const customerData = customerMap.get(customerId);
+        const customerData = customerMap.get(customerId)!;
         customerData.orderCount++;
         customerData.totalSpent += Number(order.total_amount);
         customerData.orders.push(order);
       });
 
-      const customerIds = Array.from(customerMap.keys());
+      const aggregated = Array.from(customerMap.values());
 
-      if (customerIds.length === 0) {
-        setCustomers([]);
-        setLoading(false);
-        return;
-      }
-
-      const { data: customerProfiles } = await supabase
-        .from('customers')
-        .select('*, customer_addresses(*)')
-        .in('id', customerIds);
-
-      const enrichedCustomers = customerProfiles?.map(profile => {
-        const stats = customerMap.get(profile.id);
-        const avgOrderValue = stats.orderCount > 0 ? stats.totalSpent / stats.orderCount : 0;
-
-        const lastOrder = stats.orders.sort((a: Order, b: Order) =>
-          new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-        )[0];
+      const enrichedCustomers: Customer[] = aggregated.map((c) => {
+        const sortedOrders = c.orders.sort(
+          (a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+        );
+        const lastOrder = sortedOrders[0];
+        const avgOrderValue = c.orderCount > 0 ? c.totalSpent / c.orderCount : 0;
 
         let segment = 'New';
-        if (stats.orderCount >= 10 && avgOrderValue >= 2000) {
+        if (c.orderCount >= 10 && avgOrderValue >= 2000) {
           segment = 'VIP';
-        } else if (stats.orderCount >= 5) {
+        } else if (c.orderCount >= 5) {
           segment = 'Regular';
-        } else if (stats.orderCount >= 2) {
+        } else if (c.orderCount >= 2) {
           segment = 'Returning';
         }
 
-        // Get default address
-        const defaultAddress = profile.customer_addresses?.find(addr => addr.is_default);
-        const address = defaultAddress ? `${defaultAddress.building || ''} ${defaultAddress.estate_name || ''} ${defaultAddress.apartment || ''}`.trim() : '';
-
         return {
-          ...profile,
-          order_count: stats.orderCount,
-          total_spent: stats.totalSpent,
+          id: c.id,
+          first_name: null,
+          last_name: null,
+          email: 'unknown@example.com',
+          phone: '',
+          created_at: lastOrder?.created_at ?? new Date().toISOString(),
+          order_count: c.orderCount,
+          total_spent: c.totalSpent,
           avg_order_value: avgOrderValue,
-          last_order_date: lastOrder?.created_at || null,
+          last_order_date: lastOrder?.created_at ?? null,
           segment,
-          address
+          address: '',
         };
-      }) || [];
+      });
 
       setCustomers(enrichedCustomers);
     } catch (error) {
       console.error('Error fetching customers:', error);
+      setCustomers([]);
     } finally {
       setLoading(false);
     }
@@ -151,31 +162,14 @@ export default function CustomerManagement() {
     return { total, vip, regular, returning, newCustomers, totalRevenue, avgLifetimeValue };
   };
 
-  const filterCustomers = () => {
-    let filtered = customers;
-
-    if (searchTerm) {
-      filtered = filtered.filter(c => {
-        const name = `${c.first_name || ''} ${c.last_name || ''}`.toLowerCase();
-        return name.includes(searchTerm.toLowerCase()) ||
-               c.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-               c.phone.includes(searchTerm);
-      });
-    }
-
-    if (sortBy === 'spending_high') {
-      filtered = [...filtered].sort((a, b) => b.total_spent - a.total_spent);
-    } else if (sortBy === 'orders_high') {
-      filtered = [...filtered].sort((a, b) => b.order_count - a.order_count);
-    } else if (sortBy === 'recent') {
-      filtered = [...filtered].sort((a, b) => {
-        if (!a.last_order_date) return 1;
-        if (!b.last_order_date) return -1;
-        return new Date(b.last_order_date).getTime() - new Date(a.last_order_date).getTime();
-      });
-    }
-
-    return filtered;
+  const getTimeAgo = (date: string | null) => {
+    if (!date) return 'Never';
+    const days = Math.floor((Date.now() - new Date(date).getTime()) / (1000 * 60 * 60 * 24));
+    if (days === 0) return 'Today';
+    if (days === 1) return 'Yesterday';
+    if (days < 7) return `${days} days ago`;
+    if (days < 30) return `${Math.floor(days / 7)} weeks ago`;
+    return `${Math.floor(days / 30)} months ago`;
   };
 
   const getSegmentBadge = (segment: string) => {
@@ -188,18 +182,36 @@ export default function CustomerManagement() {
     return styles[segment] || styles['New'];
   };
 
-  const getTimeAgo = (date: string | null) => {
-    if (!date) return 'Never';
-    const days = Math.floor((new Date().getTime() - new Date(date).getTime()) / (1000 * 60 * 60 * 24));
-    if (days === 0) return 'Today';
-    if (days === 1) return 'Yesterday';
-    if (days < 7) return `${days} days ago`;
-    if (days < 30) return `${Math.floor(days / 7)} weeks ago`;
-    return `${Math.floor(days / 30)} months ago`;
-  };
-
   const stats = getCustomerStats();
-  const filteredCustomers = filterCustomers();
+
+  let filteredCustomers = [...customers];
+
+  if (segmentFilter !== 'all') {
+    filteredCustomers = filteredCustomers.filter(
+      c => c.segment.toLowerCase() === segmentFilter
+    );
+  }
+
+  if (searchTerm) {
+    filteredCustomers = filteredCustomers.filter(c => {
+      const name = `${c.first_name || ''} ${c.last_name || ''}`.toLowerCase();
+      return name.includes(searchTerm.toLowerCase()) ||
+        c.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        c.phone.includes(searchTerm);
+    });
+  }
+
+  if (sortBy === 'spending_high') {
+    filteredCustomers.sort((a, b) => b.total_spent - a.total_spent);
+  } else if (sortBy === 'orders_high') {
+    filteredCustomers.sort((a, b) => b.order_count - a.order_count);
+  } else if (sortBy === 'recent') {
+    filteredCustomers.sort((a, b) => {
+      if (!a.last_order_date) return 1;
+      if (!b.last_order_date) return -1;
+      return new Date(b.last_order_date).getTime() - new Date(a.last_order_date).getTime();
+    });
+  }
 
   if (loading) {
     return (
@@ -356,9 +368,13 @@ export default function CustomerManagement() {
                                 <div className="flex items-center gap-2 text-sm text-gray-600">
                                   <Mail className="h-3 w-3" />
                                   {customer.email}
-                                  <span>•</span>
-                                  <Phone className="h-3 w-3" />
-                                  {customer.phone}
+                                  {customer.phone && (
+                                    <>
+                                      <span>•</span>
+                                      <Phone className="h-3 w-3" />
+                                      {customer.phone}
+                                    </>
+                                  )}
                                 </div>
                                 {customer.address && (
                                   <div className="flex items-center gap-2 text-sm text-gray-600">
@@ -430,389 +446,107 @@ export default function CustomerManagement() {
             )}
           </TabsContent>
 
-          <TabsContent value="vip" className="space-y-4 mt-4">
-            {customers.filter(c => c.segment === 'VIP').length === 0 ? (
-              <Card>
-                <CardContent className="p-12 text-center text-gray-500">
-                  No VIP customers found
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="grid gap-4">
-                {customers.filter(c => c.segment === 'VIP').map(customer => {
-                  const customerName = customer.first_name
-                    ? `${customer.first_name} ${customer.last_name || ''}`.trim()
-                    : 'Customer';
+          {['vip', 'regular', 'returning', 'new'].map(segment => (
+            <TabsContent key={segment} value={segment} className="space-y-4 mt-4">
+              {customers.filter(c => c.segment.toLowerCase() === segment).length === 0 ? (
+                <Card>
+                  <CardContent className="p-12 text-center text-gray-500">
+                    No {segment} customers found
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="grid gap-4">
+                  {customers.filter(c => c.segment.toLowerCase() === segment).map(customer => {
+                    const customerName = customer.first_name
+                      ? `${customer.first_name} ${customer.last_name || ''}`.trim()
+                      : 'Customer';
 
-                  return (
-                    <Card key={customer.id} className="hover:shadow-lg transition-shadow">
-                      <CardContent className="p-6">
-                        <div className="flex items-start justify-between">
-                          <div className="flex-1">
-                            <div className="flex items-center gap-3 mb-3">
-                              <div className="h-12 w-12 rounded-full bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center text-white font-bold text-lg">
-                                {customerName.charAt(0).toUpperCase()}
-                              </div>
-                              <div>
-                                <h3 className="text-lg font-semibold">{customerName}</h3>
-                                <div className="flex items-center gap-2 text-sm text-gray-600">
-                                  <Mail className="h-3 w-3" />
-                                  {customer.email}
-                                  <span>•</span>
-                                  <Phone className="h-3 w-3" />
-                                  {customer.phone}
+                    return (
+                      <Card key={customer.id} className="hover:shadow-lg transition-shadow">
+                        <CardContent className="p-6">
+                          <div className="flex items-start justify-between">
+                            <div className="flex-1">
+                              <div className="flex items-center gap-3 mb-3">
+                                <div className="h-12 w-12 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold text-lg">
+                                  {customerName.charAt(0).toUpperCase()}
+                                </div>
+                                <div>
+                                  <h3 className="text-lg font-semibold">{customerName}</h3>
+                                  <div className="flex items-center gap-2 text-sm text-gray-600">
+                                    <Mail className="h-3 w-3" />
+                                    {customer.email}
+                                    {customer.phone && (
+                                      <>
+                                        <span>•</span>
+                                        <Phone className="h-3 w-3" />
+                                        {customer.phone}
+                                      </>
+                                    )}
+                                  </div>
                                 </div>
                               </div>
-                            </div>
 
-                            <div className="grid grid-cols-4 gap-4 mb-4">
-                              <div>
-                                <p className="text-sm text-gray-600">Total Orders</p>
-                                <div className="flex items-center gap-1">
-                                  <ShoppingBag className="h-4 w-4 text-blue-600" />
-                                  <p className="text-lg font-bold">{customer.order_count}</p>
+                              <div className="grid grid-cols-4 gap-4 mb-4">
+                                <div>
+                                  <p className="text-sm text-gray-600">Total Orders</p>
+                                  <div className="flex items-center gap-1">
+                                    <ShoppingBag className="h-4 w-4 text-blue-600" />
+                                    <p className="text-lg font-bold">{customer.order_count}</p>
+                                  </div>
+                                </div>
+                                <div>
+                                  <p className="text-sm text-gray-600">Total Spent</p>
+                                  <div className="flex items-center gap-1">
+                                    <DollarSign className="h-4 w-4 text-green-600" />
+                                    <p className="text-lg font-bold">KES {customer.total_spent.toLocaleString()}</p>
+                                  </div>
+                                </div>
+                                <div>
+                                  <p className="text-sm text-gray-600">Avg Order Value</p>
+                                  <p className="text-lg font-bold">KES {Math.round(customer.avg_order_value).toLocaleString()}</p>
+                                </div>
+                                <div>
+                                  <p className="text-sm text-gray-600">Last Order</p>
+                                  <p className="text-lg font-bold">{getTimeAgo(customer.last_order_date)}</p>
                                 </div>
                               </div>
-                              <div>
-                                <p className="text-sm text-gray-600">Total Spent</p>
-                                <div className="flex items-center gap-1">
-                                  <DollarSign className="h-4 w-4 text-green-600" />
-                                  <p className="text-lg font-bold">KES {customer.total_spent.toLocaleString()}</p>
-                                </div>
-                              </div>
-                              <div>
-                                <p className="text-sm text-gray-600">Avg Order Value</p>
-                                <p className="text-lg font-bold">KES {Math.round(customer.avg_order_value).toLocaleString()}</p>
-                              </div>
-                              <div>
-                                <p className="text-sm text-gray-600">Last Order</p>
-                                <p className="text-lg font-bold">{getTimeAgo(customer.last_order_date)}</p>
-                              </div>
-                            </div>
 
-                            <div className="flex items-center gap-2 mb-4">
-                              <Badge className={getSegmentBadge(customer.segment)}>
-                                {customer.segment}
-                              </Badge>
-                              <Badge variant="outline">
-                                Member since {new Date(customer.created_at).toLocaleDateString()}
-                              </Badge>
-                            </div>
+                              <div className="flex items-center gap-2 mb-4">
+                                <Badge className={getSegmentBadge(customer.segment)}>
+                                  {customer.segment}
+                                </Badge>
+                                <Badge variant="outline">
+                                  Member since {new Date(customer.created_at).toLocaleDateString()}
+                                </Badge>
+                              </div>
 
-                            <div className="flex gap-2 pt-4 border-t">
-                              <Button size="sm" onClick={() => setSelectedCustomer(customer.id)}>
-                                <Eye className="h-4 w-4 mr-1" />
-                                View Details
-                              </Button>
-                              <Button size="sm" variant="outline">
-                                <MessageSquare className="h-4 w-4 mr-1" />
-                                Send Message
-                              </Button>
-                              <Button size="sm" variant="outline">
-                                <Mail className="h-4 w-4 mr-1" />
-                                Send Email
-                              </Button>
-                              <Button size="sm" variant="outline">
-                                Order History
-                              </Button>
+                              <div className="flex gap-2 pt-4 border-t">
+                                <Button size="sm" onClick={() => setSelectedCustomer(customer.id)}>
+                                  <Eye className="h-4 w-4 mr-1" />
+                                  View Details
+                                </Button>
+                                <Button size="sm" variant="outline">
+                                  <MessageSquare className="h-4 w-4 mr-1" />
+                                  Send Message
+                                </Button>
+                                <Button size="sm" variant="outline">
+                                  <Mail className="h-4 w-4 mr-1" />
+                                  Send Email
+                                </Button>
+                                <Button size="sm" variant="outline">
+                                  Order History
+                                </Button>
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
-              </div>
-            )}
-          </TabsContent>
-
-          <TabsContent value="regular" className="space-y-4 mt-4">
-            {customers.filter(c => c.segment === 'Regular').length === 0 ? (
-              <Card>
-                <CardContent className="p-12 text-center text-gray-500">
-                  No regular customers found
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="grid gap-4">
-                {customers.filter(c => c.segment === 'Regular').map(customer => {
-                  const customerName = customer.first_name
-                    ? `${customer.first_name} ${customer.last_name || ''}`.trim()
-                    : 'Customer';
-
-                  return (
-                    <Card key={customer.id} className="hover:shadow-lg transition-shadow">
-                      <CardContent className="p-6">
-                        <div className="flex items-start justify-between">
-                          <div className="flex-1">
-                            <div className="flex items-center gap-3 mb-3">
-                              <div className="h-12 w-12 rounded-full bg-gradient-to-br from-blue-500 to-cyan-600 flex items-center justify-center text-white font-bold text-lg">
-                                {customerName.charAt(0).toUpperCase()}
-                              </div>
-                              <div>
-                                <h3 className="text-lg font-semibold">{customerName}</h3>
-                                <div className="flex items-center gap-2 text-sm text-gray-600">
-                                  <Mail className="h-3 w-3" />
-                                  {customer.email}
-                                  <span>•</span>
-                                  <Phone className="h-3 w-3" />
-                                  {customer.phone}
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="grid grid-cols-4 gap-4 mb-4">
-                              <div>
-                                <p className="text-sm text-gray-600">Total Orders</p>
-                                <div className="flex items-center gap-1">
-                                  <ShoppingBag className="h-4 w-4 text-blue-600" />
-                                  <p className="text-lg font-bold">{customer.order_count}</p>
-                                </div>
-                              </div>
-                              <div>
-                                <p className="text-sm text-gray-600">Total Spent</p>
-                                <div className="flex items-center gap-1">
-                                  <DollarSign className="h-4 w-4 text-green-600" />
-                                  <p className="text-lg font-bold">KES {customer.total_spent.toLocaleString()}</p>
-                                </div>
-                              </div>
-                              <div>
-                                <p className="text-sm text-gray-600">Avg Order Value</p>
-                                <p className="text-lg font-bold">KES {Math.round(customer.avg_order_value).toLocaleString()}</p>
-                              </div>
-                              <div>
-                                <p className="text-sm text-gray-600">Last Order</p>
-                                <p className="text-lg font-bold">{getTimeAgo(customer.last_order_date)}</p>
-                              </div>
-                            </div>
-
-                            <div className="flex items-center gap-2 mb-4">
-                              <Badge className={getSegmentBadge(customer.segment)}>
-                                {customer.segment}
-                              </Badge>
-                              <Badge variant="outline">
-                                Member since {new Date(customer.created_at).toLocaleDateString()}
-                              </Badge>
-                            </div>
-
-                            <div className="flex gap-2 pt-4 border-t">
-                              <Button size="sm" onClick={() => setSelectedCustomer(customer.id)}>
-                                <Eye className="h-4 w-4 mr-1" />
-                                View Details
-                              </Button>
-                              <Button size="sm" variant="outline">
-                                <MessageSquare className="h-4 w-4 mr-1" />
-                                Send Message
-                              </Button>
-                              <Button size="sm" variant="outline">
-                                <Mail className="h-4 w-4 mr-1" />
-                                Send Email
-                              </Button>
-                              <Button size="sm" variant="outline">
-                                Order History
-                              </Button>
-                            </div>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
-              </div>
-            )}
-          </TabsContent>
-
-          <TabsContent value="returning" className="space-y-4 mt-4">
-            {customers.filter(c => c.segment === 'Returning').length === 0 ? (
-              <Card>
-                <CardContent className="p-12 text-center text-gray-500">
-                  No returning customers found
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="grid gap-4">
-                {customers.filter(c => c.segment === 'Returning').map(customer => {
-                  const customerName = customer.first_name
-                    ? `${customer.first_name} ${customer.last_name || ''}`.trim()
-                    : 'Customer';
-
-                  return (
-                    <Card key={customer.id} className="hover:shadow-lg transition-shadow">
-                      <CardContent className="p-6">
-                        <div className="flex items-start justify-between">
-                          <div className="flex-1">
-                            <div className="flex items-center gap-3 mb-3">
-                              <div className="h-12 w-12 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center text-white font-bold text-lg">
-                                {customerName.charAt(0).toUpperCase()}
-                              </div>
-                              <div>
-                                <h3 className="text-lg font-semibold">{customerName}</h3>
-                                <div className="flex items-center gap-2 text-sm text-gray-600">
-                                  <Mail className="h-3 w-3" />
-                                  {customer.email}
-                                  <span>•</span>
-                                  <Phone className="h-3 w-3" />
-                                  {customer.phone}
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="grid grid-cols-4 gap-4 mb-4">
-                              <div>
-                                <p className="text-sm text-gray-600">Total Orders</p>
-                                <div className="flex items-center gap-1">
-                                  <ShoppingBag className="h-4 w-4 text-blue-600" />
-                                  <p className="text-lg font-bold">{customer.order_count}</p>
-                                </div>
-                              </div>
-                              <div>
-                                <p className="text-sm text-gray-600">Total Spent</p>
-                                <div className="flex items-center gap-1">
-                                  <DollarSign className="h-4 w-4 text-green-600" />
-                                  <p className="text-lg font-bold">KES {customer.total_spent.toLocaleString()}</p>
-                                </div>
-                              </div>
-                              <div>
-                                <p className="text-sm text-gray-600">Avg Order Value</p>
-                                <p className="text-lg font-bold">KES {Math.round(customer.avg_order_value).toLocaleString()}</p>
-                              </div>
-                              <div>
-                                <p className="text-sm text-gray-600">Last Order</p>
-                                <p className="text-lg font-bold">{getTimeAgo(customer.last_order_date)}</p>
-                              </div>
-                            </div>
-
-                            <div className="flex items-center gap-2 mb-4">
-                              <Badge className={getSegmentBadge(customer.segment)}>
-                                {customer.segment}
-                              </Badge>
-                              <Badge variant="outline">
-                                Member since {new Date(customer.created_at).toLocaleDateString()}
-                              </Badge>
-                            </div>
-
-                            <div className="flex gap-2 pt-4 border-t">
-                              <Button size="sm" onClick={() => setSelectedCustomer(customer.id)}>
-                                <Eye className="h-4 w-4 mr-1" />
-                                View Details
-                              </Button>
-                              <Button size="sm" variant="outline">
-                                <MessageSquare className="h-4 w-4 mr-1" />
-                                Send Message
-                              </Button>
-                              <Button size="sm" variant="outline">
-                                <Mail className="h-4 w-4 mr-1" />
-                                Send Email
-                              </Button>
-                              <Button size="sm" variant="outline">
-                                Order History
-                              </Button>
-                            </div>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
-              </div>
-            )}
-          </TabsContent>
-
-          <TabsContent value="new" className="space-y-4 mt-4">
-            {customers.filter(c => c.segment === 'New').length === 0 ? (
-              <Card>
-                <CardContent className="p-12 text-center text-gray-500">
-                  No new customers found
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="grid gap-4">
-                {customers.filter(c => c.segment === 'New').map(customer => {
-                  const customerName = customer.first_name
-                    ? `${customer.first_name} ${customer.last_name || ''}`.trim()
-                    : 'Customer';
-
-                  return (
-                    <Card key={customer.id} className="hover:shadow-lg transition-shadow">
-                      <CardContent className="p-6">
-                        <div className="flex items-start justify-between">
-                          <div className="flex-1">
-                            <div className="flex items-center gap-3 mb-3">
-                              <div className="h-12 w-12 rounded-full bg-gradient-to-br from-gray-500 to-slate-600 flex items-center justify-center text-white font-bold text-lg">
-                                {customerName.charAt(0).toUpperCase()}
-                              </div>
-                              <div>
-                                <h3 className="text-lg font-semibold">{customerName}</h3>
-                                <div className="flex items-center gap-2 text-sm text-gray-600">
-                                  <Mail className="h-3 w-3" />
-                                  {customer.email}
-                                  <span>•</span>
-                                  <Phone className="h-3 w-3" />
-                                  {customer.phone}
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="grid grid-cols-4 gap-4 mb-4">
-                              <div>
-                                <p className="text-sm text-gray-600">Total Orders</p>
-                                <div className="flex items-center gap-1">
-                                  <ShoppingBag className="h-4 w-4 text-blue-600" />
-                                  <p className="text-lg font-bold">{customer.order_count}</p>
-                                </div>
-                              </div>
-                              <div>
-                                <p className="text-sm text-gray-600">Total Spent</p>
-                                <div className="flex items-center gap-1">
-                                  <DollarSign className="h-4 w-4 text-green-600" />
-                                  <p className="text-lg font-bold">KES {customer.total_spent.toLocaleString()}</p>
-                                </div>
-                              </div>
-                              <div>
-                                <p className="text-sm text-gray-600">Avg Order Value</p>
-                                <p className="text-lg font-bold">KES {Math.round(customer.avg_order_value).toLocaleString()}</p>
-                              </div>
-                              <div>
-                                <p className="text-sm text-gray-600">Last Order</p>
-                                <p className="text-lg font-bold">{getTimeAgo(customer.last_order_date)}</p>
-                              </div>
-                            </div>
-
-                            <div className="flex items-center gap-2 mb-4">
-                              <Badge className={getSegmentBadge(customer.segment)}>
-                                {customer.segment}
-                              </Badge>
-                              <Badge variant="outline">
-                                Member since {new Date(customer.created_at).toLocaleDateString()}
-                              </Badge>
-                            </div>
-
-                            <div className="flex gap-2 pt-4 border-t">
-                              <Button size="sm" onClick={() => setSelectedCustomer(customer.id)}>
-                                <Eye className="h-4 w-4 mr-1" />
-                                View Details
-                              </Button>
-                              <Button size="sm" variant="outline">
-                                <MessageSquare className="h-4 w-4 mr-1" />
-                                Send Message
-                              </Button>
-                              <Button size="sm" variant="outline">
-                                <Mail className="h-4 w-4 mr-1" />
-                                Send Email
-                              </Button>
-                              <Button size="sm" variant="outline">
-                                Order History
-                              </Button>
-                            </div>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
-              </div>
-            )}
-          </TabsContent>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+              )}
+            </TabsContent>
+          ))}
         </Tabs>
       </main>
 

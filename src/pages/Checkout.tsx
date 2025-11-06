@@ -574,47 +574,21 @@ const Checkout = () => {
             </div>
 
             <div className="flex gap-3">
-              <Button variant="outline" onClick={() => setStep(2)} className="flex-1" disabled={isProcessingPayment}>
+              <Button variant="outline" onClick={() => setStep(2)} className="flex-1">
                 ← Back
               </Button>
               <Button
                 onClick={handlePlaceOrder}
                 className="flex-1"
                 size="lg"
-                disabled={isProcessingPayment || !agreedToTerms}
+                disabled={isProcessingPayment}
               >
-                {isProcessingPayment ? (
-                  <span className="flex items-center gap-2">
-                    <span className="animate-spin">⏳</span>
-                    Processing Payment...
-                  </span>
-                ) : (
-                  `Place Order - Pay KSh ${total}`
-                )}
+                {isProcessingPayment ? "Processing Payment..." : `Place Order - Pay KSh ${total}`}
               </Button>
             </div>
 
-            {isProcessingPayment && (
-              <Card className="p-6 bg-primary/5 border-primary/20">
-                <div className="text-center space-y-3">
-                  <div className="text-4xl animate-bounce">📱</div>
-                  <h3 className="font-bold text-lg">Check Your Phone</h3>
-                  <p className="text-sm text-muted-foreground">
-                    Enter your M-PESA PIN to complete the payment
-                  </p>
-                  <div className="flex items-center justify-center gap-2 text-sm text-primary">
-                    <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-                    Waiting for confirmation...
-                  </div>
-                </div>
-              </Card>
-            )}
-
             <p className="text-center text-sm text-muted-foreground">
               🔒 Secure payment via M-PESA
-              {import.meta.env.VITE_DEMO_PAYMENT_MODE === 'true' && (
-                <span className="block text-warning mt-1">⚠️ Demo Mode: Payments are simulated</span>
-              )}
             </p>
           </Card>
         )}

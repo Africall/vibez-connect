@@ -21,10 +21,6 @@ interface ProfileData {
   name: string;
   email: string;
   phone?: string;
-  loyaltyPoints?: number;
-  totalOrders?: number;
-  totalSpent?: number;
-  avatarUrl?: string;
 }
 
 const Account = () => {
@@ -62,49 +58,23 @@ const Account = () => {
           return;
         }
 
-        // Fetch from customer_profiles table
-        const { data: customerProfile, error: profileError } = await supabase
-          .from("customer_profiles")
-          .select("*")
-          .eq("user_id", user.id)
-          .maybeSingle();
+        // try to read from user metadata first
+        const fullName =
+          (user.user_metadata as any)?.full_name ||
+          (user.user_metadata as any)?.name ||
+          user.email?.split("@")[0] ||
+          "MtaaLoop User";
 
-        if (profileError && profileError.code !== "PGRST116") {
-          console.error("Profile fetch error:", profileError);
-        }
+        const phone =
+          (user.user_metadata as any)?.phone ||
+          (user.user_metadata as any)?.phone_number ||
+          "";
 
-        if (customerProfile) {
-          setProfile({
-            name: customerProfile.full_name,
-            email: user.email ?? "",
-            phone: customerProfile.phone || undefined,
-            loyaltyPoints: customerProfile.loyalty_points || 0,
-            totalOrders: customerProfile.total_orders || 0,
-            totalSpent: customerProfile.total_spent || 0,
-            avatarUrl: customerProfile.avatar_url || undefined,
-          });
-        } else {
-          // Fallback to user metadata if profile doesn't exist yet
-          const fullName =
-            (user.user_metadata as any)?.full_name ||
-            (user.user_metadata as any)?.name ||
-            user.email?.split("@")[0] ||
-            "MtaaLoop User";
-
-          const phone =
-            (user.user_metadata as any)?.phone ||
-            (user.user_metadata as any)?.phone_number ||
-            "";
-
-          setProfile({
-            name: fullName,
-            email: user.email ?? "",
-            phone,
-            loyaltyPoints: 0,
-            totalOrders: 0,
-            totalSpent: 0,
-          });
-        }
+        setProfile({
+          name: fullName,
+          email: user.email ?? "",
+          phone,
+        });
       } catch (err) {
         console.error("Error loading user:", err);
         toast({
@@ -121,10 +91,10 @@ const Account = () => {
   }, [navigate, toast]);
 
   const stats = [
-    { label: "Total Orders", value: profile?.totalOrders || 0 },
+    { label: "Total Orders", value: 47 },
     { label: "Member Since", value: "Jan 2025" },
-    { label: "Loyalty Points", value: profile?.loyaltyPoints || 0 },
-    { label: "Money Saved", value: `KSh ${profile?.totalSpent?.toLocaleString() || 0}` },
+    { label: "Loyalty Points", value: 234 },
+    { label: "Money Saved", value: "KSh 3,450" },
   ];
 
   const links = [
@@ -152,16 +122,8 @@ const Account = () => {
 
         <Card className="p-6 mb-6">
           <div className="flex items-center gap-4 mb-4">
-            <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center text-4xl overflow-hidden">
-              {profile?.avatarUrl ? (
-                <img
-                  src={profile.avatarUrl}
-                  alt="Avatar"
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                profile?.name?.charAt(0)?.toUpperCase() ?? "👤"
-              )}
+            <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center text-4xl">
+              {profile?.name?.charAt(0)?.toUpperCase() ?? "👤"}
             </div>
             <div>
               <h2 className="text-2xl font-bold">

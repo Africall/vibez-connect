@@ -20,7 +20,6 @@ export default function VendorHome() {
   const [vendor, setVendor] = useState<any>(null);
   const [products, setProducts] = useState<any[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
-  const [subcategories, setSubcategories] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   const { addItem, getItemCount, getTotal } = useCart();
@@ -118,21 +117,6 @@ export default function VendorHome() {
 
       console.log('✅ Found', productsData?.length || 0, 'products');
 
-      // Fetch subcategories for this vendor from vendor_subcategories table
-      console.log('🏷️ Fetching subcategories for vendor...');
-      const { data: subcategoriesData, error: subcategoriesError } = await supabase
-        .from('vendor_subcategories')
-        .select('id, name, slug, category_id')
-        .eq('vendor_id', vendorData.id)
-        .eq('is_active', true)
-        .order('display_order', { ascending: true });
-
-      if (subcategoriesError) {
-        console.error('❌ Subcategories fetch error:', subcategoriesError);
-      }
-
-      console.log('✅ Found', subcategoriesData?.length || 0, 'subcategories');
-
       // Include estate info in vendor object
       const vendorWithEstate = {
         ...vendorData,
@@ -142,7 +126,6 @@ export default function VendorHome() {
 
       setVendor(vendorWithEstate);
       setProducts(productsData || []);
-      setSubcategories(subcategoriesData || []);
 
       // Extract unique categories and subcategories
       const uniqueCategories = new Set<string>();
@@ -204,22 +187,11 @@ export default function VendorHome() {
   const popularProducts = products.filter(p => p.is_popular);
   const newProducts = products.filter(p => p.is_new);
 
-  // Create categories array with "All Products" and subcategories from database
+  // Create mock categories for database vendors
   const dbCategories = [
-    { 
-      id: "all", 
-      slug: "all", 
-      name: "All Products", 
-      icon: Package, 
-      productCount: products.length 
-    },
-    ...subcategories.map((sub, index) => ({
-      id: sub.id,
-      slug: sub.slug || sub.name.toLowerCase().replace(/\s+/g, '-'),
-      name: sub.name,
-      icon: ShoppingBag,
-      productCount: products.filter(p => p.subcategory === sub.name || p.category === sub.name).length
-    }))
+    { id: "1", slug: "popular", name: "Popular Items", icon: ShoppingBag, productCount: popularProducts.length },
+    { id: "2", slug: "new", name: "New Items", icon: Package, productCount: newProducts.length },
+    { id: "3", slug: "all", name: "All Items", icon: Leaf, productCount: products.length },
   ];
 
   return (
@@ -291,6 +263,31 @@ export default function VendorHome() {
             <p className="text-muted-foreground">This vendor hasn't added any products yet. Check back soon!</p>
           </div>
         )}
+
+        {/* Shop by Category */}
+        <section>
+          <h3 className="text-2xl font-bold mb-6">Shop by Category</h3>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {dbCategories.map(category => {
+              const Icon = category.icon;
+              return (
+                <button
+                  key={category.id}
+                  onClick={() => navigate(`/vendor/${vendorSlug}/category/${category.slug}`)}
+                  className="bg-card border rounded-xl p-6 hover:border-primary hover:shadow-lg transition-all"
+                >
+                  <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <Icon className="h-8 w-8 text-primary" />
+                  </div>
+                  <h4 className="font-semibold text-center">{category.name}</h4>
+                  <p className="text-sm text-muted-foreground text-center mt-1">
+                    {category.productCount} items
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+        </section>
       </div>
 
       {/* Floating Cart Button */}

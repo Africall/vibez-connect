@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -18,7 +18,6 @@ import {
 
 export default function AdminDashboard() {
   const { signOut, user } = useAuth();
-  const navigate = useNavigate();
   const [stats, setStats] = useState({
     totalUsers: 0,
     activeVendors: 0,
@@ -100,9 +99,6 @@ export default function AdminDashboard() {
             <h1 className="text-2xl font-bold text-foreground">Admin Panel</h1>
             <p className="text-sm text-muted-foreground">{user?.email}</p>
           </div>
-          <Button onClick={() => navigate('/support')}>
-                        Live Support
-                      </Button>
           <Button onClick={signOut} variant="outline">
             <LogOut className="mr-2 h-4 w-4" />
             Sign Out

@@ -105,34 +105,32 @@ export function VendorNavbar({ vendor }: VendorNavbarProps) {
           {/* Category Tabs */}
           {vendor.vendorCategories && vendor.vendorCategories.length > 0 && (
             <div className="flex items-center gap-4 overflow-x-auto pb-2 scrollbar-hide">
-              {vendor.vendorCategories.map((category: any) => {
-                // For "All Products", link to vendor home page
-                const isAllProducts = category.slug === 'all';
-                const isActive = isAllProducts 
-                  ? location.pathname === `/vendor/${vendor.slug}`
-                  : categorySlug === category.slug;
-                
-                return (
-                  <button
-                    key={category.id}
-                    onClick={() => {
-                      if (isAllProducts) {
-                        navigate(`/vendor/${vendor.slug}`);
-                      } else {
-                        navigate(`/vendor/${vendor.slug}/category/${category.slug}`);
-                      }
-                    }}
-                    className={cn(
-                      "whitespace-nowrap px-4 py-2 rounded-lg font-medium transition-colors",
-                      isActive
-                        ? "bg-primary text-primary-foreground"
-                        : "hover:bg-muted"
-                    )}
-                  >
-                    {category.name}
-                  </button>
-                );
-              })}
+              <button 
+                onClick={() => navigate(`/vendor/${vendor.slug}`)}
+                className={cn(
+                  "whitespace-nowrap px-4 py-2 rounded-lg font-medium transition-colors",
+                  location.pathname === `/vendor/${vendor.slug}`
+                    ? "bg-primary text-primary-foreground" 
+                    : "hover:bg-muted"
+                )}
+              >
+                All Products
+              </button>
+
+              {vendor.vendorCategories.map((category: any) => (
+                <button
+                  key={category.id}
+                  onClick={() => navigate(`/vendor/${vendor.slug}/category/${category.slug}`)}
+                  className={cn(
+                    "whitespace-nowrap px-4 py-2 rounded-lg font-medium transition-colors",
+                    categorySlug === category.slug
+                      ? "bg-primary text-primary-foreground"
+                      : "hover:bg-muted"
+                  )}
+                >
+                  {category.name}
+                </button>
+              ))}
             </div>
           )}
         </div>
