@@ -4,8 +4,9 @@ export interface Estate {
   id: string;
   name: string;
   location: string;
+  county?: string;
   description?: string;
-  is_active: boolean;
+  is_active?: boolean;
 }
 
 export interface ErrorResponse {

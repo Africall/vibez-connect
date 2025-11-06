@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 import { useVendorCategories } from '@/hooks/useVendorCategories';
+import { ProductData, ErrorResponse } from '@/types/common';
 
 interface Product {
   id: string;
@@ -86,14 +87,9 @@ export default function ProductFormDialog({
         } else {
           toast.error('No approved vendor profile found for this account.');
         }
-      } catch (err: unknown) {
-        if (err instanceof Error) {
-          console.error('Error loading vendor profile:', err);
-          toast.error('Failed to load vendor profile');
-        } else {
-          console.error('Error loading vendor profile:', err);
-          toast.error('Failed to load vendor profile');
-        }
+      } catch (err) {
+        console.error('Error loading vendor profile:', err);
+        toast.error('Failed to load vendor profile');
       } finally {
         setVendorLoading(false);
       }
@@ -144,7 +140,7 @@ export default function ProductFormDialog({
         return;
       }
 
-      const productData: Record<string, unknown> = {
+      const productData: ProductData = {
         vendor_id: realVendorId,
         name: formData.name,
         description: formData.description,
@@ -155,6 +151,7 @@ export default function ProductFormDialog({
         is_available: formData.is_available,
         image_url: formData.image_url || null,
       };
+
       // only add subcategory if present
       if (formData.subcategory) {
         productData.subcategory = formData.subcategory;
@@ -175,16 +172,12 @@ export default function ProductFormDialog({
       }
 
       onSuccess();
-    } catch (error: unknown) {
-      if (error instanceof Error) {
-        console.error(error);
-        toast.error('Failed to save product', {
-          description: error.message,
-        });
-      } else {
-        console.error(error);
-        toast.error('Failed to save product');
-      }
+    } catch (error) {
+      const err = error as ErrorResponse;
+      console.error(err);
+      toast.error('Failed to save product', {
+        description: err.message,
+      });
     } finally {
       setLoading(false);
     }

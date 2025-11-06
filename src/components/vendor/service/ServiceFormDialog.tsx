@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 import { useVendorCategories } from '@/hooks/useVendorCategories';
+import { ServiceData, ErrorResponse } from '@/types/common';
 
 interface ServiceProduct {
   id: string;
@@ -60,14 +61,9 @@ export default function ServiceFormDialog({
         } else {
           toast.error('Vendor profile not found');
         }
-      } catch (err: unknown) {
-        if (err instanceof Error) {
-          console.error('Error loading vendor profile:', err);
-          toast.error('Failed to load vendor profile');
-        } else {
-          console.error('Error loading vendor profile:', err);
-          toast.error('Failed to load vendor profile');
-        }
+      } catch (err) {
+        console.error('Error loading vendor profile:', err);
+        toast.error('Failed to load vendor profile');
       } finally {
         setVendorLoading(false);
       }
@@ -114,7 +110,7 @@ export default function ServiceFormDialog({
         return;
       }
 
-      const serviceData: Record<string, unknown> = {
+      const serviceData: ServiceData = {
         vendor_id: vendorProfileId,
         name: formData.name,
         description: formData.description,
@@ -123,6 +119,7 @@ export default function ServiceFormDialog({
         is_available: formData.is_available,
         item_type: 'service',
       };
+
       if (formData.subcategory) {
         serviceData.subcategory = formData.subcategory;
       }
@@ -142,16 +139,12 @@ export default function ServiceFormDialog({
       }
 
       onSuccess();
-    } catch (error: unknown) {
-      if (error instanceof Error) {
-        console.error(error);
-        toast.error('Failed to save service', {
-          description: error.message,
-        });
-      } else {
-        console.error(error);
-        toast.error('Failed to save service');
-      }
+    } catch (error) {
+      const err = error as ErrorResponse;
+      console.error(err);
+      toast.error('Failed to save service', {
+        description: err.message,
+      });
     } finally {
       setLoading(false);
     }

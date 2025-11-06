@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 
 import { toast } from 'sonner';
+import { ErrorResponse } from '@/types/common';
 
 interface Campaign {
   id: string;
@@ -85,14 +86,11 @@ export default function CampaignFormDialog({ campaign, onClose, onSuccess, vendo
       }
 
       onSuccess();
-    } catch (error: unknown) {
-      if (error instanceof Error) {
-        toast.error('Failed to save campaign', {
-          description: error.message,
-        });
-      } else {
-        toast.error('Failed to save campaign');
-      }
+    } catch (error) {
+      const err = error as ErrorResponse;
+      toast.error('Failed to save campaign', {
+        description: err.message,
+      });
     } finally {
       setLoading(false);
     }

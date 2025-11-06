@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { ErrorResponse } from "@/types/common";
 
 const Signup = () => {
   const navigate = useNavigate();
@@ -48,14 +49,11 @@ const Signup = () => {
 
     // If you're using email confirmation, this message will be shown
     // even though they still need to verify their email.
-    // Optionally redirect to a “check your email” page here.
+    // Optionally redirect to a "check your email" page here.
     navigate("/apartment-selection");
-  } catch (error: unknown) {
-    if (error instanceof Error) {
-      toast.error(error.message || "An error occurred during signup");
-    } else {
-      toast.error("An error occurred during signup");
-    }
+  } catch (error) {
+    const err = error as ErrorResponse;
+    toast.error(err.message || "An error occurred during signup");
   }
 };
 
