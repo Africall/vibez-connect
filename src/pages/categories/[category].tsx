@@ -15,6 +15,7 @@ import {
   calculateDeliveryTime,
   calculateDistance
 } from '@/lib/vendorUtils';
+import { vendors as staticVendors } from '@/data/vendors';
 
 interface Vendor {
   id: string;
@@ -112,204 +113,67 @@ export default function CategoryPage() {
     try {
       setLoading(true);
 
-      // First get vendors that have this category
-      const { data: vendorCategories, error: catError } = await supabase
-        .from('vendor_categories')
-        .select(`
-          id,
-          vendor_id,
-          name,
-          vendor_profiles!inner (
-            id,
-            business_name,
-            slug,
-            description,
-            operational_category,
-            logo_url,
-            cover_image_url,
-            tagline,
-            rating,
-            delivery_time,
-            delivery_fee,
-            is_open
-          )
-        `)
-        .eq('name', categoryName)
-        .eq('is_active', true);
+      // Filter static vendors by category
+      const categoryVendors = staticVendors.filter(vendor => 
+        vendor.categories.includes(categoryName)
+      );
 
-      if (catError) throw catError;
-
-      if (!vendorCategories || vendorCategories.length === 0) {
+      if (categoryVendors.length === 0) {
         setVendors([]);
         setSubcategoryGroups([]);
         setVendorsWithoutSub([]);
         return;
       }
 
-      const vendorIds = vendorCategories.map(vc => vc.vendor_id);
-      const categoryIds = vendorCategories.map(vc => vc.id);
-
-      // Get detailed vendor information with products, reviews, and operating hours
-      const { data: vendorsData, error: vendorsError } = await supabase
-        .from('vendor_profiles')
-        .select(`
-          id,
-          business_name,
-          slug,
-          description,
-          operational_category,
-          logo_url,
-          cover_image_url,
-          tagline,
-          rating,
-          delivery_time,
-          delivery_fee,
-          is_open,
-          operating_hours,
-          latitude,
-          longitude,
-          vendor_categories (
-            name,
-            vendor_subcategories (
-              name
-            )
-          ),
-          vendor_products (
-            id,
-            name,
-            price,
-            description,
-            image_url
-          )
-        `)
-        .in('id', vendorIds)
-        .eq('is_approved', true)
-        .eq('is_active', true);
-
-      if (vendorsError) throw vendorsError;
-
-      // Get reviews for all vendors
-      const { data: reviewsData } = await supabase
-        .from('reviews')
-        .select('vendor_id, rating')
-        .in('vendor_id', vendorIds);
-
-      // Group reviews by vendor
-      const reviewsByVendor = new Map<string, Array<{ rating: number }>>();
-      if (reviewsData) {
-        reviewsData.forEach(review => {
-          if (!reviewsByVendor.has(review.vendor_id)) {
-            reviewsByVendor.set(review.vendor_id, []);
-          }
-          reviewsByVendor.get(review.vendor_id)?.push({ rating: review.rating });
-        });
-      }
-
-      // Get vendor statistics (orders and customers)
-      const { data: orderStats } = await supabase
-        .from('orders')
-        .select('vendor_id, total_amount, customer_id')
-        .in('vendor_id', vendorIds);
-
-      // Calculate vendor stats
-      const vendorStatsMap = new Map();
-      if (orderStats) {
-        orderStats.forEach(order => {
-          const stats = vendorStatsMap.get(order.vendor_id) || {
-            totalOrders: 0,
-            totalRevenue: 0,
-            uniqueCustomers: new Set()
-          };
-          stats.totalOrders++;
-          stats.totalRevenue += order.total_amount;
-          stats.uniqueCustomers.add(order.customer_id);
-          vendorStatsMap.set(order.vendor_id, stats);
-        });
-      }
-
-      // Enrich vendor data with stats, reviews, and dynamic calculations
-      const enrichedVendors = vendorsData?.map(vendor => {
-        const stats = vendorStatsMap.get(vendor.id);
-        const vendorReviews = reviewsByVendor.get(vendor.id) || [];
-        
-        // Calculate dynamic values
-        const distance = customerLocation && vendor.latitude && vendor.longitude
-          ? calculateDistance(customerLocation.lat, customerLocation.lon, vendor.latitude, vendor.longitude)
-          : 1; // Default to 1km if location not available
+      // Transform static vendor data to match expected interface
+      const enrichedVendors = categoryVendors.map(vendor => {
+        const distance = customerLocation && vendor.distance
+          ? parseFloat(vendor.distance.replace(/[^\d.]/g, '')) || 1
+          : 1;
         
         const dynamicDeliveryFee = calculateDeliveryFee(distance);
         const dynamicDeliveryTime = calculateDeliveryTime(distance);
-        const dynamicRating = calculateAverageRating(vendorReviews, vendor.rating);
-        const dynamicIsOpen = isVendorOpen(vendor.operating_hours as never);
         
         return {
-          ...vendor,
-          total_orders: stats?.totalOrders || 0,
-          total_customers: stats?.uniqueCustomers.size || 0,
-          avg_order_value: stats?.totalOrders > 0 ? stats.totalRevenue / stats.totalOrders : 0,
-          reviews: vendorReviews,
-          rating: dynamicRating,
-          delivery_fee: dynamicDeliveryFee,
+          id: vendor.id,
+          business_name: vendor.name,
+          slug: vendor.slug || vendor.id,
+          description: vendor.description,
+          operational_category: 'product',
+          logo_url: vendor.logo || null,
+          cover_image_url: vendor.images[0] || null,
+          tagline: vendor.tagline,
+          rating: vendor.rating,
           delivery_time: dynamicDeliveryTime,
-          is_open: dynamicIsOpen,
+          delivery_fee: dynamicDeliveryFee,
+          is_open: vendor.isOpen ?? true,
+          operating_hours: vendor.openHours,
+          latitude: -1.286389,
+          longitude: 36.817223,
+          total_orders: 0,
+          total_customers: 0,
+          avg_order_value: 0,
+          vendor_categories: [{
+            name: categoryName,
+            vendor_subcategories: []
+          }],
+          vendor_products: vendor.menu.map(item => ({
+            id: item.id,
+            name: item.name,
+            price: item.price,
+            description: item.description,
+            image_url: item.image || null
+          })),
+          reviews: []
         };
-      }) || [];
-
-      // Fetch subcategories for this category
-      const { data: subcategories, error: subError } = await supabase
-        .from('vendor_subcategories')
-        .select('id, name, vendor_id, category_id')
-        .in('category_id', categoryIds)
-        .eq('is_active', true);
-
-      if (subError) throw subError;
-
-      // Group vendors by subcategory
-      const subGroups: { [key: string]: Vendor[] } = {};
-      const vendorsWithSub = new Set<string>();
-
-      if (subcategories && subcategories.length > 0) {
-        subcategories.forEach(sub => {
-          const vendor = enrichedVendors?.find(v => v.id === sub.vendor_id);
-          if (vendor) {
-            if (!subGroups[sub.name]) {
-              subGroups[sub.name] = [];
-            }
-            subGroups[sub.name].push(vendor);
-            vendorsWithSub.add(vendor.id);
-          }
-        });
-      }
-
-      // Vendors without subcategories
-      const withoutSub = enrichedVendors?.filter(v => !vendorsWithSub.has(v.id)) || [];
-
-      // Convert to array format
-      const groupsArray = Object.entries(subGroups).map(([subcategory, vendors]) => ({
-        subcategory,
-        vendors,
-      }));
-
-      console.log('📋 Category page - Fetched vendors:', {
-        totalVendors: enrichedVendors?.length || 0,
-        withSubcategories: Object.keys(subGroups).length,
-        withoutSubcategories: withoutSub.length,
-        subcategoryGroups: groupsArray.map(g => ({
-          name: g.subcategory,
-          vendorCount: g.vendors.length,
-          vendors: g.vendors.map(v => ({
-            id: v.id,
-            name: v.business_name,
-            slug: v.slug || 'NO_SLUG'
-          }))
-        }))
       });
 
-      setVendors(enrichedVendors || []);
-      setSubcategoryGroups(groupsArray);
-      setVendorsWithoutSub(withoutSub);
+      // All vendors without subcategories (since static data doesn't have subcategory structure)
+      setVendors(enrichedVendors);
+      setSubcategoryGroups([]);
+      setVendorsWithoutSub(enrichedVendors);
     } catch (error) {
-      console.error('Error fetching vendors:', error);
+      console.error('Error loading vendors:', error);
     } finally {
       setLoading(false);
     }
