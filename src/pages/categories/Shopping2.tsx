@@ -41,7 +41,7 @@ const Shopping2 = () => {
       const { data: categories, error: catError } = await supabase
         .from('vendor_categories')
         .select('id, vendor_id')
-        .eq('name', 'Shopping')
+        .eq('name', 'Groceries & Essentials')
         .eq('is_active', true);
 
       if (catError) throw catError;
@@ -96,7 +96,7 @@ const Shopping2 = () => {
       setSubcategoryGroups(groupsArray);
       setVendorsWithoutSub(withoutSub);
     } catch (error) {
-      console.error('Error fetching Shopping vendors:', error);
+      console.error('Error fetching Groceries & Essentials vendors:', error);
     } finally {
       setLoading(false);
     }
@@ -139,7 +139,7 @@ const Shopping2 = () => {
             </Button>
           </Link>
           <div>
-            <h1 className="text-3xl font-bold">🛒 Shopping</h1>
+            <h1 className="text-3xl font-bold">🛒 Groceries & Essentials</h1>
             <p className="text-muted-foreground">
               {hasVendors
                 ? "From groceries to fashion, find everything you need"
@@ -151,7 +151,7 @@ const Shopping2 = () => {
         {!hasVendors ? (
           <Card className="p-12 text-center">
             <p className="text-muted-foreground mb-2">
-              No Shopping vendors found in your area yet.
+              No Groceries & Essentials vendors found in your area yet.
             </p>
             <p className="text-sm text-muted-foreground">
               Check back soon as more vendors join MtaaLoop!
@@ -226,7 +226,7 @@ const Shopping2 = () => {
 
             {vendorsWithoutSub.length > 0 && (
               <div>
-                <h2 className="text-xl font-semibold mb-3">Other Shopping</h2>
+                <h2 className="text-xl font-semibold mb-3">Other Groceries & Essentials</h2>
                 <div className="space-y-3">
                   {vendorsWithoutSub.map((vendor) => (
                     <Link key={vendor.id} to={`/vendor/${vendor.slug || vendor.id}`}>
