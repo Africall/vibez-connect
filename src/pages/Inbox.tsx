@@ -1,5 +1,5 @@
 // src/pages/Inbox.tsx - Full featured inbox with chat list and messaging
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Input } from '@/components/ui/input';
@@ -33,11 +33,13 @@ export default function Inbox() {
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [userChats, setUserChats] = useState<PrivateChat[]>([]);
+  const [lastMessages, setLastMessages] = useState<Map<string, string>>(new Map());
   const [chatNames, setChatNames] = useState<Map<string, string>>(new Map());
   const [messageSenderNames, setMessageSenderNames] = useState<Map<string, string>>(new Map());
   const navigate = useNavigate();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const nameCache = useRef<Map<string, string>>(new Map());
+  const isInitialLoad = useRef(true);
 
   // Scroll to bottom when messages change
   useEffect(() => {
@@ -97,38 +99,96 @@ export default function Inbox() {
     }
   };
 
-  // Load all chats for this user and fetch names
-  useEffect(() => {
-    async function loadChats() {
-      if (!user) return;
+  const loadChats = useCallback(async () => {
+    if (!user) return;
+
+    if (isInitialLoad.current) {
       setLoading(true);
+      isInitialLoad.current = false;
+    }
+
+    let query = supabase
+      .from('private_chats')
+      .select('*')
+      .eq('is_closed', false);
+
+    if (role !== 'admin') {
+      query = query.or(`initiator_id.eq.${userId},recipient_id.eq.${userId}`);
+    }
+
+    const { data: chats, error: chatsError } = await query;
+
+    if (chatsError) {
+      toast.error('Error fetching chats');
+      setLoading(false);
+      return;
+    }
+
+    if (chats) {
+      const chatsWithLastMessage = await Promise.all(
+        chats.map(async (chat) => {
+          const { data: lastMessage } = await supabase
+            .from('private_chat_messages')
+            .select('content, created_at')
+            .eq('chat_id', chat.chat_id)
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .single();
+          return {
+            ...chat,
+            lastMessageContent: lastMessage?.content || 'No messages yet',
+            lastMessageAt: lastMessage ? new Date(lastMessage.created_at) : new Date(chat.created_at),
+          };
+        })
+      );
+
+      chatsWithLastMessage.sort((a, b) => b.lastMessageAt.getTime() - a.lastMessageAt.getTime());
       
-      const { data: chats } = await supabase
-        .from('private_chats')
-        .select('*')
-        .or(`initiator_id.eq.${userId},recipient_id.eq.${userId}`)
-        .eq('is_closed', false)
-        .order('created_at', { ascending: false });
-      
-      setUserChats(chats || []);
-      
-      // Fetch names for all chats
-      if (chats) {
-        const newChatNames = new Map<string, string>();
-        for (const chat of chats) {
-          const otherUserId = chat.initiator_id === userId ? chat.recipient_id : chat.initiator_id;
-          if (otherUserId) {
-            const name = await getName(otherUserId);
-            newChatNames.set(chat.chat_id, name);
-          }
+      setUserChats(chatsWithLastMessage);
+
+      const newLastMessages = new Map<string, string>();
+      const newChatNames = new Map<string, string>();
+
+      for (const chat of chatsWithLastMessage) {
+        newLastMessages.set(chat.chat_id, chat.lastMessageContent);
+        const otherUserId = chat.initiator_id === userId ? chat.recipient_id : chat.initiator_id;
+        if (otherUserId) {
+          const name = await getName(otherUserId);
+          newChatNames.set(chat.chat_id, name);
         }
-        setChatNames(newChatNames);
       }
       
-      setLoading(false);
+      setLastMessages(newLastMessages);
+      setChatNames(newChatNames);
     }
-    loadChats();
-  }, [user, userId]);
+
+    setLoading(false);
+  }, [user, userId, role]);
+
+  // Load chats and subscribe to real-time updates
+  useEffect(() => {
+    if (user) {
+      loadChats();
+    }
+
+    const channel = supabase
+      .channel('inbox-refresh')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'private_chats' },
+        () => loadChats()
+      )
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'private_chat_messages' },
+        () => loadChats()
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user, loadChats]);
 
   // Load messages for selected chat and fetch sender names
   useEffect(() => {
@@ -338,7 +398,7 @@ export default function Inbox() {
                     </div>
                   </div>
                   <div className="text-sm text-gray-500 truncate">
-                    {chat.recipient_id ? 'Active chat' : 'Waiting for response'}
+                    {lastMessages.get(chat.chat_id) || '...'}
                   </div>
                 </div>
               ))}
