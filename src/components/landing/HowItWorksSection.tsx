@@ -30,8 +30,8 @@ export const HowItWorksSection = () => {
         <div className="grid md:grid-cols-3 gap-12 max-w-5xl mx-auto">
           {steps.map((step) => (
             <div key={step.number} className="text-center">
-              <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-6">
-                <span className="text-3xl font-bold text-emerald-600">{step.number}</span>
+              <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-6">
+                <span className="text-3xl font-bold text-primary">{step.number}</span>
               </div>
               <h3 className="text-2xl font-bold mb-4 text-gray-900">{step.title}</h3>
               <p className="text-gray-600">{step.description}</p>

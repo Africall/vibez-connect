@@ -93,12 +93,12 @@ export default {
           "50%": { transform: "translateY(-20px)" },
         },
         "pulse-glow": {
-          "0%, 100%": { 
-            boxShadow: "0 0 20px hsla(160 84% 39% / 0.3)",
+          "0%, 100%": {
+            boxShadow: "0 0 20px hsla(15 85% 55% / 0.3)",
             transform: "scale(1)",
           },
-          "50%": { 
-            boxShadow: "0 0 40px hsla(160 84% 39% / 0.5)",
+          "50%": {
+            boxShadow: "0 0 40px hsla(15 85% 55% / 0.5)",
             transform: "scale(1.02)",
           },
         },
@@ -125,8 +125,8 @@ export default {
         "shimmer": "shimmer 2s linear infinite",
       },
       boxShadow: {
-        'glow': '0 0 40px hsla(160 84% 39% / 0.2)',
-        'glow-lg': '0 0 60px hsla(160 84% 39% / 0.3)',
+        'glow': '0 0 40px hsla(15 85% 55% / 0.2)',
+        'glow-lg': '0 0 60px hsla(15 85% 55% / 0.3)',
       },
     },
   },

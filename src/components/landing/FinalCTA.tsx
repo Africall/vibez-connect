@@ -5,7 +5,7 @@ export const FinalCTA = () => {
   const navigate = useNavigate();
 
   return (
-    <section className="py-20 bg-emerald-600 text-white">
+    <section className="py-20 bg-primary text-white">
       <div className="container px-4">
         <div className="max-w-4xl mx-auto text-center space-y-8">
           <h2 className="text-4xl md:text-6xl font-extrabold">
@@ -13,20 +13,20 @@ export const FinalCTA = () => {
           </h2>
 
           <p className="text-xl md:text-2xl opacity-90 max-w-2xl mx-auto">
-            Sign up now and get access to your building's exclusive marketplace. 
+            Sign up now and get access to your building's exclusive marketplace.
             Free to join, instant access.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-4">
-            <Button 
-              size="lg" 
+            <Button
+              size="lg"
               onClick={() => navigate('/auth/signup')}
-              className="text-lg px-8 py-6 bg-white text-emerald-600 hover:bg-gray-100 transition-all duration-300 shadow-xl"
+              className="text-lg px-8 py-6 bg-white text-primary hover:bg-gray-100 transition-all duration-300 shadow-xl"
             >
               Create Account
             </Button>
-            <Button 
-              size="lg" 
+            <Button
+              size="lg"
               variant="outline"
               onClick={() => navigate('/auth/login')}
               className="text-lg px-8 py-6 border-2 border-white text-white hover:bg-white/10 transition-all duration-300"

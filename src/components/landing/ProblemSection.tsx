@@ -18,7 +18,7 @@ export const ProblemSection = () => {
   ];
 
   return (
-    <section className="py-24 bg-emerald-50">
+    <section className="py-24 bg-primary/5">
       <div className="container px-4">
         <h2 className="text-4xl md:text-5xl font-bold text-center mb-4">
           Why Mtaalopp Is Radically Different

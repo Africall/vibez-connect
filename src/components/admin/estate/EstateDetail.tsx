@@ -47,6 +47,7 @@ export const EstateDetail: React.FC = () => {
   const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
   const [editedEstate, setEditedEstate] = useState<Partial<Estate>>({});
+  const [updatingStatus, setUpdatingStatus] = useState(false);
 
   const { data: estate, isLoading } = useQuery({
     queryKey: ['estate', id],
@@ -63,6 +64,7 @@ export const EstateDetail: React.FC = () => {
   });
 
   const handleStatusChange = async (newStatus: string) => {
+    setUpdatingStatus(true);
     try {
       const { error } = await supabase
         .from('estates')
@@ -85,6 +87,8 @@ export const EstateDetail: React.FC = () => {
         description: "Failed to update estate status",
         variant: "destructive",
       });
+    } finally {
+      setUpdatingStatus(false);
     }
   };
 
@@ -152,15 +156,17 @@ export const EstateDetail: React.FC = () => {
             <Button
               variant="destructive"
               onClick={() => handleStatusChange('inactive')}
+              disabled={updatingStatus}
             >
-              Deactivate Estate
+              {updatingStatus ? 'Updating...' : 'Deactivate Estate'}
             </Button>
           ) : (
             <Button
               variant="default"
               onClick={() => handleStatusChange('active')}
+              disabled={updatingStatus}
             >
-              Activate Estate
+              {updatingStatus ? 'Updating...' : 'Activate Estate'}
             </Button>
           )}
         </div>

@@ -16,9 +16,9 @@ export const SocialProof = () => {
 
         <div className="max-w-4xl mx-auto">
           {/* Royal Suburbs by Tsavo */}
-          <div className="bg-emerald-50 rounded-2xl p-8 mb-8">
+          <div className="bg-primary/5 rounded-2xl p-8 mb-8">
             <div className="flex items-start gap-6">
-              <div className="w-20 h-20 bg-emerald-600 rounded-xl flex items-center justify-center flex-shrink-0">
+              <div className="w-20 h-20 bg-primary rounded-xl flex items-center justify-center flex-shrink-0">
                 <Building2 className="h-10 w-10 text-white" />
               </div>
               <div className="flex-1">
@@ -35,7 +35,7 @@ export const SocialProof = () => {
                   </span>
                 </div>
                 <p className="text-gray-700">
-                  The largest apartment community on Mtaalopp. Residents enjoy access to vendors 
+                  The largest apartment community on Mtaalopp. Residents enjoy access to vendors
                   from all phases plus nearby businesses within 500m radius. Fast deliveries, strong community.
                 </p>
               </div>
@@ -48,8 +48,8 @@ export const SocialProof = () => {
             <p className="text-gray-600 mb-6">
               Don't see your building? Register it and we'll set up your exclusive marketplace.
             </p>
-            <Button 
-              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+            <Button
+              className="bg-primary hover:bg-primary/90 text-white"
               onClick={() => navigate('/auth/signup')}
             >
               Register Your Building
@@ -59,15 +59,15 @@ export const SocialProof = () => {
           {/* Stats */}
           <div className="grid grid-cols-3 gap-6 mt-12 text-center">
             <div>
-              <div className="text-3xl font-bold text-emerald-600 mb-2">1,500+</div>
+              <div className="text-3xl font-bold text-primary mb-2">1,500+</div>
               <div className="text-sm text-gray-600">Happy Customers</div>
             </div>
             <div>
-              <div className="text-3xl font-bold text-emerald-600 mb-2">40+</div>
+              <div className="text-3xl font-bold text-primary mb-2">40+</div>
               <div className="text-sm text-gray-600">Active Vendors</div>
             </div>
             <div>
-              <div className="text-3xl font-bold text-emerald-600 mb-2">1</div>
+              <div className="text-3xl font-bold text-primary mb-2">1</div>
               <div className="text-sm text-gray-600">Apartment Complex</div>
             </div>
           </div>
