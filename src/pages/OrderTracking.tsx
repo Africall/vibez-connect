@@ -25,6 +25,7 @@ interface OrderData {
   delivery_address: string;
   customer_notes: string | null;
   created_at: string;
+  rated?: boolean;
   vendor_name?: string;
   order_items?: Array<{
     id: string;
@@ -81,6 +82,7 @@ const OrderTracking = () => {
   const [deliveryRating, setDeliveryRating] = useState(0);
   const [reviewComment, setReviewComment] = useState("");
   const [submittingReview, setSubmittingReview] = useState(false);
+  const [reviewData, setReviewData] = useState<any | null>(null);
   
   // E-signature state
   const [signatureDialogOpen, setSignatureDialogOpen] = useState(false);
@@ -309,6 +311,20 @@ const OrderTracking = () => {
     if (delivery) {
       setDeliveryData(delivery);
       setDeliveryStatus(delivery.status);
+    }
+
+    if (order.rated) {
+      const { data: review, error: reviewError } = await supabase
+        .from("order_reviews")
+        .select("*")
+        .eq("order_id", order.id)
+        .single();
+      
+      if (reviewError) {
+        console.error("Error fetching review:", reviewError);
+      } else {
+        setReviewData(review);
+      }
     }
   };
 
@@ -571,6 +587,12 @@ const OrderTracking = () => {
 
       if (error) throw error;
 
+      // also update the order to mark it as rated
+      await supabase
+        .from("orders")
+        .update({ rated: true })
+        .eq("id", orderId);
+
       toast.success("Thank you for your review! 🎉");
       
       // Award loyalty points for review (optional)
@@ -580,8 +602,6 @@ const OrderTracking = () => {
           points: 5
         }).then(() => {
           toast.success("You earned 5 bonus points! 💚");
-        }).catch(() => {
-          // Silently ignore if RPC function doesn't exist
         });
       }
     } catch (err) {
@@ -713,73 +733,105 @@ const OrderTracking = () => {
             </div>
 
             <Card className="p-6">
-              <div className="text-center mb-4">
-                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary font-semibold mb-4">
-                  💚 You earned 8 loyalty points!
-                </div>
-              </div>
-
-              <h3 className="text-xl font-bold text-center mb-6">Rate Your Experience</h3>
-
-              <div className="space-y-4">
+              {orderData.rated && reviewData ? (
                 <div>
-                  <Label className="mb-2 block">How was the food?</Label>
-                  <div className="flex justify-center gap-2">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <button
-                        key={star}
-                        onClick={() => setFoodRating(star)}
-                        className="text-3xl hover:scale-110 transition-transform"
-                      >
-                        {star <= foodRating ? "⭐" : "☆"}
-                      </button>
-                    ))}
+                  <h3 className="text-xl font-bold text-center mb-6">Your Review</h3>
+                  <div className="space-y-4">
+                    <div>
+                      <Label className="mb-2 block text-center">Food Rating</Label>
+                      <div className="flex justify-center gap-2 text-3xl">
+                        {"⭐".repeat(reviewData.food_rating)}
+                        {"☆".repeat(5 - reviewData.food_rating)}
+                      </div>
+                    </div>
+                    <div>
+                      <Label className="mb-2 block text-center">Delivery Rating</Label>
+                      <div className="flex justify-center gap-2 text-3xl">
+                        {"⭐".repeat(reviewData.delivery_rating)}
+                        {"☆".repeat(5 - reviewData.delivery_rating)}
+                      </div>
+                    </div>
+                    {reviewData.comment && (
+                      <div>
+                        <Label className="mb-2 block text-center">Your Comment</Label>
+                        <p className="text-center text-muted-foreground p-4 bg-muted rounded-lg">
+                          "{reviewData.comment}"
+                        </p>
+                      </div>
+                    )}
                   </div>
-                  {foodRating > 0 && (
-                    <p className="text-center text-sm text-muted-foreground mt-1">
-                      {foodRating === 5 ? "Excellent!" : foodRating >= 4 ? "Great!" : foodRating >= 3 ? "Good" : "Needs improvement"}
-                    </p>
-                  )}
                 </div>
-
-                <div>
-                  <Label className="mb-2 block">How was delivery?</Label>
-                  <div className="flex justify-center gap-2">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <button
-                        key={star}
-                        onClick={() => setDeliveryRating(star)}
-                        className="text-3xl hover:scale-110 transition-transform"
-                      >
-                        {star <= deliveryRating ? "⭐" : "☆"}
-                      </button>
-                    ))}
+              ) : (
+                <>
+                  <div className="text-center mb-4">
+                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary font-semibold mb-4">
+                      💚 You earned 8 loyalty points!
+                    </div>
                   </div>
-                  {deliveryRating > 0 && (
-                    <p className="text-center text-sm text-muted-foreground mt-1">
-                      {deliveryRating === 5 ? "Excellent!" : deliveryRating >= 4 ? "Great!" : deliveryRating >= 3 ? "Good" : "Needs improvement"}
-                    </p>
-                  )}
-                </div>
 
-                <div>
-                  <Label className="mb-2 block">Additional comments (optional)</Label>
-                  <Textarea
-                    value={reviewComment}
-                    onChange={(e) => setReviewComment(e.target.value)}
-                    placeholder="Tell us more about your experience..."
-                    className="min-h-[80px]"
-                  />
-                </div>
+                  <h3 className="text-xl font-bold text-center mb-6">Rate Your Experience</h3>
 
-                <Button 
-                  className="w-full mt-4" 
-                  onClick={handleSubmitReview}
-                  disabled={submittingReview || foodRating === 0 || deliveryRating === 0}
-                >
-                  {submittingReview ? "Submitting..." : "Submit Review"}
-                </Button>
-              </div>
+                  <div className="space-y-4">
+                    <div>
+                      <Label className="mb-2 block">How was the food?</Label>
+                      <div className="flex justify-center gap-2">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <button
+                            key={star}
+                            onClick={() => setFoodRating(star)}
+                            className="text-3xl hover:scale-110 transition-transform"
+                          >
+                            {star <= foodRating ? "⭐" : "☆"}
+                          </button>
+                        ))}
+                      </div>
+                      {foodRating > 0 && (
+                        <p className="text-center text-sm text-muted-foreground mt-1">
+                          {foodRating === 5 ? "Excellent!" : foodRating >= 4 ? "Great!" : foodRating >= 3 ? "Good" : "Needs improvement"}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <Label className="mb-2 block">How was delivery?</Label>
+                      <div className="flex justify-center gap-2">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <button
+                            key={star}
+                            onClick={() => setDeliveryRating(star)}
+                            className="text-3xl hover:scale-110 transition-transform"
+                          >
+                            {star <= deliveryRating ? "⭐" : "☆"}
+                          </button>
+                        ))}
+                      </div>
+                      {deliveryRating > 0 && (
+                        <p className="text-center text-sm text-muted-foreground mt-1">
+                          {deliveryRating === 5 ? "Excellent!" : deliveryRating >= 4 ? "Great!" : deliveryRating >= 3 ? "Good" : "Needs improvement"}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <Label className="mb-2 block">Additional comments (optional)</Label>
+                      <Textarea
+                        value={reviewComment}
+                        onChange={(e) => setReviewComment(e.target.value)}
+                        placeholder="Tell us more about your experience..."
+                        className="min-h-[80px]"
+                      />
+                    </div>
+
+                    <Button 
+                      className="w-full mt-4" 
+                      onClick={handleSubmitReview}
+                      disabled={submittingReview || foodRating === 0 || deliveryRating === 0}
+                    >
+                      {submittingReview ? "Submitting..." : "Submit Review"}
+                    </Button>
+                  </div>
+                </>
+              )}
             </Card>
 
             <div className="flex gap-3">

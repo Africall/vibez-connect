@@ -321,7 +321,7 @@ const Home = () => {
     },
     {
       icon: Music,
-      name: "Events & Entertainment",
+      name: "Event & Entertainment",
       subtitle: "DJ, Photography & Event Planning",
       link: "/events-db",
       gradient: "from-purple-500 to-pink-600",

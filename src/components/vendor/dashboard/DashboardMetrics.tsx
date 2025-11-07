@@ -1,7 +1,10 @@
+import { useEffect, useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { TrendingUp, TrendingDown, ShoppingBag, DollarSign, Users, AlertCircle } from 'lucide-react';
+import { Star, ShoppingBag, DollarSign, Users, AlertCircle } from 'lucide-react';
 
 interface DashboardStats {
   todayOrders: number;
@@ -21,6 +24,31 @@ interface DashboardMetricsProps {
 }
 
 export default function DashboardMetrics({ stats }: DashboardMetricsProps) {
+  const { user } = useAuth();
+  const [vendorRating, setVendorRating] = useState(0);
+  const [totalReviews, setTotalReviews] = useState(0);
+
+  useEffect(() => {
+    const fetchVendorRating = async () => {
+      if (user) {
+        const { data, error } = await supabase
+          .from('vendor_profiles')
+          .select('rating, review_count')
+          .eq('user_id', user.id)
+          .single();
+
+        if (error) {
+          console.error('Error fetching vendor rating:', error);
+        } else if (data) {
+          setVendorRating(data.rating || 0);
+          setTotalReviews(data.review_count || 0);
+        }
+      }
+    };
+
+    fetchVendorRating();
+  }, [user]);
+
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
       <Card className="hover:shadow-lg transition-shadow">
@@ -39,8 +67,14 @@ export default function DashboardMetrics({ stats }: DashboardMetricsProps) {
             </p>*/}
           </div>
           <div className="mt-3 pt-3 border-t flex items-center justify-between text-sm">
-            <span className="text-gray-600">Active: {stats.activeOrders}</span>
-            <span className="text-gray-600">Completed: {stats.completedOrders}</span>
+            <div>
+              <span className="text-gray-600">Active: </span>
+              <span className="font-semibold">{stats.activeOrders}</span>
+            </div>
+            <div>
+              <span className="text-gray-600">New: </span>
+              <span className="font-semibold">{stats.newCustomers}</span>
+            </div>
           </div>
           <Button variant="link" className="w-full mt-2 text-xs p-0 h-auto" size="sm">
             View All Orders →
@@ -79,27 +113,33 @@ export default function DashboardMetrics({ stats }: DashboardMetricsProps) {
       <Card className="hover:shadow-lg transition-shadow">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium text-gray-600">
-            Customer Activity
+            Your Rating
           </CardTitle>
-          <Users className="h-4 w-4 text-gray-500" />
+          <Star className="h-4 w-4 text-gray-500" />
         </CardHeader>
         <CardContent>
-          <div className="flex items-center gap-2">
+          <div className="flex items-baseline gap-2">
             <div className="text-3xl font-bold">
-              {stats.rating.toFixed(1)}
+              {vendorRating.toFixed(1)}
             </div>
-            <span className="text-2xl">⭐</span>
+            <div className="flex items-center">
+              {[...Array(5)].map((_, i) => (
+                <Star
+                  key={i}
+                  className={`h-5 w-5 ${
+                    i < Math.round(vendorRating)
+                      ? 'text-yellow-400 fill-yellow-400'
+                      : 'text-gray-300'
+                  }`}
+                />
+              ))}
+            </div>
           </div>
-          <p className="text-sm text-gray-600 mt-2">
-            {stats.totalReviews} reviews
+          <p className="text-xs text-gray-500 mt-1">
+            Based on {totalReviews} reviews
           </p>
-          <div className="mt-3 pt-3 border-t">
-            <p className="text-sm text-gray-600">
-              New Customers: {stats.newCustomers}
-            </p>
-          </div>
-          <Button variant="link" className="w-full mt-2 text-xs p-0 h-auto" size="sm">
-            View Feedback →
+          <Button variant="link" className="w-full mt-6 text-xs p-0 h-auto" size="sm">
+            View All Feedback →
           </Button>
         </CardContent>
       </Card>
