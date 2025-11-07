@@ -244,8 +244,28 @@ const OrderTracking = () => {
 
     if (orderError) throw orderError;
 
-    // ... rest of your logic (insert order_items, refetch, etc.)
-    // (keep the version I sent earlier that logs itemsError and doesn't throw)
+    // Insert order items
+    const orderItems = orderDetails.items.map((item: any) => ({
+      order_id: newOrder.id,
+      product_id: item.product_id,
+      product_name: item.name,
+      quantity: item.quantity,
+      price: item.price,
+    }));
+
+    const { error: itemsError } = await supabase.from("order_items").insert(orderItems);
+
+    if (itemsError) {
+      // If items fail, it's best to log it but not block the user,
+      // as the main order is already created. This could be improved
+      // with a transaction later.
+      console.error("Failed to insert order items:", itemsError);
+      toast.error("Could not save order items, but your order was placed.");
+    }
+
+    // Refetch the full order data to update the UI
+    await loadExistingOrder(newOrder);
+    toast.success("Order created successfully!");
   } catch (err) {
     console.error("[createOrder] Error creating order:", err);
     setError("Failed to create order");
