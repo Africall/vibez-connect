@@ -24,6 +24,7 @@ import AdminDashboard from "./pages/admin/AdminDashboard";
 import UserManagement from "./pages/admin/UserManagement";
 import VendorApprovals from "./pages/admin/VendorApprovals";
 import EstateApprovals from "./pages/admin/EstateApprovals";
+import EstateManagement from "./pages/admin/EstateManagement";
 import RiderApprovals from "./pages/admin/RiderApprovals";
 import AdminLiveChatAssign from "./pages/AdminLiveChatAssign";
 
@@ -349,6 +350,11 @@ const App = () => (
             <Route path="/admin/estate-approvals" element={
               <ProtectedRoute requiredRole="admin">
                 <EstateApprovals />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/estates/*" element={
+              <ProtectedRoute requiredRole="admin">
+                <EstateManagement />
               </ProtectedRoute>
             } />
             <Route path="/admin/rider-approvals" element={

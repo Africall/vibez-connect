@@ -253,6 +253,22 @@ export default function AdminDashboard() {
           </Card>
 
           <Card className="hover:shadow-lg transition-shadow cursor-pointer">
+            <Link to="/admin/estates">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Building2 className="h-5 w-5" />
+                  Estate Management
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">
+                  Manage approved estates and their settings
+                </p>
+              </CardContent>
+            </Link>
+          </Card>
+
+          <Card className="hover:shadow-lg transition-shadow cursor-pointer">
             <Link to="/admin/rider-approvals">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
