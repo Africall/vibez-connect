@@ -3,12 +3,14 @@ import { useParams, Link, useLocation } from "react-router-dom";
 import { 
   ArrowLeft, Phone, MessageCircle, CheckCircle, Clock, 
   Edit, Plus, Share2, Star, AlertCircle, RefreshCw,
-  Bell, BellOff 
+  Bell, BellOff, Pen
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
@@ -73,6 +75,17 @@ const OrderTracking = () => {
   const [error, setError] = useState<string | null>(null);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [lastUpdateTime, setLastUpdateTime] = useState<string>("");
+  
+  // Rating and review state
+  const [foodRating, setFoodRating] = useState(0);
+  const [deliveryRating, setDeliveryRating] = useState(0);
+  const [reviewComment, setReviewComment] = useState("");
+  const [submittingReview, setSubmittingReview] = useState(false);
+  
+  // E-signature state
+  const [signatureDialogOpen, setSignatureDialogOpen] = useState(false);
+  const [signature, setSignature] = useState("");
+  const [confirmingDelivery, setConfirmingDelivery] = useState(false);
 
   // initial load
   useEffect(() => {
@@ -535,6 +548,97 @@ const OrderTracking = () => {
     <label className={`text-sm font-medium ${className}`}>{children}</label>
   );
 
+  // Handle review submission
+  const handleSubmitReview = async () => {
+    if (!orderId || !user) return;
+    
+    if (foodRating === 0 || deliveryRating === 0) {
+      toast.error("Please rate both food and delivery");
+      return;
+    }
+
+    try {
+      setSubmittingReview(true);
+
+      const { error } = await supabase.from("order_reviews").insert({
+        order_id: orderId,
+        customer_id: user.id,
+        food_rating: foodRating,
+        delivery_rating: deliveryRating,
+        comment: reviewComment || null,
+        created_at: new Date().toISOString(),
+      });
+
+      if (error) throw error;
+
+      toast.success("Thank you for your review! 🎉");
+      
+      // Award loyalty points for review (optional)
+      if (orderData?.customer_id) {
+        supabase.rpc('increment_loyalty_points', {
+          customer_id: orderData.customer_id,
+          points: 5
+        }).then(() => {
+          toast.success("You earned 5 bonus points! 💚");
+        }).catch(() => {
+          // Silently ignore if RPC function doesn't exist
+        });
+      }
+    } catch (err) {
+      console.error("Error submitting review:", err);
+      toast.error("Failed to submit review. Please try again.");
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
+
+  // Handle e-signature confirmation
+  const handleConfirmDelivery = async () => {
+    if (!signature.trim()) {
+      toast.error("Please provide your signature");
+      return;
+    }
+
+    try {
+      setConfirmingDelivery(true);
+
+      // Update order status to delivered with signature
+      const { error: orderError } = await supabase
+        .from("orders")
+        .update({
+          status: "delivered",
+          customer_signature: signature,
+          delivered_at: new Date().toISOString(),
+        })
+        .eq("id", orderId);
+
+      if (orderError) throw orderError;
+
+      // Update delivery status
+      if (deliveryData?.id) {
+        const { error: deliveryError } = await supabase
+          .from("deliveries")
+          .update({
+            status: "delivered",
+            delivered_at: new Date().toISOString(),
+          })
+          .eq("id", deliveryData.id);
+
+        if (deliveryError) throw deliveryError;
+      }
+
+      toast.success("Delivery confirmed! Thank you! 🎉");
+      setSignatureDialogOpen(false);
+      setIsDelivered(true);
+      setProgress(100);
+    } catch (err) {
+      console.error("Error confirming delivery:", err);
+      toast.error("Failed to confirm delivery. Please try again.");
+    } finally {
+      setConfirmingDelivery(false);
+    }
+  };
+
   // ==== RENDERING ====
 
   if (isCreatingOrder) {
@@ -622,25 +726,59 @@ const OrderTracking = () => {
                   <Label className="mb-2 block">How was the food?</Label>
                   <div className="flex justify-center gap-2">
                     {[1, 2, 3, 4, 5].map((star) => (
-                      <button key={star} className="text-3xl hover:scale-110 transition-transform">
-                        ⭐
+                      <button
+                        key={star}
+                        onClick={() => setFoodRating(star)}
+                        className="text-3xl hover:scale-110 transition-transform"
+                      >
+                        {star <= foodRating ? "⭐" : "☆"}
                       </button>
                     ))}
                   </div>
+                  {foodRating > 0 && (
+                    <p className="text-center text-sm text-muted-foreground mt-1">
+                      {foodRating === 5 ? "Excellent!" : foodRating >= 4 ? "Great!" : foodRating >= 3 ? "Good" : "Needs improvement"}
+                    </p>
+                  )}
                 </div>
 
                 <div>
                   <Label className="mb-2 block">How was delivery?</Label>
                   <div className="flex justify-center gap-2">
                     {[1, 2, 3, 4, 5].map((star) => (
-                      <button key={star} className="text-3xl hover:scale-110 transition-transform">
-                        ⭐
+                      <button
+                        key={star}
+                        onClick={() => setDeliveryRating(star)}
+                        className="text-3xl hover:scale-110 transition-transform"
+                      >
+                        {star <= deliveryRating ? "⭐" : "☆"}
                       </button>
                     ))}
                   </div>
+                  {deliveryRating > 0 && (
+                    <p className="text-center text-sm text-muted-foreground mt-1">
+                      {deliveryRating === 5 ? "Excellent!" : deliveryRating >= 4 ? "Great!" : deliveryRating >= 3 ? "Good" : "Needs improvement"}
+                    </p>
+                  )}
                 </div>
 
-                <Button className="w-full mt-4">Submit Review</Button>
+                <div>
+                  <Label className="mb-2 block">Additional comments (optional)</Label>
+                  <Textarea
+                    value={reviewComment}
+                    onChange={(e) => setReviewComment(e.target.value)}
+                    placeholder="Tell us more about your experience..."
+                    className="min-h-[80px]"
+                  />
+                </div>
+
+                <Button 
+                  className="w-full mt-4" 
+                  onClick={handleSubmitReview}
+                  disabled={submittingReview || foodRating === 0 || deliveryRating === 0}
+                >
+                  {submittingReview ? "Submitting..." : "Submit Review"}
+                </Button>
               </div>
             </Card>
 
@@ -841,6 +979,30 @@ const OrderTracking = () => {
               </Card>
             )}
 
+            {/* E-Signature for Delivery Confirmation */}
+            {orderStatus === "in_transit" && (
+              <Card className="p-6 bg-gradient-to-r from-green-50 to-emerald-50 border-green-200">
+                <div className="flex items-start gap-4">
+                  <div className="w-12 h-12 rounded-full bg-green-500 flex items-center justify-center flex-shrink-0">
+                    <Pen className="w-6 h-6 text-white" />
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="font-bold text-lg mb-2">Ready to Receive?</h3>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      When your order arrives, confirm delivery with your e-signature
+                    </p>
+                    <Button 
+                      onClick={() => setSignatureDialogOpen(true)}
+                      className="w-full"
+                    >
+                      <Pen className="w-4 h-4 mr-2" />
+                      Sign to Confirm Delivery
+                    </Button>
+                  </div>
+                </div>
+              </Card>
+            )}
+
             {deliveryData?.rider_id && (
               <Card className="p-6">
                 <h3 className="font-bold mb-4">Your Rider</h3>
@@ -906,6 +1068,61 @@ const OrderTracking = () => {
             </div>
           </div>
         )}
+
+        {/* E-Signature Dialog */}
+        <Dialog open={signatureDialogOpen} onOpenChange={setSignatureDialogOpen}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Confirm Delivery</DialogTitle>
+              <DialogDescription>
+                Please sign below to confirm you've received your order in good condition.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 pt-4">
+              <div>
+                <Label className="mb-2 block">Your Full Name (Signature)</Label>
+                <input
+                  type="text"
+                  value={signature}
+                  onChange={(e) => setSignature(e.target.value)}
+                  placeholder="Type your full name"
+                  className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
+                  disabled={confirmingDelivery}
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  This will serve as your digital signature
+                </p>
+              </div>
+
+              <div className="bg-muted p-3 rounded-lg text-sm">
+                <p className="font-medium mb-1">By signing, you confirm:</p>
+                <ul className="space-y-1 text-muted-foreground">
+                  <li>✓ Order received in good condition</li>
+                  <li>✓ All items are correct</li>
+                  <li>✓ No missing or damaged items</li>
+                </ul>
+              </div>
+
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => setSignatureDialogOpen(false)}
+                  disabled={confirmingDelivery}
+                  className="flex-1"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={handleConfirmDelivery}
+                  disabled={!signature.trim() || confirmingDelivery}
+                  className="flex-1"
+                >
+                  {confirmingDelivery ? "Confirming..." : "Confirm Delivery"}
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );
