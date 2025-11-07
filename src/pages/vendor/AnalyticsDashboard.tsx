@@ -40,7 +40,17 @@ export default function AnalyticsDashboard() {
     topProducts: [] as any[],
     revenueByDay: [] as any[],
     ordersByStatus: {} as Record<string, number>,
-    customerSegments: {} as Record<string, number>
+    customerSegments: {} as Record<string, number>,
+    revenueByTimeOfDay: {
+      morning: 0,
+      afternoon: 0,
+      evening: 0
+    },
+    revenueSources: {
+      direct: 0,
+      promotions: 0,
+      other: 0
+    }
   });
 
   useEffect(() => {
@@ -65,16 +75,29 @@ export default function AnalyticsDashboard() {
       const previousStart = new Date(currentStart);
       previousStart.setDate(previousStart.getDate() - days);
 
+      const { data: vendorProfile } = await supabase
+        .from('vendor_profiles')
+        .select('id')
+        .eq('user_id', user!.id)
+        .single();
+
+      if (!vendorProfile) {
+        console.error("Vendor profile not found for user:", user!.id);
+        setLoading(false);
+        return;
+      }
+      const vendorId = vendorProfile.id;
+
       const { data: currentOrders } = await supabase
         .from('orders')
         .select('*')
-        .eq('vendor_id', user?.id)
+        .eq('vendor_id', vendorId)
         .gte('created_at', currentStart.toISOString());
 
       const { data: previousOrders } = await supabase
         .from('orders')
         .select('*')
-        .eq('vendor_id', user?.id)
+        .eq('vendor_id', vendorId)
         .gte('created_at', previousStart.toISOString())
         .lt('created_at', currentStart.toISOString());
 
@@ -122,6 +145,42 @@ export default function AnalyticsDashboard() {
         ordersByStatus[order.status] = (ordersByStatus[order.status] || 0) + 1;
       });
 
+      // Calculate revenue by time of day
+      const timeOfDayRevenue = {
+        morning: 0,   // 6AM-12PM
+        afternoon: 0, // 12PM-6PM
+        evening: 0    // 6PM-12AM
+      };
+
+      currentOrders?.forEach(order => {
+        const hour = new Date(order.created_at).getHours();
+        const amount = Number(order.total_amount);
+        
+        if (hour >= 6 && hour < 12) {
+          timeOfDayRevenue.morning += amount;
+        } else if (hour >= 12 && hour < 18) {
+          timeOfDayRevenue.afternoon += amount;
+        } else if (hour >= 18 || hour < 6) {
+          timeOfDayRevenue.evening += amount;
+        }
+      });
+
+      // Calculate revenue sources (for now, all orders are direct as we don't have promo data yet)
+      // This can be enhanced when promo code tracking is available
+      const revenueSources = {
+        direct: currentRevenue,
+        promotions: 0,
+        other: 0
+      };
+
+      // Fetch top products
+      const { data: products } = await supabase
+        .from('products')
+        .select('id, name, orders_this_week, price, image_url')
+        .eq('vendor_id', vendorId)
+        .order('orders_this_week', { ascending: false })
+        .limit(5);
+
       setAnalytics({
         revenue: {
           current: currentRevenue,
@@ -143,10 +202,12 @@ export default function AnalyticsDashboard() {
           previous: previousAvgOrder,
           growth: avgOrderGrowth
         },
-        topProducts: [],
+        topProducts: products || [],
         revenueByDay,
         ordersByStatus,
-        customerSegments: {}
+        customerSegments: {},
+        revenueByTimeOfDay: timeOfDayRevenue,
+        revenueSources
       });
     } catch (error) {
       console.error('Error fetching analytics:', error);
@@ -345,29 +406,35 @@ export default function AnalyticsDashboard() {
                   <CardTitle>Revenue Sources</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm">Direct Orders</span>
-                    <span className="font-bold">{formatCurrency(analytics.revenue.current * 0.7)}</span>
-                  </div>
-                  <div className="w-full bg-gray-200 rounded-full h-2">
-                    <div className="bg-blue-600 h-2 rounded-full" style={{ width: '70%' }} />
-                  </div>
+                  {analytics.revenue.current > 0 ? (
+                    <>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm">Direct Orders</span>
+                        <span className="font-bold">{formatCurrency(analytics.revenueSources.direct)}</span>
+                      </div>
+                      <div className="w-full bg-gray-200 rounded-full h-2">
+                        <div className="bg-blue-600 h-2 rounded-full" style={{ width: `${(analytics.revenueSources.direct / analytics.revenue.current) * 100}%` }} />
+                      </div>
 
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm">Promotions</span>
-                    <span className="font-bold">{formatCurrency(analytics.revenue.current * 0.2)}</span>
-                  </div>
-                  <div className="w-full bg-gray-200 rounded-full h-2">
-                    <div className="bg-green-600 h-2 rounded-full" style={{ width: '20%' }} />
-                  </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm">Promotions</span>
+                        <span className="font-bold">{formatCurrency(analytics.revenueSources.promotions)}</span>
+                      </div>
+                      <div className="w-full bg-gray-200 rounded-full h-2">
+                        <div className="bg-green-600 h-2 rounded-full" style={{ width: `${(analytics.revenueSources.promotions / analytics.revenue.current) * 100}%` }} />
+                      </div>
 
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm">Other</span>
-                    <span className="font-bold">{formatCurrency(analytics.revenue.current * 0.1)}</span>
-                  </div>
-                  <div className="w-full bg-gray-200 rounded-full h-2">
-                    <div className="bg-purple-600 h-2 rounded-full" style={{ width: '10%' }} />
-                  </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm">Other</span>
+                        <span className="font-bold">{formatCurrency(analytics.revenueSources.other)}</span>
+                      </div>
+                      <div className="w-full bg-gray-200 rounded-full h-2">
+                        <div className="bg-purple-600 h-2 rounded-full" style={{ width: `${(analytics.revenueSources.other / analytics.revenue.current) * 100}%` }} />
+                      </div>
+                    </>
+                  ) : (
+                    <p className="text-sm text-gray-500 text-center py-4">No revenue data available</p>
+                  )}
                 </CardContent>
               </Card>
 
@@ -376,29 +443,35 @@ export default function AnalyticsDashboard() {
                   <CardTitle>Revenue by Time of Day</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm">Morning (6AM-12PM)</span>
-                    <span className="font-bold">25%</span>
-                  </div>
-                  <div className="w-full bg-gray-200 rounded-full h-2">
-                    <div className="bg-amber-600 h-2 rounded-full" style={{ width: '25%' }} />
-                  </div>
+                  {analytics.revenue.current > 0 ? (
+                    <>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm">Morning (6AM-12PM)</span>
+                        <span className="font-bold">{formatCurrency(analytics.revenueByTimeOfDay.morning)} ({((analytics.revenueByTimeOfDay.morning / analytics.revenue.current) * 100).toFixed(0)}%)</span>
+                      </div>
+                      <div className="w-full bg-gray-200 rounded-full h-2">
+                        <div className="bg-amber-600 h-2 rounded-full" style={{ width: `${(analytics.revenueByTimeOfDay.morning / analytics.revenue.current) * 100}%` }} />
+                      </div>
 
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm">Afternoon (12PM-6PM)</span>
-                    <span className="font-bold">45%</span>
-                  </div>
-                  <div className="w-full bg-gray-200 rounded-full h-2">
-                    <div className="bg-blue-600 h-2 rounded-full" style={{ width: '45%' }} />
-                  </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm">Afternoon (12PM-6PM)</span>
+                        <span className="font-bold">{formatCurrency(analytics.revenueByTimeOfDay.afternoon)} ({((analytics.revenueByTimeOfDay.afternoon / analytics.revenue.current) * 100).toFixed(0)}%)</span>
+                      </div>
+                      <div className="w-full bg-gray-200 rounded-full h-2">
+                        <div className="bg-blue-600 h-2 rounded-full" style={{ width: `${(analytics.revenueByTimeOfDay.afternoon / analytics.revenue.current) * 100}%` }} />
+                      </div>
 
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm">Evening (6PM-12AM)</span>
-                    <span className="font-bold">30%</span>
-                  </div>
-                  <div className="w-full bg-gray-200 rounded-full h-2">
-                    <div className="bg-purple-600 h-2 rounded-full" style={{ width: '30%' }} />
-                  </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm">Evening (6PM-12AM)</span>
+                        <span className="font-bold">{formatCurrency(analytics.revenueByTimeOfDay.evening)} ({((analytics.revenueByTimeOfDay.evening / analytics.revenue.current) * 100).toFixed(0)}%)</span>
+                      </div>
+                      <div className="w-full bg-gray-200 rounded-full h-2">
+                        <div className="bg-purple-600 h-2 rounded-full" style={{ width: `${(analytics.revenueByTimeOfDay.evening / analytics.revenue.current) * 100}%` }} />
+                      </div>
+                    </>
+                  ) : (
+                    <p className="text-sm text-gray-500 text-center py-4">No revenue data available</p>
+                  )}
                 </CardContent>
               </Card>
             </div>
@@ -430,9 +503,41 @@ export default function AnalyticsDashboard() {
 
           <TabsContent value="products" className="space-y-4 mt-4">
             <Card>
-              <CardContent className="p-12 text-center text-gray-500">
-                <PieChart className="h-12 w-12 mx-auto mb-4 text-gray-400" />
-                <p>Product performance analytics coming soon</p>
+              <CardHeader>
+                <CardTitle>Top Products</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {analytics.topProducts.length > 0 ? (
+                  <div className="space-y-4">
+                    {analytics.topProducts.map((product, index) => (
+                      <div key={product.id} className="flex items-center gap-4 p-3 bg-gray-50 rounded-lg">
+                        <div className="w-8 h-8 bg-primary text-white rounded-full flex items-center justify-center font-bold text-sm">
+                          #{index + 1}
+                        </div>
+                        {product.image_url && (
+                          <img 
+                            src={product.image_url} 
+                            alt={product.name}
+                            className="w-12 h-12 object-cover rounded"
+                          />
+                        )}
+                        <div className="flex-1">
+                          <p className="font-semibold">{product.name}</p>
+                          <p className="text-sm text-gray-600">{formatCurrency(product.price)}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-bold text-lg">{product.orders_this_week}</p>
+                          <p className="text-xs text-gray-600">orders this week</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-12 text-gray-500">
+                    <PieChart className="h-12 w-12 mx-auto mb-4 text-gray-400" />
+                    <p>No product data available yet</p>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>

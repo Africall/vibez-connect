@@ -135,7 +135,7 @@ export default function SupportLiveChat() {
   useEffect(() => {
     if (!chatId) return;
     const channel = supabase
-      .channel('private-chat-' + chatId)
+      .channel('private-chat-' + chatId + '-' + Date.now()) // Unique channel per mount
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'private_chat_messages', filter: `chat_id=eq.${chatId}` }, async (p) => {
         const name = await getName(p.new.sender_id);
         setMessages(m => [...m, {
@@ -148,12 +148,8 @@ export default function SupportLiveChat() {
       .subscribe();
     
     return () => {
-      // Properly cleanup the channel
-      channel.unsubscribe().then(() => {
-        supabase.removeChannel(channel);
-      }).catch(err => {
-        console.error('Error cleaning up channel:', err);
-      });
+      // Properly cleanup the channel - supabase.removeChannel handles unsubscribe
+      supabase.removeChannel(channel);
     };
   }, [chatId]);
 
