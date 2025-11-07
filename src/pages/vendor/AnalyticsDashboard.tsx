@@ -173,13 +173,18 @@ export default function AnalyticsDashboard() {
         other: 0
       };
 
-      // Fetch top products
-      const { data: products } = await supabase
-        .from('products')
-        .select('id, name, orders_this_week, price, image_url')
-        .eq('vendor_id', vendorId)
-        .order('orders_this_week', { ascending: false })
-        .limit(5);
+      // Fetch top products using the new RPC function
+      const { data: topProducts, error: topProductsError } = await supabase.rpc(
+        'get_top_products_for_vendor',
+        {
+          vendor_uuid: vendorId,
+          time_range: timeRange,
+        }
+      );
+
+      if (topProductsError) {
+        console.error('Error fetching top products:', topProductsError);
+      }
 
       setAnalytics({
         revenue: {
@@ -202,7 +207,7 @@ export default function AnalyticsDashboard() {
           previous: previousAvgOrder,
           growth: avgOrderGrowth
         },
-        topProducts: products || [],
+        topProducts: topProducts || [],
         revenueByDay,
         ordersByStatus,
         customerSegments: {},
@@ -526,8 +531,8 @@ export default function AnalyticsDashboard() {
                           <p className="text-sm text-gray-600">{formatCurrency(product.price)}</p>
                         </div>
                         <div className="text-right">
-                          <p className="font-bold text-lg">{product.orders_this_week}</p>
-                          <p className="text-xs text-gray-600">orders this week</p>
+                          <p className="font-bold text-lg">{product.total_quantity}</p>
+                          <p className="text-xs text-gray-600">units sold</p>
                         </div>
                       </div>
                     ))}
