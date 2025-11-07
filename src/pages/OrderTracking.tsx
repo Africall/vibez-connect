@@ -1,9 +1,14 @@
 import { useState, useEffect } from "react";
 import { useParams, Link, useLocation } from "react-router-dom";
-import { ArrowLeft, Phone, MessageCircle, CheckCircle, Clock } from "lucide-react";
+import { 
+  ArrowLeft, Phone, MessageCircle, CheckCircle, Clock, 
+  Edit, Plus, Share2, Star, AlertCircle, RefreshCw,
+  Bell, BellOff 
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
@@ -25,6 +30,12 @@ interface OrderData {
     quantity: number;
     price: number;
   }>;
+  items?: Array<{
+    id: string;
+    product_name: string;
+    quantity: number;
+    price: number;
+  }>;
 }
 
 interface DeliveryData {
@@ -35,6 +46,17 @@ interface DeliveryData {
   delivery_fee: number;
   created_at: string;
 }
+
+interface OrderItem {
+  id: string;
+  product_id?: string;
+  product_name: string;
+  name?: string;
+  quantity: number;
+  price: number;
+}
+
+type ButtonVariant = "default" | "destructive" | "outline" | "secondary" | "ghost" | "link" | null | undefined;
 
 const OrderTracking = () => {
   const { orderId } = useParams();
@@ -49,16 +71,31 @@ const OrderTracking = () => {
   const [deliveryData, setDeliveryData] = useState<DeliveryData | null>(null);
   const [isCreatingOrder, setIsCreatingOrder] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const [lastUpdateTime, setLastUpdateTime] = useState<string>("");
 
   // initial load
   useEffect(() => {
     if (orderId && user) {
       initializeOrder();
+      requestNotificationPermission();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orderId, user]);
 
-  // realtime subscriptions
+  // Request notification permission on mount
+  const requestNotificationPermission = async () => {
+    if ('Notification' in window && Notification.permission === 'default') {
+      const permission = await Notification.requestPermission();
+      if (permission === 'granted') {
+        toast.success("Notifications enabled! We'll keep you updated.", {
+          duration: 3000,
+        });
+      }
+    }
+  };
+
+  // realtime subscriptions with enhanced notifications
   useEffect(() => {
     if (!orderId) return;
 
@@ -77,12 +114,77 @@ const OrderTracking = () => {
         (payload) => {
           console.log("[Realtime] order update payload:", payload);
           const newStatus = payload.new.status as string;
+          const oldStatus = orderStatus;
+          
           setOrderStatus(newStatus);
+          setLastUpdateTime(new Date().toLocaleTimeString());
           updateProgressFromStatus(newStatus);
+
+          // Enhanced notification with status-specific messages
+          if (notificationsEnabled && newStatus !== oldStatus) {
+            const statusMessages: Record<string, { title: string; description: string; emoji: string }> = {
+              accepted: {
+                title: "Order Confirmed! 🎉",
+                description: "The vendor has accepted your order and will start preparing it soon.",
+                emoji: "✅"
+              },
+              preparing: {
+                title: "Cooking Started! 👨‍🍳",
+                description: "Your delicious food is now being prepared with care.",
+                emoji: "🔥"
+              },
+              ready: {
+                title: "Order Ready! 📦",
+                description: "Your order is ready and waiting for pickup by the rider.",
+                emoji: "✨"
+              },
+              in_transit: {
+                title: "Out for Delivery! 🏍️",
+                description: "Your order is on the way. Get ready to enjoy!",
+                emoji: "🚀"
+              },
+              delivered: {
+                title: "Delivered! 🎊",
+                description: "Your order has arrived. Enjoy your meal!",
+                emoji: "🎉"
+              },
+              cancelled: {
+                title: "Order Cancelled",
+                description: "Your order has been cancelled.",
+                emoji: "❌"
+              }
+            };
+
+            const message = statusMessages[newStatus];
+            if (message) {
+              toast.success(message.title, {
+                description: message.description,
+                duration: 5000,
+              });
+
+              // Browser notification if permitted
+              if ('Notification' in window && Notification.permission === 'granted') {
+                new Notification(message.emoji + ' ' + message.title, {
+                  body: message.description,
+                  icon: '/icon-192x192.png',
+                  badge: '/badge-72x72.png',
+                  tag: `order-${orderId}`
+                });
+              }
+
+              // Play sound effect (optional)
+              try {
+                const audio = new Audio('/notification.mp3');
+                audio.volume = 0.5;
+                audio.play().catch(() => {/* ignore if audio fails */});
+              } catch (e) {
+                // Ignore audio errors
+              }
+            }
+          }
 
           if (newStatus === "delivered") {
             setIsDelivered(true);
-            toast.success("Order delivered!");
           }
         }
       )
@@ -102,9 +204,18 @@ const OrderTracking = () => {
           console.log("[Realtime] delivery update payload:", payload);
           const newStatus = payload.new.status as string;
           setDeliveryStatus(newStatus);
+          setLastUpdateTime(new Date().toLocaleTimeString());
+          
           if (newStatus === "delivered") {
             setIsDelivered(true);
             setProgress(100);
+            
+            if (notificationsEnabled) {
+              toast.success("🎉 Delivery Complete!", {
+                description: "Your order has been delivered. Enjoy!",
+                duration: 5000,
+              });
+            }
           }
         }
       )
@@ -115,7 +226,7 @@ const OrderTracking = () => {
       supabase.removeChannel(orderChannel);
       supabase.removeChannel(deliveryChannel);
     };
-  }, [orderId]);
+  }, [orderId, orderStatus, notificationsEnabled]);
 
   const initializeOrder = async () => {
     try {
@@ -324,6 +435,102 @@ const OrderTracking = () => {
     }
   };
 
+  // Get context-aware action buttons based on order status
+  const getActionButtons = (status: string) => {
+    const actions: { 
+      label: string; 
+      icon: React.ComponentType<{ className?: string }>; 
+      variant?: ButtonVariant; 
+      action: () => void 
+    }[] = [];
+
+    switch (status) {
+      case "pending":
+        actions.push(
+          { 
+            label: "Cancel Order", 
+            icon: AlertCircle, 
+            variant: "destructive", 
+            action: () => toast.info("Cancel order functionality coming soon") 
+          },
+          { 
+            label: "Modify Order", 
+            icon: Edit, 
+            variant: "outline", 
+            action: () => toast.info("Modify order functionality coming soon") 
+          }
+        );
+        break;
+      case "accepted":
+      case "preparing":
+        actions.push(
+          { 
+            label: "Call Vendor", 
+            icon: Phone, 
+            variant: "outline", 
+            action: () => toast.info("Calling vendor...") 
+          },
+          { 
+            label: "Add Items", 
+            icon: Plus, 
+            variant: "outline", 
+            action: () => toast.info("Add items functionality coming soon") 
+          }
+        );
+        break;
+      case "in_transit":
+        actions.push(
+          { 
+            label: "Call Rider", 
+            icon: Phone, 
+            variant: "outline", 
+            action: () => toast.info("Calling rider...") 
+          },
+          { 
+            label: "Share ETA", 
+            icon: Share2, 
+            variant: "outline", 
+            action: () => {
+              if (navigator.share) {
+                navigator.share({
+                  title: 'Order ETA',
+                  text: `My order is arriving soon! Track it here:`,
+                  url: window.location.href
+                });
+              } else {
+                toast.success("Link copied to clipboard!");
+              }
+            } 
+          }
+        );
+        break;
+      case "delivered":
+        actions.push(
+          { 
+            label: "Rate Order", 
+            icon: Star, 
+            variant: "default", 
+            action: () => toast.info("Rating functionality coming soon") 
+          },
+          { 
+            label: "Re-order", 
+            icon: RefreshCw, 
+            variant: "outline", 
+            action: () => toast.info("Re-order functionality coming soon") 
+          },
+          { 
+            label: "Report Issue", 
+            icon: AlertCircle, 
+            variant: "outline", 
+            action: () => toast.info("Report issue functionality coming soon") 
+          }
+        );
+        break;
+    }
+
+    return actions;
+  };
+
   const Label = ({ children, className }: { children: React.ReactNode; className?: string }) => (
     <label className={`text-sm font-medium ${className}`}>{children}</label>
   );
@@ -448,74 +655,191 @@ const OrderTracking = () => {
           </div>
         ) : (
           <div className="space-y-6">
-            <Card className="p-8 text-center">
-              <div className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-primary/10 mb-4">
-                <span className="text-4xl">
-                  {orderStatus === "pending"
-                    ? "⏰"
-                    : orderStatus === "accepted" || orderStatus === "preparing"
-                    ? "👨‍🍳"
-                    : "🚴"}
-                </span>
+            <Card className="p-8 text-center relative overflow-hidden">
+              {/* Animated background effect */}
+              <div className="absolute inset-0 bg-gradient-to-r from-primary/5 via-primary/10 to-primary/5 animate-pulse"></div>
+              
+              <div className="relative z-10">
+                <div className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-primary/10 mb-4 animate-bounce">
+                  <span className="text-4xl">
+                    {orderStatus === "pending"
+                      ? "⏰"
+                      : orderStatus === "accepted" || orderStatus === "preparing"
+                      ? "👨‍🍳"
+                      : "🚴"}
+                  </span>
+                </div>
+                <h2 className="text-2xl font-bold mb-2">{getStatusLabel(orderStatus)}</h2>
+                <p className="text-muted-foreground mb-2">
+                  {orderStatus === "pending" && "Your order will be confirmed shortly"}
+                  {orderStatus === "accepted" && "The vendor is preparing your order"}
+                  {orderStatus === "preparing" && "Your food is being prepared with care"}
+                  {orderStatus === "ready" && "Your order is ready for pickup"}
+                  {orderStatus === "in_transit" && "Arriving soon"}
+                </p>
+                {lastUpdateTime && (
+                  <Badge variant="secondary" className="mb-4">
+                    Last updated: {lastUpdateTime}
+                  </Badge>
+                )}
+                <Progress value={progress} className="h-2 mb-4" />
+                
+                {/* Notification toggle */}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setNotificationsEnabled(!notificationsEnabled)}
+                  className="mt-2"
+                >
+                  {notificationsEnabled ? (
+                    <>
+                      <Bell className="w-4 h-4 mr-2" />
+                      Notifications On
+                    </>
+                  ) : (
+                    <>
+                      <BellOff className="w-4 h-4 mr-2" />
+                      Notifications Off
+                    </>
+                  )}
+                </Button>
               </div>
-              <h2 className="text-2xl font-bold mb-2">{getStatusLabel(orderStatus)}</h2>
-              <p className="text-muted-foreground mb-4">
-                {orderStatus === "pending" && "Your order will be confirmed shortly"}
-                {orderStatus === "accepted" && "The vendor is preparing your order"}
-                {orderStatus === "preparing" && "Your food is being prepared with care"}
-                {orderStatus === "ready" && "Your order is ready for pickup"}
-                {orderStatus === "in_transit" && "Arriving soon"}
-              </p>
-              <Progress value={progress} className="h-2" />
             </Card>
 
+            {/* Enhanced Animated Timeline */}
             <Card className="p-6">
-              <h3 className="font-bold mb-4">Order Timeline</h3>
-              <div className="space-y-4">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="font-bold">Order Timeline</h3>
+                <Badge variant="outline">Live Updates</Badge>
+              </div>
+              <div className="space-y-6 relative">
                 {[
-                  { label: "Order Placed", status: "pending", done: true },
+                  { 
+                    label: "Order Placed", 
+                    status: "pending", 
+                    done: true, 
+                    icon: "📝",
+                    time: orderData?.created_at,
+                    description: "Your order has been received"
+                  },
                   {
                     label: "Vendor Confirmed",
                     status: "accepted",
-                    done: ["accepted", "preparing", "ready", "in_transit"].includes(orderStatus),
+                    done: ["accepted", "preparing", "ready", "in_transit", "delivered"].includes(orderStatus),
+                    icon: "✅",
+                    time: orderData?.created_at,
+                    description: "Vendor accepted your order",
+                    animated: orderStatus === "pending"
                   },
                   {
                     label: "Preparing Your Food",
                     status: "preparing",
-                    done: ["preparing", "ready", "in_transit"].includes(orderStatus),
+                    done: ["preparing", "ready", "in_transit", "delivered"].includes(orderStatus),
+                    icon: "👨‍🍳",
+                    time: orderData?.created_at,
+                    description: "Your delicious meal is being prepared",
+                    animated: orderStatus === "preparing"
                   },
                   {
                     label: "Ready for Pickup",
                     status: "ready",
-                    done: ["ready", "in_transit"].includes(orderStatus),
+                    done: ["ready", "in_transit", "delivered"].includes(orderStatus),
+                    icon: "📦",
+                    time: orderData?.created_at,
+                    description: "Order is ready, waiting for rider",
+                    animated: orderStatus === "ready"
                   },
                   {
                     label: "Out for Delivery",
                     status: "in_transit",
-                    done: orderStatus === "in_transit",
+                    done: ["in_transit", "delivered"].includes(orderStatus),
+                    icon: "🏍️",
+                    time: orderData?.created_at,
+                    description: "Rider is on the way to you",
+                    animated: orderStatus === "in_transit"
                   },
-                  { label: "Arriving Soon", status: "arriving", done: false },
-                ].map((step, i) => (
-                  <div key={i} className="flex items-center gap-3">
+                  {
+                    label: "Delivered",
+                    status: "delivered",
+                    done: orderStatus === "delivered",
+                    icon: "🎉",
+                    time: orderData?.created_at,
+                    description: "Enjoy your meal!",
+                    animated: false
+                  },
+                ].map((step, index, arr) => (
+                  <div key={index} className="flex items-start gap-4 relative">
+                    {/* Vertical connecting line */}
+                    {index < arr.length - 1 && (
+                      <div
+                        className={`absolute left-6 top-12 w-0.5 h-full transition-all duration-500 ${
+                          step.done ? "bg-green-500" : "bg-gray-200"
+                        }`}
+                      />
+                    )}
+
+                    {/* Icon circle */}
                     <div
-                      className={`w-6 h-6 rounded-full flex items-center justify-center ${
-                        step.done ? "bg-success text-white" : "bg-muted"
-                      }`}
+                      className={`relative z-10 w-12 h-12 rounded-full flex items-center justify-center text-xl transition-all duration-500 ${
+                        step.done
+                          ? "bg-green-500 text-white ring-4 ring-green-100 shadow-lg scale-110"
+                          : "bg-gray-100 text-gray-400"
+                      } ${step.animated ? "animate-pulse ring-4 ring-primary/30" : ""}`}
                     >
-                      {step.done ? "✓" : "⏳"}
+                      {step.icon}
                     </div>
-                    <div className="flex-1">
-                      <div className="font-medium">{step.label}</div>
-                      {step.done && (
-                        <div className="text-sm text-muted-foreground">
-                          {new Date(orderData.created_at).toLocaleTimeString()}
-                        </div>
+
+                    {/* Content */}
+                    <div className="flex-1 pb-6">
+                      <div className="flex items-center gap-2 mb-1">
+                        <p
+                          className={`font-semibold transition-colors ${
+                            step.done ? "text-foreground" : "text-muted-foreground"
+                          }`}
+                        >
+                          {step.label}
+                        </p>
+                        {step.animated && (
+                          <Badge className="animate-pulse">In Progress</Badge>
+                        )}
+                      </div>
+                      <p className="text-sm text-muted-foreground mb-1">
+                        {step.description}
+                      </p>
+                      {step.done && step.time && (
+                        <p className="text-xs text-muted-foreground">
+                          {new Date(step.time).toLocaleTimeString()}
+                        </p>
                       )}
                     </div>
                   </div>
                 ))}
               </div>
             </Card>
+
+            {/* Context-aware Action Buttons */}
+            {getActionButtons(orderStatus).length > 0 && (
+              <Card className="p-4">
+                <h3 className="font-semibold mb-3 text-sm text-muted-foreground">Quick Actions</h3>
+                <div className="flex flex-wrap gap-2">
+                  {getActionButtons(orderStatus).map((action, index) => {
+                    const Icon = action.icon;
+                    return (
+                      <Button
+                        key={index}
+                        variant={action.variant || "outline"}
+                        size="sm"
+                        onClick={action.action}
+                        className="flex items-center gap-2"
+                      >
+                        <Icon className="w-4 h-4" />
+                        {action.label}
+                      </Button>
+                    );
+                  })}
+                </div>
+              </Card>
+            )}
 
             {deliveryData?.rider_id && (
               <Card className="p-6">
@@ -546,7 +870,7 @@ const OrderTracking = () => {
               <h3 className="font-bold mb-4">Your Order</h3>
               <p className="text-sm text-muted-foreground mb-2">From: {orderData.vendor_name || "Vendor"}</p>
               <ul className="space-y-1 text-sm mb-4">
-                {(orderData.order_items || orderData.items || []).map((item: any) => (
+                {(orderData.order_items || orderData.items || []).map((item: OrderItem) => (
                   <li key={item.id}>
                     • {item.quantity}x {item.product_name} (KSh {item.price})
                   </li>
