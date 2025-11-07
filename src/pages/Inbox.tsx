@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Send, ArrowLeft, Loader2 } from 'lucide-react';
+import { Send, ArrowLeft, Loader2, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface Message {
@@ -219,6 +219,25 @@ export default function Inbox() {
     setSending(false);
   };
 
+  const handleDeleteChat = async (chatId: string) => {
+    const isConfirmed = window.confirm('Are you sure you want to delete this chat? This action cannot be undone.');
+    if (!isConfirmed) {
+      return;
+    }
+
+    const { error } = await supabase.from('private_chats').delete().eq('chat_id', chatId);
+
+    if (error) {
+      toast.error('Failed to delete chat: ' + error.message);
+    } else {
+      toast.success('Chat deleted successfully');
+      setUserChats(prevChats => prevChats.filter(chat => chat.chat_id !== chatId));
+      if (selectedChat?.chat_id === chatId) {
+        setSelectedChat(null);
+      }
+    }
+  };
+
   // Get other person's info in chat
   const getOtherPersonName = (chat: PrivateChat) => {
     // First check if we have the cached name
@@ -300,9 +319,23 @@ export default function Inbox() {
                     <span className="font-semibold text-gray-900">
                       {getOtherPersonName(chat)}
                     </span>
-                    <span className="text-xs text-gray-400">
-                      {new Date(chat.created_at).toLocaleDateString()}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-gray-400">
+                        {new Date(chat.created_at).toLocaleDateString()}
+                      </span>
+                      {role === 'admin' && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDeleteChat(chat.chat_id);
+                          }}
+                        >
+                          <Trash2 className="h-4 w-4 text-red-500" />
+                        </Button>
+                      )}
+                    </div>
                   </div>
                   <div className="text-sm text-gray-500 truncate">
                     {chat.recipient_id ? 'Active chat' : 'Waiting for response'}

@@ -33,10 +33,10 @@ export default function DashboardMetrics({ stats }: DashboardMetricsProps) {
         <CardContent>
           <div className="text-3xl font-bold">{stats.todayOrders}</div>
           <div className="flex items-center gap-2 mt-2">
-            <TrendingUp className="h-4 w-4 text-green-600" />
+            {/*<TrendingUp className="h-4 w-4 text-green-600" />
             <p className="text-xs text-green-600 font-medium">
               15% from yesterday
-            </p>
+            </p>*/}
           </div>
           <div className="mt-3 pt-3 border-t flex items-center justify-between text-sm">
             <span className="text-gray-600">Active: {stats.activeOrders}</span>
@@ -60,10 +60,10 @@ export default function DashboardMetrics({ stats }: DashboardMetricsProps) {
             KES {stats.todayRevenue.toLocaleString()}
           </div>
           <div className="flex items-center gap-2 mt-2">
-            <TrendingUp className="h-4 w-4 text-green-600" />
+            {/*<TrendingUp className="h-4 w-4 text-green-600" />
             <p className="text-xs text-green-600 font-medium">
               8% from yesterday
-            </p>
+            </p>*/}
           </div>
           <div className="mt-3 pt-3 border-t">
             <p className="text-sm text-gray-600">
