@@ -30,6 +30,7 @@ import AdminLiveChatAssign from "./pages/AdminLiveChatAssign";
 
 // Role-specific dashboards
 import RiderDashboard from "./pages/rider/RiderDashboard";
+import RiderProfile from "./pages/rider/RiderProfile";
 import PendingApproval from "./pages/PendingApproval";
 import ApartmentSelection from "./pages/ApartmentSelection";
 import Home from "./pages/Home";
@@ -453,6 +454,11 @@ const App = () => (
             <Route path="/rider/dashboard" element={
               <ProtectedRoute requiredRole="rider" requireApproval>
                 <RiderDashboard />
+              </ProtectedRoute>
+            } />
+            <Route path="/rider/profile" element={
+              <ProtectedRoute requiredRole="rider" requireApproval>
+                <RiderProfile />
               </ProtectedRoute>
             } />
 

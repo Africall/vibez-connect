@@ -1,8 +1,9 @@
 // src/pages/SupportLiveChat.tsx
 'use client';
 import { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { Send, Loader2, Check, CheckCheck } from 'lucide-react';
+import { Send, Loader2, Check, CheckCheck, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
@@ -18,6 +19,7 @@ type Msg = {
 };
 
 export default function SupportLiveChat() {
+  const navigate = useNavigate();
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
@@ -207,7 +209,16 @@ export default function SupportLiveChat() {
   return (
     <div className="max-w-2xl mx-auto p-6">
       <div className="bg-white rounded-2xl shadow-2xl h-[720px] flex flex-col overflow-hidden">
-        <div className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white p-6">
+        <div className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white p-6 relative">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => navigate(-1)}
+            className="absolute top-4 right-4 text-white hover:bg-white/20"
+            title="Close Chat"
+          >
+            <X className="h-5 w-5" />
+          </Button>
           <h2 className="text-2xl font-bold">Live Support</h2>
           <p className="text-sm opacity-90 flex items-center gap-2 mt-1">
             <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
@@ -216,7 +227,7 @@ export default function SupportLiveChat() {
         </div>
 
         <div className="flex-1 overflow-y-auto p-6 space-y-5">
-          {messages.map(m => (
+          {messages?.map(m => (
             <div key={m.id} className={`flex ${m.user_id === userId ? 'justify-end' : 'justify-start'}`}>
               <div className={`max-w-xs px-5 py-3 rounded-3xl shadow-lg ${
                 m.user_id === userId ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-900'
@@ -225,7 +236,7 @@ export default function SupportLiveChat() {
                 <p className="text-sm mt-1">{m.message}</p>
                 <div className="text-xs opacity-70 mt-2 flex items-center gap-1">
                   {new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                  {m.user_id === userId && m.seen_by.length > 0 && (
+                  {m.user_id === userId && m.seen_by?.length > 0 && (
                     m.seen_by.length > 1 ? <CheckCheck className="w-3 h-3" /> : <Check className="w-3 h-3" />
                   )}
                 </div>

@@ -16,7 +16,7 @@ interface Transaction {
 }
 
 interface RiderWalletProps {
-  riderId: string;
+  riderId?: string;
 }
 
 export default function RiderWallet({ riderId }: RiderWalletProps) {

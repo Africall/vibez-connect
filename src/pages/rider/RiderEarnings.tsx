@@ -13,7 +13,7 @@ interface EarningsData {
 }
 
 interface RiderEarningsProps {
-  riderId: string;
+  riderId?: string;
 }
 
 export default function RiderEarnings({ riderId }: RiderEarningsProps) {

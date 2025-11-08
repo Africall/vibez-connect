@@ -36,16 +36,14 @@ import {
   Package,
   Star,
   TrendingUp,
-  MapPin,
-  Activity,
-  Settings,
   Wallet,
-  BarChart3,
   Bell,
   MessageSquare,
-  Sparkles,
   DollarSign,
   AlertCircle,
+  Sun,
+  Moon,
+  Settings,
 } from 'lucide-react';
 import RiderActiveOrders from './RiderActiveOrders';
 import RiderCommunications from './RiderCommunications';
@@ -53,6 +51,8 @@ import RiderCustomerManagement from './RiderCustomerManagement';
 import RiderAnalytics from './RiderAnalytics';
 import RiderBusinessInsights from './RiderBusinessInsights';
 import RiderNotifications from './RiderNotifications';
+import RiderEarnings from './RiderEarnings';
+import RiderWallet from './RiderWallet';
 import { RiderOffersList } from '../../components/rider/RiderOffersList';
 import { AvailableDeliveries } from '../../components/rider/AvailableDeliveries';
 import { ActiveDeliveries } from '../../components/rider/ActiveDeliveries';
@@ -60,6 +60,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../../integrations/supabase/client';
 import { getRiderProfileId, fetchActiveDeliveries, type ActiveDelivery } from '../../lib/riderDeliveries';
+import { getRiderStats, getRecentDeliveries, type RiderStats } from '../../lib/riderAnalytics';
 
 export default function RiderDashboard() {
   const { user, signOut } = useAuth();
@@ -80,6 +81,7 @@ export default function RiderDashboard() {
   const { isTracking, startTracking, stopTracking } = useLocationTracking();
 
   const [activeView, setActiveView] = useState<string | null>(null);
+  const [showSettings, setShowSettings] = useState(false);
   const [activeTab, setActiveTab] = useState('overview');
   const [currentTime, setCurrentTime] = useState(new Date());
 
@@ -92,9 +94,56 @@ export default function RiderDashboard() {
   const [activeDeliveries, setActiveDeliveries] = useState<ActiveDelivery[]>([]);
   const [loadingActive, setLoadingActive] = useState(false);
 
+  // Today's deliveries state
+  const [todaysDeliveriesList, setTodaysDeliveriesList] = useState<any[]>([]);
+  const [loadingTodays, setLoadingTodays] = useState(false);
+
   // Recent deliveries state
   const [recentDeliveries, setRecentDeliveries] = useState<any[]>([]);
   const [loadingRecent, setLoadingRecent] = useState(false);
+
+  // Real stats state
+  const [riderStats, setRiderStats] = useState<RiderStats | null>(null);
+  const [loadingStats, setLoadingStats] = useState(false);
+
+  // Average rating state
+  const [averageRating, setAverageRating] = useState<number>(0);
+
+  // Theme state with green dark mode
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    if (typeof window !== 'undefined') {
+      return (localStorage.getItem('rider-theme') as 'light' | 'dark') || 'light';
+    }
+    return 'light';
+  });
+
+  // Theme toggle handler with green dark mode
+  const toggleTheme = () => {
+    const newTheme = theme === 'light' ? 'dark' : 'light';
+    setTheme(newTheme);
+    localStorage.setItem('rider-theme', newTheme);
+    document.documentElement.classList.toggle('dark', newTheme === 'dark');
+    // Apply green theme styling
+    if (newTheme === 'dark') {
+      document.documentElement.style.setProperty('--primary-color', '#10b981');
+      document.documentElement.style.setProperty('--accent-color', '#34d399');
+      document.documentElement.style.setProperty('--font-family', "'JetBrains Mono', 'Fira Code', monospace");
+    } else {
+      document.documentElement.style.removeProperty('--primary-color');
+      document.documentElement.style.removeProperty('--accent-color');
+      document.documentElement.style.removeProperty('--font-family');
+    }
+  };
+
+  // Apply theme on mount and theme change
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    if (theme === 'dark') {
+      document.documentElement.style.setProperty('--primary-color', '#10b981');
+      document.documentElement.style.setProperty('--accent-color', '#34d399');
+      document.documentElement.style.setProperty('--font-family', "'JetBrains Mono', 'Fira Code', monospace");
+    }
+  }, [theme]);
 
   const { delivery, loading: deliveryLoading, updating, error: deliveryError, advance } = useActiveDelivery();
 
@@ -187,11 +236,12 @@ export default function RiderDashboard() {
     }
   }, [user]);
 
-  // Load active deliveries when riderProfileId is available
+  // Load active deliveries and stats when riderProfileId is available
   useEffect(() => {
     if (riderProfileId) {
       loadActiveDeliveries();
       loadRecentDeliveries();
+      loadRiderStats();
     }
   }, [riderProfileId]);
 
@@ -244,6 +294,19 @@ export default function RiderDashboard() {
     }
   };
 
+  const loadRiderStats = async () => {
+    if (!riderProfileId) return;
+    setLoadingStats(true);
+    try {
+      const stats = await getRiderStats(riderProfileId);
+      setRiderStats(stats);
+    } catch (error) {
+      console.error('Failed to load rider stats:', error);
+    } finally {
+      setLoadingStats(false);
+    }
+  };
+
   // Mock profile data for now
   const profile = {
     id: user?.id || '',
@@ -292,21 +355,21 @@ export default function RiderDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 dark:bg-gradient-to-br dark:from-gray-900 dark:via-emerald-950 dark:to-green-950 font-sans dark:font-mono">
       {/* HEADER */}
-      <header className="bg-white border-b sticky top-0 z-50">
+      <header className="bg-white dark:bg-gradient-to-r dark:from-gray-800 dark:via-emerald-900 dark:to-green-900 border-b border-gray-200 dark:border-emerald-700/50 sticky top-0 z-50 backdrop-blur-sm dark:backdrop-blur-md">
         <div className="container mx-auto px-2 sm:px-4 py-2 sm:py-3">
           <div className="flex items-center justify-between">
             {/* Left: Profile */}
             <div className="flex items-center gap-2 sm:gap-4 min-w-0 flex-1">
               <Bike className="h-5 w-5 sm:h-6 sm:w-6 text-primary flex-shrink-0" />
               <div className="min-w-0 flex-1">
-                <h1 className="text-lg sm:text-xl font-bold text-gray-900 truncate">
+                <h1 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-gray-100 truncate">
                   {profile.full_name}
                 </h1>
                 <div className="flex items-center gap-1 sm:gap-2 mt-1">
                   <div className="flex items-center gap-1 sm:gap-2">
-                    <Label htmlFor="online-toggle" className="text-xs">
+                    <Label htmlFor="online-toggle" className="text-xs text-gray-700 dark:text-gray-300">
                       {online ? '🟢 ONLINE' : '🔴 OFFLINE'}
                     </Label>
                     <Switch
@@ -314,10 +377,10 @@ export default function RiderDashboard() {
                       checked={online}
                       onCheckedChange={handleOnlineToggle}
                       disabled={loading}
-                      className="scale-75 sm:scale-100"
+                      className="scale-75 sm:scale-100 data-[state=checked]:bg-green-500"
                     />
                   </div>
-                  <span className="text-xs text-gray-500 hidden sm:inline">
+                  <span className="text-xs text-gray-500 dark:text-gray-400 hidden sm:inline">
                     {currentTime.toLocaleTimeString('en-US', {
                       hour: '2-digit',
                       minute: '2-digit',
@@ -332,14 +395,14 @@ export default function RiderDashboard() {
               <Button
                 variant="ghost"
                 size="icon"
-                className="relative h-8 w-8 sm:h-10 sm:w-10"
+                className="relative h-8 w-8 sm:h-10 sm:w-10 hover:bg-gray-100 dark:hover:bg-gray-700"
                 onClick={() =>
                   setActiveView(
                     activeView === 'notifications' ? null : 'notifications'
                   )
                 }
               >
-                <Bell className="h-4 w-4 sm:h-5 sm:w-5" />
+                <Bell className="h-4 w-4 sm:h-5 sm:w-5 text-gray-600 dark:text-gray-300" />
                 {(stats.pendingDeliveries + (stats.lowBattery ? 1 : 0)) > 0 && (
                   <span className="absolute top-1 right-1 h-1.5 w-1.5 sm:h-2 sm:w-2 bg-red-500 rounded-full" />
                 )}
@@ -347,16 +410,31 @@ export default function RiderDashboard() {
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 sm:h-10 sm:w-10"
+                className="h-8 w-8 sm:h-10 sm:w-10 hover:bg-gray-100 dark:hover:bg-gray-700"
                 onClick={() => navigate('/inbox')}
                 title="Inbox"
               >
-                <MessageSquare className="h-4 w-4 sm:h-5 sm:w-5" />
+                <MessageSquare className="h-4 w-4 sm:h-5 sm:w-5 text-gray-600 dark:text-gray-300" />
               </Button>
-              <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10">
-                <Settings className="h-4 w-4 sm:h-5 sm:w-5" />
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 sm:h-10 sm:w-10 hover:bg-gray-100 dark:hover:bg-gray-700"
+                onClick={toggleTheme}
+                title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+              >
+                {theme === 'light' ? <Moon className="h-4 w-4 sm:h-5 sm:w-5 text-gray-600 dark:text-gray-300" /> : <Sun className="h-4 w-4 sm:h-5 sm:w-5 text-gray-600 dark:text-gray-300" />}
               </Button>
-              <Button onClick={signOut} variant="outline" size="sm" className="hidden sm:inline-flex">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 sm:h-10 sm:w-10 hover:bg-gray-100 dark:hover:bg-gray-700"
+                onClick={() => setShowSettings(!showSettings)}
+                title="Settings"
+              >
+                <Settings className="h-4 w-4 sm:h-5 sm:w-5 text-gray-600 dark:text-gray-300" />
+              </Button>
+              <Button onClick={signOut} variant="outline" size="sm" className="hidden sm:inline-flex border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
                 Sign Out
               </Button>
             </div>
@@ -382,9 +460,9 @@ export default function RiderDashboard() {
       <main className="container mx-auto px-2 sm:px-4 py-4 sm:py-6 space-y-4 sm:space-y-6">
         {/* Active Delivery Section */}
         {delivery && (
-          <Card className="border-blue-200 bg-blue-50/50">
+          <Card className="border-blue-200 dark:border-blue-300 bg-blue-50/50 dark:bg-blue-900/20">
             <CardHeader>
-              <CardTitle className="text-blue-900 flex items-center gap-2 text-base sm:text-lg">
+              <CardTitle className="text-blue-900 dark:text-blue-100 flex items-center gap-2 text-base sm:text-lg">
                 <Package className="h-4 w-4 sm:h-5 sm:w-5" />
                 Active Delivery
               </CardTitle>
@@ -392,20 +470,20 @@ export default function RiderDashboard() {
             <CardContent>
               <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2">
                 <div>
-                  <p className="text-xs sm:text-sm font-medium text-gray-700">Vendor</p>
-                  <p className="text-sm sm:text-lg truncate">{delivery.vendor_name || 'N/A'}</p>
+                  <p className="text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300">Vendor</p>
+                  <p className="text-sm sm:text-lg truncate text-gray-900 dark:text-gray-100">{delivery.vendor_name || 'N/A'}</p>
                 </div>
                 <div>
-                  <p className="text-xs sm:text-sm font-medium text-gray-700">Pickup Address</p>
-                  <p className="text-sm sm:text-lg truncate">{delivery.pickup_address || 'N/A'}</p>
+                  <p className="text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300">Pickup Address</p>
+                  <p className="text-sm sm:text-lg truncate text-gray-900 dark:text-gray-100">{delivery.pickup_address || 'N/A'}</p>
                 </div>
                 <div>
-                  <p className="text-xs sm:text-sm font-medium text-gray-700">Delivery Address</p>
-                  <p className="text-sm sm:text-lg truncate">{delivery.delivery_address || 'N/A'}</p>
+                  <p className="text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300">Delivery Address</p>
+                  <p className="text-sm sm:text-lg truncate text-gray-900 dark:text-gray-100">{delivery.delivery_address || 'N/A'}</p>
                 </div>
                 <div>
-                  <p className="text-xs sm:text-sm font-medium text-gray-700">Status</p>
-                  <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 text-xs">
+                  <p className="text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300">Status</p>
+                  <Badge variant="outline" className="bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-300 text-xs">
                     {delivery.status}
                   </Badge>
                 </div>
@@ -493,12 +571,12 @@ export default function RiderDashboard() {
 
         {/* approval gate */}
         {!profile.is_approved && (
-          <Card className="border-amber-500 mb-8">
+          <Card className="border-amber-500 dark:border-amber-400 mb-8">
             <CardHeader>
-              <CardTitle className="text-amber-500">Pending Approval</CardTitle>
+              <CardTitle className="text-amber-500 dark:text-amber-400">Pending Approval</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-muted-foreground">
+              <p className="text-muted-foreground dark:text-gray-300">
                 Your rider application is currently under review. You'll be
                 notified once approved and can start accepting delivery
                 requests.
@@ -519,27 +597,39 @@ export default function RiderDashboard() {
                 />
 
                 <div className="grid gap-6 md:grid-cols-2">
-                  <Card>
+                  <Card className="dark:bg-gray-800 dark:border-gray-700">
                     <CardHeader>
-                      <CardTitle>Quick Actions</CardTitle>
+                      <CardTitle className="dark:text-gray-100">Quick Actions</CardTitle>
                     </CardHeader>
                     <CardContent>
                       <div className="grid gap-4">
-                        <Button variant="outline" className="justify-start">
+                        <Button
+                          variant="outline"
+                          className="justify-start dark:bg-gray-700 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-600"
+                          onClick={() => handleOnlineToggle(true)}
+                        >
                           <Package className="mr-2 h-4 w-4" />
                           View Available Deliveries
                         </Button>
-                        <Button variant="outline" className="justify-start">
+                        <Button
+                          variant="outline"
+                          className="justify-start dark:bg-gray-700 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-600"
+                          onClick={() => setActiveView('earnings')}
+                        >
                           <TrendingUp className="mr-2 h-4 w-4" />
                           View Earnings
                         </Button>
-                        <Button variant="outline" className="justify-start">
+                        <Button
+                          variant="outline"
+                          className="justify-start dark:bg-gray-700 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-600"
+                          onClick={() => setActiveView('wallet')}
+                        >
                           <Wallet className="mr-2 h-4 w-4" />
                           Wallet & Payouts
                         </Button>
-                        <Button 
-                          variant="outline" 
-                          className="justify-start"
+                        <Button
+                          variant="outline"
+                          className="justify-start dark:bg-gray-700 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-600"
                           onClick={() => navigate('/support')}
                         >
                           <MessageSquare className="mr-2 h-4 w-4" />
@@ -549,43 +639,43 @@ export default function RiderDashboard() {
                     </CardContent>
                   </Card>
 
-                  <Card>
+                  <Card className="dark:bg-gray-800 dark:border-gray-700">
                     <CardHeader>
-                      <CardTitle>Recent Deliveries</CardTitle>
+                      <CardTitle className="dark:text-gray-100">Recent Deliveries</CardTitle>
                     </CardHeader>
                     <CardContent>
                       {loadingRecent ? (
-                        <p className="text-sm text-muted-foreground">Loading...</p>
+                        <p className="text-sm text-muted-foreground dark:text-gray-400">Loading...</p>
                       ) : recentDeliveries.length > 0 ? (
                         <div className="space-y-3">
                           {recentDeliveries.slice(0, 3).map((delivery: any) => (
-                            <div key={delivery.id} className="flex items-center justify-between p-2 bg-gray-50 rounded-lg">
+                            <div key={delivery.id} className="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-700 rounded-lg">
                               <div className="flex-1 min-w-0">
-                                <p className="text-sm font-medium truncate">
+                                <p className="text-sm font-medium truncate dark:text-gray-100">
                                   {delivery.orders?.vendor_profiles?.business_name || 'Unknown Vendor'}
                                 </p>
-                                <p className="text-xs text-muted-foreground truncate">
+                                <p className="text-xs text-muted-foreground dark:text-gray-400 truncate">
                                   {delivery.orders?.delivery_address || 'N/A'}
                                 </p>
                               </div>
                               <div className="text-right ml-2">
-                                <p className="text-sm font-medium text-green-600">
+                                <p className="text-sm font-medium text-green-600 dark:text-green-400">
                                   KES {delivery.delivery_fee || 0}
                                 </p>
-                                <p className="text-xs text-muted-foreground">
+                                <p className="text-xs text-muted-foreground dark:text-gray-400">
                                   {delivery.delivery_time ? new Date(delivery.delivery_time).toLocaleDateString() : 'N/A'}
                                 </p>
                               </div>
                             </div>
                           ))}
                           {recentDeliveries.length > 3 && (
-                            <Button variant="link" className="w-full text-xs p-0 h-auto">
+                            <Button variant="link" className="w-full text-xs p-0 h-auto dark:text-gray-300">
                               View All Recent Deliveries →
                             </Button>
                           )}
                         </div>
                       ) : (
-                        <p className="text-sm text-muted-foreground">No recent deliveries</p>
+                        <p className="text-sm text-muted-foreground dark:text-gray-400">No recent deliveries</p>
                       )}
                     </CardContent>
                   </Card>
@@ -656,6 +746,7 @@ export default function RiderDashboard() {
                           variant="link"
                           className="w-full mt-1 sm:mt-2 text-xs p-0 h-auto"
                           size="sm"
+                          onClick={() => setActiveView('earnings')}
                         >
                           View Breakdown →
                         </Button>
@@ -806,6 +897,32 @@ export default function RiderDashboard() {
               <RiderOffersList />
             )}
 
+            {/* Earnings */}
+            <Dialog
+              open={activeView === 'earnings'}
+              onOpenChange={(open) => !open && setActiveView(null)}
+            >
+              <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle>Earnings</DialogTitle>
+                </DialogHeader>
+                <RiderEarnings riderId={riderProfileId} />
+              </DialogContent>
+            </Dialog>
+
+            {/* Wallet */}
+            <Dialog
+              open={activeView === 'wallet'}
+              onOpenChange={(open) => !open && setActiveView(null)}
+            >
+              <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle>Wallet & Payouts</DialogTitle>
+                </DialogHeader>
+                <RiderWallet riderId={riderProfileId} />
+              </DialogContent>
+            </Dialog>
+
             {/* Communications */}
             <Dialog
               open={activeView === 'communications'}
@@ -829,6 +946,103 @@ export default function RiderDashboard() {
                   <DialogTitle>Notifications</DialogTitle>
                 </DialogHeader>
                 <RiderNotifications />
+              </DialogContent>
+            </Dialog>
+
+            {/* Settings */}
+            <Dialog
+              open={showSettings}
+              onOpenChange={setShowSettings}
+            >
+              <DialogContent className="max-w-md">
+                <DialogHeader>
+                  <DialogTitle>Settings</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-6">
+                  {/* Theme Settings */}
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100">Appearance</h3>
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor="theme-toggle" className="text-sm text-gray-700 dark:text-gray-300">
+                        Dark Mode
+                      </Label>
+                      <Switch
+                        id="theme-toggle"
+                        checked={theme === 'dark'}
+                        onCheckedChange={() => toggleTheme()}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Location Tracking */}
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100">Location</h3>
+                    <div className="flex items-center justify-between">
+                      <div className="flex-1">
+                        <Label htmlFor="location-toggle" className="text-sm text-gray-700 dark:text-gray-300">
+                          Location Tracking
+                        </Label>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                          Allow app to track your location for deliveries
+                        </p>
+                      </div>
+                      <Switch
+                        id="location-toggle"
+                        checked={isTracking}
+                        onCheckedChange={(checked) => {
+                          if (checked) {
+                            startTracking();
+                          } else {
+                            stopTracking();
+                          }
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Online Status */}
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100">Status</h3>
+                    <div className="flex items-center justify-between">
+                      <div className="flex-1">
+                        <Label htmlFor="online-toggle-settings" className="text-sm text-gray-700 dark:text-gray-300">
+                          Online Status
+                        </Label>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                          {online ? 'Available for deliveries' : 'Offline - not receiving orders'}
+                        </p>
+                      </div>
+                      <Switch
+                        id="online-toggle-settings"
+                        checked={online}
+                        onCheckedChange={handleOnlineToggle}
+                        disabled={loading}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Account Actions */}
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100">Account</h3>
+                    <div className="space-y-2">
+                      <Button
+                        variant="outline"
+                        className="w-full justify-start"
+                        onClick={() => navigate('/rider/profile')}
+                      >
+                        <Settings className="mr-2 h-4 w-4" />
+                        Edit Profile
+                      </Button>
+                      <Button
+                        variant="outline"
+                        className="w-full justify-start text-red-600 hover:text-red-700 hover:bg-red-50"
+                        onClick={signOut}
+                      >
+                        Sign Out
+                      </Button>
+                    </div>
+                  </div>
+                </div>
               </DialogContent>
             </Dialog>
           </>
