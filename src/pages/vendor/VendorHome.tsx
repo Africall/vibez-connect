@@ -1,10 +1,10 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState, useCallback } from "react";
 import { VendorNavbar } from "@/components/vendor/VendorNavbar";
-import { VendorProductCard } from "@/components/vendor/VendorProductCard";
-import { MenuItemCard } from "@/components/vendor/MenuItemCard";
-import { getVendorById } from "@/data/vendors";
 import { supabase } from "@/integrations/supabase/client";
+import { InventoryView } from "./views/InventoryView";
+import { ServiceView } from "./views/ServiceView";
+import { BookingView } from "./views/BookingView";
 import { ShoppingBag, Package, Leaf, ArrowLeft, Star, Clock, MapPin } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -236,62 +236,12 @@ export default function VendorHome() {
           )}
         </div>
 
-        {/* All Products */}
-        {products.length > 0 ? (
-          <section className="mb-12">
-            <h3 className="text-2xl font-bold mb-6">Our Menu</h3>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-              {products.map((product: Product) => (
-                <div key={product.id} className="bg-card border rounded-xl p-4 hover:shadow-lg transition-all">
-                  <div className="aspect-square mb-3 bg-muted rounded-lg overflow-hidden">
-                    {product.image_url ? (
-                      <img
-                        src={product.image_url}
-                        alt={product.name}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <div className="w-full h-full bg-primary/10 flex items-center justify-center text-4xl">
-                        🍽️
-                      </div>
-                    )}
-                  </div>
-                  <h4 className="font-semibold mb-2 line-clamp-2">{product.name}</h4>
-                  <p className="text-sm text-muted-foreground mb-3 line-clamp-2">{product.description}</p>
-                  <div className="flex items-center justify-between">
-                    <span className="text-lg font-bold text-primary">KSh {product.price.toLocaleString()}</span>
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        addItem({
-                          id: product.id,
-                          vendorId: vendor.id,
-                          vendorName: vendor.business_name,
-                          name: product.name,
-                          price: product.price,
-                          quantity: 1,
-                          image: product.image_url,
-                        });
-                        toast({
-                          title: "Added to cart",
-                          description: `1x ${product.name}`,
-                        });
-                      }}
-                    >
-                      + Add
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        ) : (
-          <div className="text-center py-16">
-            <div className="text-6xl mb-4">📦</div>
-            <h3 className="text-2xl font-bold mb-2">No Products Yet</h3>
-            <p className="text-muted-foreground">This vendor hasn't added any products yet. Check back soon!</p>
-          </div>
-        )}
+        {/* Render the correct view based on operational_category */}
+        {vendor.operational_category === 'inventory' && <InventoryView vendor={vendor} products={products} />}
+        {vendor.operational_category === 'service' && <ServiceView vendor={vendor} products={products} />}
+        {vendor.operational_category === 'booking' && <BookingView vendor={vendor} products={products} />}
+        {!vendor.operational_category && <InventoryView vendor={vendor} products={products} />}
+
       </div>
 
       {/* Floating Cart Button */}

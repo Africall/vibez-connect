@@ -14,6 +14,10 @@ export interface CartItem {
     sides?: string[];
     instructions?: string;
   };
+  bookingDetails?: {
+    slot_start: string;
+    slot_end: string;
+  };
 }
 
 export interface CartVendorGroup {
@@ -111,6 +115,21 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   const addItem = (item: CartItem) => {
     setItems((prev) => {
+      // For bookings, ensure they are unique and not stacked
+      if (item.bookingDetails) {
+        const existingIndex = prev.findIndex((i) => i.id === item.id);
+        if (existingIndex > -1) {
+          // Replace existing booking with new one if details are different, otherwise do nothing
+          if (JSON.stringify(prev[existingIndex].bookingDetails) !== JSON.stringify(item.bookingDetails)) {
+            const updated = [...prev];
+            updated[existingIndex] = item;
+            return updated;
+          }
+          return prev;
+        }
+        return [...prev, { ...item, quantity: 1 }];
+      }
+
       const existingIndex = prev.findIndex((i) => i.id === item.id);
       if (existingIndex > -1) {
         const updated = [...prev];

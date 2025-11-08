@@ -15,6 +15,7 @@ export interface Product {
   is_popular: boolean;
   is_new: boolean;
   orders_this_week: number;
+  item_type: 'inventory' | 'service' | 'booking' | null;
   created_at: string;
   updated_at: string;
 }
@@ -45,6 +46,7 @@ export interface VendorProfile {
   open_hours: string | null;
   years_in_business: number | null;
   certifications: Record<string, any> | null;
+  operational_category: 'inventory' | 'service' | 'booking' | null;
   created_at: string;
   updated_at: string;
 }
