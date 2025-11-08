@@ -138,7 +138,7 @@ export default function CustomerManagement() {
 
       const info = userMap.get(c.id) || {
         display_name: 'Customer',
-        email: 'unknown@example.com',
+        email: 'Unknown@example.com',
         phone: '',
       };
 
@@ -175,9 +175,9 @@ export default function CustomerManagement() {
     if (user) fetchCustomers();
   }, [user, fetchCustomers]);
 
-  /* --------------------------------------------------------------
+  /* -------------------------------------------------------------
      3. HELPERS
-     -------------------------------------------------------------- */
+     ------------------------------------------------------------- */
   const getDisplayName = (c: Customer) =>
     c.display_name ?? c.email.split('@')[0] ?? 'Customer';
 
