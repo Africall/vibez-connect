@@ -60,11 +60,11 @@ export default function DashboardMetrics({ stats }: DashboardMetricsProps) {
         </CardHeader>
         <CardContent>
           <div className="text-3xl font-bold">{stats.todayOrders}</div>
-          <div className="flex items-center gap-2 mt-2">
-            {/*<TrendingUp className="h-4 w-4 text-green-600" />
+          {/*<div className="flex items-center gap-2 mt-2">
+            <TrendingUp className="h-4 w-4 text-green-600" />
             <p className="text-xs text-green-600 font-medium">
               15% from yesterday
-            </p>*/}
+            </p>
           </div>
           <div className="mt-3 pt-3 border-t flex items-center justify-between text-sm">
             <div>
@@ -75,7 +75,7 @@ export default function DashboardMetrics({ stats }: DashboardMetricsProps) {
               <span className="text-gray-600">New: </span>
               <span className="font-semibold">{stats.newCustomers}</span>
             </div>
-          </div>
+          </div>*/}
           <Button variant="link" className="w-full mt-2 text-xs p-0 h-auto" size="sm">
             View All Orders →
           </Button>

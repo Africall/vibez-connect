@@ -7,7 +7,8 @@ RETURNS TABLE (
   name text,
   price numeric,
   image_url text,
-  total_quantity bigint
+  total_quantity bigint,
+  stock_quantity integer
 ) AS $$
 DECLARE
   start_date timestamptz;
@@ -22,20 +23,28 @@ BEGIN
   END;
 
   RETURN QUERY
+  WITH sales_by_name AS (
+    SELECT
+      oi.product_name,
+      SUM(oi.quantity) as units_sold
+    FROM order_items oi
+    JOIN orders o ON oi.order_id = o.id
+    WHERE o.vendor_id = vendor_uuid AND o.created_at >= start_date
+    GROUP BY oi.product_name
+  )
   SELECT
     p.id as product_id,
     p.name,
     p.price,
     p.image_url,
-    COALESCE(sum(oi.quantity), 0) AS total_quantity
+    COALESCE(s.units_sold, 0) AS total_quantity,
+    p.stock_quantity
   FROM
     products p
-  LEFT JOIN order_items oi ON p.id = oi.product_id
-  LEFT JOIN orders o ON oi.order_id = o.id AND o.created_at >= start_date
+  LEFT JOIN
+    sales_by_name s ON p.name = s.product_name
   WHERE
     p.vendor_id = vendor_uuid
-  GROUP BY
-    p.id, p.name, p.price, p.image_url
   ORDER BY
     total_quantity DESC
   LIMIT 5;

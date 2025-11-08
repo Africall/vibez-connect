@@ -9,7 +9,7 @@ interface ProductStats {
   product_id: string;
   product_name: string;
   orders: number;
-  revenue: number;
+  stock_quantity: number;
   rating: number;
   reviews: number;
   trend: 'up' | 'down' | 'stable';
@@ -29,51 +29,30 @@ export default function TopProducts({ vendorId }: TopProductsProps) {
 
   const fetchTopProducts = async () => {
     try {
-      const weekAgo = new Date();
-      weekAgo.setDate(weekAgo.getDate() - 7);
-
-      const { data: orderItems } = await supabase
-        .from('order_items')
-        .select(`
-          product_id,
-          product_name,
-          quantity,
-          subtotal,
-          order_id,
-          orders!inner (
-            vendor_id,
-            status,
-            created_at
-          )
-        `)
-        .eq('orders.vendor_id', vendorId)
-        .eq('orders.status', 'delivered')
-        .gte('orders.created_at', weekAgo.toISOString());
-
-      const productMap = new Map<string, any>();
-
-      orderItems?.forEach(item => {
-        if (!productMap.has(item.product_name)) {
-          productMap.set(item.product_name, {
-            product_id: item.product_id || item.product_name,
-            product_name: item.product_name,
-            orders: 0,
-            revenue: 0,
-            rating: 4.5 + Math.random() * 0.5,
-            reviews: Math.floor(Math.random() * 50) + 10,
-            trend: ['up', 'down', 'stable'][Math.floor(Math.random() * 3)]
-          });
+      const { data, error } = await supabase.rpc(
+        'get_top_products_for_vendor',
+        {
+          vendor_uuid: vendorId,
+          time_range: 'week',
         }
-        const product = productMap.get(item.product_name);
-        product.orders += item.quantity;
-        product.revenue += Number(item.subtotal);
-      });
+      );
 
-      const sortedProducts = Array.from(productMap.values())
-        .sort((a, b) => b.revenue - a.revenue)
-        .slice(0, 5);
+      if (error) {
+        console.error('Error fetching top products:', error);
+        return;
+      }
 
-      setProducts(sortedProducts);
+      const formattedProducts = data.map((product: any) => ({
+        product_id: product.product_id,
+        product_name: product.name,
+        orders: product.total_quantity,
+        stock_quantity: product.stock_quantity,
+        rating: 4.5 + Math.random() * 0.5, // Placeholder
+        reviews: Math.floor(Math.random() * 50) + 10, // Placeholder
+        trend: ['up', 'down', 'stable'][Math.floor(Math.random() * 3)], // Placeholder
+      }));
+
+      setProducts(formattedProducts);
     } catch (error) {
       console.error('Error fetching top products:', error);
     } finally {
@@ -153,11 +132,11 @@ export default function TopProducts({ vendorId }: TopProductsProps) {
 
                   <div className="grid grid-cols-2 gap-2 text-sm">
                     <div className="text-gray-600">
-                      {product.orders} orders | KES {product.revenue.toLocaleString()} revenue
+                      {product.orders} orders | {product.stock_quantity} in stock
                     </div>
-                    <div className="text-gray-600">
+                    {/*<div className="text-gray-600">
                       Rating: {product.rating.toFixed(1)} ⭐ ({product.reviews} reviews)
-                    </div>
+                    </div>*/}
                   </div>
 
                   <div className="flex items-center gap-2 text-sm">
