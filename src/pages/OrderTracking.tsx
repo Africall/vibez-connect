@@ -89,6 +89,16 @@ const OrderTracking = () => {
   const [signature, setSignature] = useState("");
   const [confirmingDelivery, setConfirmingDelivery] = useState(false);
 
+  // Cancel order state
+  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
+  const [cancelReason, setCancelReason] = useState("");
+  const [cancelling, setCancelling] = useState(false);
+
+  // Modify order state
+  const [modifyDialogOpen, setModifyDialogOpen] = useState(false);
+  const [modifyNote, setModifyNote] = useState("");
+  const [modifying, setModifying] = useState(false);
+
   // initial load
   useEffect(() => {
     if (orderId && user) {
@@ -480,13 +490,13 @@ const OrderTracking = () => {
             label: "Cancel Order", 
             icon: AlertCircle, 
             variant: "destructive", 
-            action: () => toast.info("Cancel order functionality coming soon") 
+            action: () => setCancelDialogOpen(true) 
           },
           { 
             label: "Modify Order", 
             icon: Edit, 
             variant: "outline", 
-            action: () => toast.info("Modify order functionality coming soon") 
+            action: () => setModifyDialogOpen(true) 
           }
         );
         break;
@@ -656,6 +666,98 @@ const OrderTracking = () => {
       toast.error("Failed to confirm delivery. Please try again.");
     } finally {
       setConfirmingDelivery(false);
+    }
+  };
+
+  // Handle cancel order
+  const handleCancelOrder = async () => {
+    if (!cancelReason.trim()) {
+      toast.error("Please provide a reason for cancellation");
+      return;
+    }
+
+    try {
+      setCancelling(true);
+
+      // Update order status to cancelled
+      const { error: orderError } = await supabase
+        .from("orders")
+        .update({
+          status: "cancelled",
+          cancellation_reason: cancelReason,
+          cancelled_at: new Date().toISOString(),
+        })
+        .eq("id", orderId);
+
+      if (orderError) throw orderError;
+
+      // Update delivery status if exists
+      if (deliveryData?.id) {
+        const { error: deliveryError } = await supabase
+          .from("deliveries")
+          .update({
+            status: "cancelled",
+          })
+          .eq("id", deliveryData.id);
+
+        if (deliveryError) console.error("Error updating delivery:", deliveryError);
+      }
+
+      toast.success("Order cancelled successfully");
+      setCancelDialogOpen(false);
+      setOrderStatus("cancelled");
+      setProgress(0);
+    } catch (err) {
+      console.error("Error cancelling order:", err);
+      toast.error("Failed to cancel order. Please try again.");
+    } finally {
+      setCancelling(false);
+    }
+  };
+
+  // Handle modify order
+  const handleModifyOrder = async () => {
+    if (!modifyNote.trim()) {
+      toast.error("Please specify what you'd like to modify");
+      return;
+    }
+
+    try {
+      setModifying(true);
+
+      // Add modification note to customer_notes
+      const currentNotes = orderData?.customer_notes || "";
+      const updatedNotes = currentNotes 
+        ? `${currentNotes}\n\n[MODIFICATION REQUEST]: ${modifyNote}`
+        : `[MODIFICATION REQUEST]: ${modifyNote}`;
+
+      const { error } = await supabase
+        .from("orders")
+        .update({
+          customer_notes: updatedNotes,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", orderId);
+
+      if (error) throw error;
+
+      toast.success("Modification request sent to vendor! 📝");
+      toast.info("The vendor will contact you shortly to confirm changes.");
+      setModifyDialogOpen(false);
+      setModifyNote("");
+      
+      // Refresh order data
+      if (orderData) {
+        setOrderData({
+          ...orderData,
+          customer_notes: updatedNotes,
+        });
+      }
+    } catch (err) {
+      console.error("Error modifying order:", err);
+      toast.error("Failed to send modification request. Please try again.");
+    } finally {
+      setModifying(false);
     }
   };
 
@@ -1246,6 +1348,116 @@ const OrderTracking = () => {
                   className="flex-1"
                 >
                   {confirmingDelivery ? "Confirming..." : "Confirm Delivery"}
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        {/* Cancel Order Dialog */}
+        <Dialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Cancel Order</DialogTitle>
+              <DialogDescription>
+                Are you sure you want to cancel this order? This action cannot be undone.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 pt-4">
+              <div>
+                <Label className="mb-2 block">Reason for cancellation</Label>
+                <Textarea
+                  value={cancelReason}
+                  onChange={(e) => setCancelReason(e.target.value)}
+                  placeholder="Please tell us why you're cancelling (optional but helpful)"
+                  className="min-h-[100px]"
+                  disabled={cancelling}
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  Common reasons: Changed my mind, Ordered by mistake, Taking too long, etc.
+                </p>
+              </div>
+
+              <div className="bg-destructive/10 p-3 rounded-lg text-sm border border-destructive/20">
+                <p className="font-medium mb-1 text-destructive">⚠️ Please note:</p>
+                <ul className="space-y-1 text-muted-foreground text-xs">
+                  <li>• Order will be cancelled immediately</li>
+                  <li>• Refund (if applicable) may take 3-5 business days</li>
+                  <li>• The vendor will be notified</li>
+                </ul>
+              </div>
+
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => setCancelDialogOpen(false)}
+                  disabled={cancelling}
+                  className="flex-1"
+                >
+                  Keep Order
+                </Button>
+                <Button
+                  variant="destructive"
+                  onClick={handleCancelOrder}
+                  disabled={cancelling}
+                  className="flex-1"
+                >
+                  {cancelling ? "Cancelling..." : "Yes, Cancel Order"}
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        {/* Modify Order Dialog */}
+        <Dialog open={modifyDialogOpen} onOpenChange={setModifyDialogOpen}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Modify Order</DialogTitle>
+              <DialogDescription>
+                Request changes to your order. The vendor will review and contact you.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 pt-4">
+              <div>
+                <Label className="mb-2 block">What would you like to change?</Label>
+                <Textarea
+                  value={modifyNote}
+                  onChange={(e) => setModifyNote(e.target.value)}
+                  placeholder="E.g., Add 2 more items, Remove side dish, Change spice level, etc."
+                  className="min-h-[120px]"
+                  disabled={modifying}
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  Be specific about what you want to add, remove, or change
+                </p>
+              </div>
+
+              <div className="bg-primary/10 p-3 rounded-lg text-sm border border-primary/20">
+                <p className="font-medium mb-1">📝 How it works:</p>
+                <ul className="space-y-1 text-muted-foreground text-xs">
+                  <li>• Your request will be sent to the vendor</li>
+                  <li>• The vendor will review and may call you to confirm</li>
+                  <li>• Changes depend on order status and availability</li>
+                  <li>• Price may be adjusted if items are added</li>
+                </ul>
+              </div>
+
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => setModifyDialogOpen(false)}
+                  disabled={modifying}
+                  className="flex-1"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={handleModifyOrder}
+                  disabled={!modifyNote.trim() || modifying}
+                  className="flex-1"
+                >
+                  {modifying ? "Sending..." : "Send Request"}
                 </Button>
               </div>
             </div>
