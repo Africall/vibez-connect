@@ -15,6 +15,7 @@ interface NavCategory {
 interface VendorNavbarProps {
   vendor: Omit<VendorWithProducts, 'vendor_categories'> & {
     vendor_categories?: NavCategory[];
+    estate_name?: string;
   };
 }
 
@@ -78,7 +79,7 @@ export function VendorNavbar({ vendor }: VendorNavbarProps) {
                     <span>{vendor.rating || 0} ({vendor.review_count || 0})</span>
                   </div>
                   <span>•</span>
-                  <span>{vendor.business_address || "Location not specified"}</span>
+                  <span>{vendor.estate_name || vendor.business_address || "Location not specified"}</span>
                   <span>•</span>
                   <span className={vendor.is_open ? "text-primary" : "text-destructive"}>
                     {vendor.is_open ? "Open" : "Closed"}
