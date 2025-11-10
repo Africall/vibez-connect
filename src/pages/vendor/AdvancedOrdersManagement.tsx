@@ -466,7 +466,7 @@ export default function AdvancedOrdersManagement() {
                               }
                             }}
                           >
-                            Reject Delivery
+                            Reject Order
                           </Button>
                         )}
                         {(order.status === 'accepted' || order.status === 'preparing') && (

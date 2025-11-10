@@ -155,7 +155,7 @@ export default function OrdersManagement({ vendorId }: OrdersManagementProps) {
                           Start Preparing
                         </Button>
                         <Button size="sm" variant="destructive" onClick={() => updateOrderStatus(order.id, 'rejected')}>
-                          Reject Delivery
+                          Reject Order
                         </Button>
                       </>
                     )}
