@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
 
 interface Apartment {
   id: string;
@@ -44,15 +44,17 @@ export function ApartmentProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Save apartment to localStorage whenever it changes
-  const setCurrentApartment = (apartment: Apartment) => {
+  const setCurrentApartment = useCallback((apartment: Apartment) => {
     console.log("🏢 Setting apartment in context:", apartment);
     setCurrentApartmentState(apartment);
     localStorage.setItem("mtaalopp_apartment", JSON.stringify(apartment));
     console.log("✅ Apartment saved to localStorage");
-  };
+  }, []);
+
+  const value = { currentApartment, setCurrentApartment };
 
   return (
-    <ApartmentContext.Provider value={{ currentApartment, setCurrentApartment }}>
+    <ApartmentContext.Provider value={value}>
       {children}
     </ApartmentContext.Provider>
   );

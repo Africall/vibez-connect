@@ -8,7 +8,6 @@ import { Badge } from "@/components/ui/badge";
 import { ApartmentSwitcher } from "@/components/ApartmentSwitcher";
 import { useApartment } from "@/contexts/ApartmentContext";
 import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
 import { VendorProfile } from "@/types/database";
 
 const Home = () => {
