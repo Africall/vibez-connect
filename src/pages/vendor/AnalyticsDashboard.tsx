@@ -88,16 +88,26 @@ export default function AnalyticsDashboard() {
       }
       const vendorId = vendorProfile.id;
 
+      // Fetch all orders in the current period for status analytics
+      const { data: allCurrentOrders } = await supabase
+        .from('orders')
+        .select('status')
+        .eq('vendor_id', vendorId)
+        .gte('created_at', currentStart.toISOString());
+
+      // Fetch delivered orders for financial analytics
       const { data: currentOrders } = await supabase
         .from('orders')
         .select('*')
         .eq('vendor_id', vendorId)
+        .eq('status', 'delivered')
         .gte('created_at', currentStart.toISOString());
 
       const { data: previousOrders } = await supabase
         .from('orders')
         .select('*')
         .eq('vendor_id', vendorId)
+        .eq('status', 'delivered')
         .gte('created_at', previousStart.toISOString())
         .lt('created_at', currentStart.toISOString());
 
@@ -141,7 +151,7 @@ export default function AnalyticsDashboard() {
       }));
 
       const ordersByStatus: Record<string, number> = {};
-      currentOrders?.forEach(order => {
+      allCurrentOrders?.forEach(order => {
         ordersByStatus[order.status] = (ordersByStatus[order.status] || 0) + 1;
       });
 
