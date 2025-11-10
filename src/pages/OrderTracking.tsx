@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useParams, Link, useLocation } from "react-router-dom";
+import { useParams, Link, useLocation, useNavigate } from "react-router-dom";
 import { 
   ArrowLeft, Phone, MessageCircle, CheckCircle, Clock, 
   Edit, Plus, Share2, Star, AlertCircle, RefreshCw,
@@ -64,6 +64,7 @@ type ButtonVariant = "default" | "destructive" | "outline" | "secondary" | "ghos
 const OrderTracking = () => {
   const { orderId } = useParams();
   const location = useLocation();
+  const navigate = useNavigate();
   const { user } = useAuth();
 
   const [progress, setProgress] = useState(0);
@@ -684,6 +685,7 @@ const OrderTracking = () => {
         .from("orders")
         .update({
           status: "cancelled",
+          payment_status: "cancelled",
           cancellation_reason: cancelReason,
           cancelled_at: new Date().toISOString(),
         })
@@ -707,6 +709,7 @@ const OrderTracking = () => {
       setCancelDialogOpen(false);
       setOrderStatus("cancelled");
       setProgress(0);
+      navigate("/home");
     } catch (err) {
       console.error("Error cancelling order:", err);
       toast.error("Failed to cancel order. Please try again.");
@@ -1074,188 +1077,192 @@ const OrderTracking = () => {
               </div>
             </Card>
 
-            {/* Enhanced Animated Timeline */}
-            <Card className="p-6">
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="font-bold">Order Timeline</h3>
-                <Badge variant="outline">Live Updates</Badge>
-              </div>
-              <div className="space-y-6 relative">
-                {[
-                  { 
-                    label: "Order Placed", 
-                    status: "pending", 
-                    done: true, 
-                    icon: "📝",
-                    time: orderData?.created_at,
-                    description: "Your order has been received"
-                  },
-                  {
-                    label: "Vendor Confirmed",
-                    status: "accepted",
-                    done: ["accepted", "preparing", "ready", "in_transit", "delivered"].includes(orderStatus),
-                    icon: "✅",
-                    time: orderData?.created_at,
-                    description: "Vendor accepted your order",
-                    animated: orderStatus === "pending"
-                  },
-                  {
-                    label: "Preparing Your Food",
-                    status: "preparing",
-                    done: ["preparing", "ready", "in_transit", "delivered"].includes(orderStatus),
-                    icon: "👨‍🍳",
-                    time: orderData?.created_at,
-                    description: "Your delicious meal is being prepared",
-                    animated: orderStatus === "preparing"
-                  },
-                  {
-                    label: "Ready for Pickup",
-                    status: "ready",
-                    done: ["ready", "in_transit", "delivered"].includes(orderStatus),
-                    icon: "📦",
-                    time: orderData?.created_at,
-                    description: "Order is ready, waiting for rider",
-                    animated: orderStatus === "ready"
-                  },
-                  {
-                    label: "Out for Delivery",
-                    status: "in_transit",
-                    done: ["in_transit", "delivered"].includes(orderStatus),
-                    icon: "🏍️",
-                    time: orderData?.created_at,
-                    description: "Rider is on the way to you",
-                    animated: orderStatus === "in_transit"
-                  },
-                  {
-                    label: "Delivered",
-                    status: "delivered",
-                    done: orderStatus === "delivered",
-                    icon: "🎉",
-                    time: orderData?.created_at,
-                    description: "Enjoy your meal!",
-                    animated: false
-                  },
-                ].map((step, index, arr) => (
-                  <div key={index} className="flex items-start gap-4 relative">
-                    {/* Vertical connecting line */}
-                    {index < arr.length - 1 && (
-                      <div
-                        className={`absolute left-6 top-12 w-0.5 h-full transition-all duration-500 ${
-                          step.done ? "bg-green-500" : "bg-gray-200"
-                        }`}
-                      />
-                    )}
-
-                    {/* Icon circle */}
-                    <div
-                      className={`relative z-10 w-12 h-12 rounded-full flex items-center justify-center text-xl transition-all duration-500 ${
-                        step.done
-                          ? "bg-green-500 text-white ring-4 ring-green-100 shadow-lg scale-110"
-                          : "bg-gray-100 text-gray-400"
-                      } ${step.animated ? "animate-pulse ring-4 ring-primary/30" : ""}`}
-                    >
-                      {step.icon}
-                    </div>
-
-                    {/* Content */}
-                    <div className="flex-1 pb-6">
-                      <div className="flex items-center gap-2 mb-1">
-                        <p
-                          className={`font-semibold transition-colors ${
-                            step.done ? "text-foreground" : "text-muted-foreground"
-                          }`}
-                        >
-                          {step.label}
-                        </p>
-                        {step.animated && (
-                          <Badge className="animate-pulse">In Progress</Badge>
+            {orderStatus !== 'cancelled' && (
+              <>
+                {/* Enhanced Animated Timeline */}
+                <Card className="p-6">
+                  <div className="flex justify-between items-center mb-4">
+                    <h3 className="font-bold">Order Timeline</h3>
+                    <Badge variant="outline">Live Updates</Badge>
+                  </div>
+                  <div className="space-y-6 relative">
+                    {[
+                      { 
+                        label: "Order Placed", 
+                        status: "pending", 
+                        done: true, 
+                        icon: "📝",
+                        time: orderData?.created_at,
+                        description: "Your order has been received"
+                      },
+                      {
+                        label: "Vendor Confirmed",
+                        status: "accepted",
+                        done: ["accepted", "preparing", "ready", "in_transit", "delivered"].includes(orderStatus),
+                        icon: "✅",
+                        time: orderData?.created_at,
+                        description: "Vendor accepted your order",
+                        animated: orderStatus === "pending"
+                      },
+                      {
+                        label: "Preparing Your Food",
+                        status: "preparing",
+                        done: ["preparing", "ready", "in_transit", "delivered"].includes(orderStatus),
+                        icon: "👨‍🍳",
+                        time: orderData?.created_at,
+                        description: "Your delicious meal is being prepared",
+                        animated: orderStatus === "preparing"
+                      },
+                      {
+                        label: "Ready for Pickup",
+                        status: "ready",
+                        done: ["ready", "in_transit", "delivered"].includes(orderStatus),
+                        icon: "📦",
+                        time: orderData?.created_at,
+                        description: "Order is ready, waiting for rider",
+                        animated: orderStatus === "ready"
+                      },
+                      {
+                        label: "Out for Delivery",
+                        status: "in_transit",
+                        done: ["in_transit", "delivered"].includes(orderStatus),
+                        icon: "🏍️",
+                        time: orderData?.created_at,
+                        description: "Rider is on the way to you",
+                        animated: orderStatus === "in_transit"
+                      },
+                      {
+                        label: "Delivered",
+                        status: "delivered",
+                        done: orderStatus === "delivered",
+                        icon: "🎉",
+                        time: orderData?.created_at,
+                        description: "Enjoy your meal!",
+                        animated: false
+                      },
+                    ].map((step, index, arr) => (
+                      <div key={index} className="flex items-start gap-4 relative">
+                        {/* Vertical connecting line */}
+                        {index < arr.length - 1 && (
+                          <div
+                            className={`absolute left-6 top-12 w-0.5 h-full transition-all duration-500 ${
+                              step.done ? "bg-green-500" : "bg-gray-200"
+                            }`}
+                          />
                         )}
+
+                        {/* Icon circle */}
+                        <div
+                          className={`relative z-10 w-12 h-12 rounded-full flex items-center justify-center text-xl transition-all duration-500 ${
+                            step.done
+                              ? "bg-green-500 text-white ring-4 ring-green-100 shadow-lg scale-110"
+                              : "bg-gray-100 text-gray-400"
+                          } ${step.animated ? "animate-pulse ring-4 ring-primary/30" : ""}`}
+                        >
+                          {step.icon}
+                        </div>
+
+                        {/* Content */}
+                        <div className="flex-1 pb-6">
+                          <div className="flex items-center gap-2 mb-1">
+                            <p
+                              className={`font-semibold transition-colors ${
+                                step.done ? "text-foreground" : "text-muted-foreground"
+                              }`}
+                            >
+                              {step.label}
+                            </p>
+                            {step.animated && (
+                              <Badge className="animate-pulse">In Progress</Badge>
+                            )}
+                          </div>
+                          <p className="text-sm text-muted-foreground mb-1">
+                            {step.description}
+                          </p>
+                          {step.done && step.time && (
+                            <p className="text-xs text-muted-foreground">
+                              {new Date(step.time).toLocaleTimeString()}
+                            </p>
+                          )}
+                        </div>
                       </div>
-                      <p className="text-sm text-muted-foreground mb-1">
-                        {step.description}
-                      </p>
-                      {step.done && step.time && (
-                        <p className="text-xs text-muted-foreground">
-                          {new Date(step.time).toLocaleTimeString()}
-                        </p>
-                      )}
+                    ))}
+                  </div>
+                </Card>
+
+                {/* Context-aware Action Buttons */}
+                {getActionButtons(orderStatus).length > 0 && (
+                  <Card className="p-4">
+                    <h3 className="font-semibold mb-3 text-sm text-muted-foreground">Quick Actions</h3>
+                    <div className="flex flex-wrap gap-2">
+                      {getActionButtons(orderStatus).map((action, index) => {
+                        const Icon = action.icon;
+                        return (
+                          <Button
+                            key={index}
+                            variant={action.variant || "outline"}
+                            size="sm"
+                            onClick={action.action}
+                            className="flex items-center gap-2"
+                          >
+                            <Icon className="w-4 h-4" />
+                            {action.label}
+                          </Button>
+                        );
+                      })}
                     </div>
-                  </div>
-                ))}
-              </div>
-            </Card>
+                  </Card>
+                )}
 
-            {/* Context-aware Action Buttons */}
-            {getActionButtons(orderStatus).length > 0 && (
-              <Card className="p-4">
-                <h3 className="font-semibold mb-3 text-sm text-muted-foreground">Quick Actions</h3>
-                <div className="flex flex-wrap gap-2">
-                  {getActionButtons(orderStatus).map((action, index) => {
-                    const Icon = action.icon;
-                    return (
-                      <Button
-                        key={index}
-                        variant={action.variant || "outline"}
-                        size="sm"
-                        onClick={action.action}
-                        className="flex items-center gap-2"
-                      >
-                        <Icon className="w-4 h-4" />
-                        {action.label}
+                {/* E-Signature for Delivery Confirmation */}
+                {orderStatus === "in_transit" && (
+                  <Card className="p-6 bg-gradient-to-r from-green-50 to-emerald-50 border-green-200">
+                    <div className="flex items-start gap-4">
+                      <div className="w-12 h-12 rounded-full bg-green-500 flex items-center justify-center flex-shrink-0">
+                        <Pen className="w-6 h-6 text-white" />
+                      </div>
+                      <div className="flex-1">
+                        <h3 className="font-bold text-lg mb-2">Ready to Receive?</h3>
+                        <p className="text-sm text-muted-foreground mb-4">
+                          When your order arrives, confirm delivery with your e-signature
+                        </p>
+                        <Button 
+                          onClick={() => setSignatureDialogOpen(true)}
+                          className="w-full"
+                        >
+                          <Pen className="w-4 h-4 mr-2" />
+                          Sign to Confirm Delivery
+                        </Button>
+                      </div>
+                    </div>
+                  </Card>
+                )}
+
+                {deliveryData?.rider_id && (
+                  <Card className="p-6">
+                    <h3 className="font-bold mb-4">Your Rider</h3>
+                    <div className="flex items-center gap-4 mb-4">
+                      <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center text-2xl">
+                        👤
+                      </div>
+                      <div>
+                        <div className="font-semibold">Rider Assigned</div>
+                        <div className="text-sm text-muted-foreground">⭐ On the way</div>
+                      </div>
+                    </div>
+                    <div className="flex gap-3">
+                      <Button variant="outline" className="flex-1">
+                        <Phone className="w-4 h-4 mr-2" />
+                        Call Rider
                       </Button>
-                    );
-                  })}
-                </div>
-              </Card>
-            )}
-
-            {/* E-Signature for Delivery Confirmation */}
-            {orderStatus === "in_transit" && (
-              <Card className="p-6 bg-gradient-to-r from-green-50 to-emerald-50 border-green-200">
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-full bg-green-500 flex items-center justify-center flex-shrink-0">
-                    <Pen className="w-6 h-6 text-white" />
-                  </div>
-                  <div className="flex-1">
-                    <h3 className="font-bold text-lg mb-2">Ready to Receive?</h3>
-                    <p className="text-sm text-muted-foreground mb-4">
-                      When your order arrives, confirm delivery with your e-signature
-                    </p>
-                    <Button 
-                      onClick={() => setSignatureDialogOpen(true)}
-                      className="w-full"
-                    >
-                      <Pen className="w-4 h-4 mr-2" />
-                      Sign to Confirm Delivery
-                    </Button>
-                  </div>
-                </div>
-              </Card>
-            )}
-
-            {deliveryData?.rider_id && (
-              <Card className="p-6">
-                <h3 className="font-bold mb-4">Your Rider</h3>
-                <div className="flex items-center gap-4 mb-4">
-                  <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center text-2xl">
-                    👤
-                  </div>
-                  <div>
-                    <div className="font-semibold">Rider Assigned</div>
-                    <div className="text-sm text-muted-foreground">⭐ On the way</div>
-                  </div>
-                </div>
-                <div className="flex gap-3">
-                  <Button variant="outline" className="flex-1">
-                    <Phone className="w-4 h-4 mr-2" />
-                    Call Rider
-                  </Button>
-                  <Button variant="outline" className="flex-1">
-                    <MessageCircle className="w-4 h-4 mr-2" />
-                    Chat
-                  </Button>
-                </div>
-              </Card>
+                      <Button variant="outline" className="flex-1">
+                        <MessageCircle className="w-4 h-4 mr-2" />
+                        Chat
+                      </Button>
+                    </div>
+                  </Card>
+                )}
+              </>
             )}
 
             <Card className="p-6">

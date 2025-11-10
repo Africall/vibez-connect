@@ -28,7 +28,7 @@ interface Order {
   order_items: OrderItem[];
   vendor_profiles?: {
     business_name?: string;
-  };
+  } | null;
 }
 
 const MyOrders = () => {
@@ -76,7 +76,13 @@ const MyOrders = () => {
   };
 
   const getStatusBadge = (status: string) => {
-    const statusConfig = {
+    const statusConfig: {
+      [key: string]: {
+        variant: "secondary" | "default" | "outline" | "destructive";
+        text: string;
+        className?: string;
+      };
+    } = {
       pending: { variant: "secondary" as const, text: "⏳ Pending" },
       accepted: { variant: "default" as const, text: "✅ Accepted" },
       preparing: { variant: "default" as const, text: "👨‍🍳 Preparing" },
@@ -84,9 +90,10 @@ const MyOrders = () => {
       out_for_delivery: { variant: "default" as const, text: "🚴 Out for Delivery" },
       delivered: { variant: "outline" as const, text: "✅ Delivered", className: "bg-success/10 text-success border-success/20" },
       rejected: { variant: "destructive" as const, text: "❌ Rejected" },
+      cancelled: { variant: "destructive" as const, text: "❌ Cancelled" },
     };
 
-    const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.pending;
+    const config = statusConfig[status] || statusConfig.pending;
     return (
       <Badge variant={config.variant} className={config.className}>
         {config.text}
@@ -96,8 +103,8 @@ const MyOrders = () => {
 
   const filterOrders = (statusFilter: string) => {
     if (statusFilter === 'all') return orders;
-    if (statusFilter === 'active') return orders.filter(order => !['delivered', 'rejected'].includes(order.status));
-    if (statusFilter === 'completed') return orders.filter(order => ['delivered', 'rejected'].includes(order.status));
+    if (statusFilter === 'active') return orders.filter(order => !['delivered', 'rejected', 'cancelled'].includes(order.status));
+    if (statusFilter === 'completed') return orders.filter(order => ['delivered', 'rejected', 'cancelled'].includes(order.status));
     return orders;
   };
 
@@ -153,7 +160,7 @@ const MyOrders = () => {
                     <p className="font-semibold">{order.vendor_profiles?.business_name ?? 'Vendor'}</p>
                     {order.order_items?.map((item, index) => (
                       <p key={index} className="text-sm text-muted-foreground">
-                        • {item.product_name ?? 'Item'} {item.quantity ? `x${item.quantity}` : null}
+                        • {item.product_name ?? 'Item'} {item.quantity ? `x${item.quantity}` : ''}
                       </p>
                     ))}
                   </div>
@@ -197,7 +204,7 @@ const MyOrders = () => {
                     <p className="font-semibold">{order.vendor_profiles?.business_name ?? 'Vendor'}</p>
                     {order.order_items?.map((item, index) => (
                       <p key={index} className="text-sm text-muted-foreground">
-                        • {item.product_name ?? 'Item'} {item.quantity ? `x${item.quantity}` : null}
+                        • {item.product_name ?? 'Item'} {item.quantity ? `x${item.quantity}` : ''}
                       </p>
                     ))}
                   </div>
@@ -241,7 +248,7 @@ const MyOrders = () => {
                     <p className="font-semibold">{order.vendor_profiles?.business_name ?? 'Vendor'}</p>
                     {order.order_items?.map((item, index) => (
                       <p key={index} className="text-sm text-muted-foreground">
-                        • {item.product_name ?? 'Item'} {item.quantity ? `x${item.quantity}` : null}
+                        • {item.product_name ?? 'Item'} {item.quantity ? `x${item.quantity}` : ''}
                       </p>
                     ))}
                   </div>
