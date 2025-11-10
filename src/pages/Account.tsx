@@ -132,8 +132,7 @@ const Account = () => {
   const stats = [
     { label: "Total Orders", value: profile?.totalOrders || 0 },
     { label: "Member Since", value: "Jan 2025" },
-    { label: "Loyalty Points", value: profile?.loyaltyPoints || 0 },
-    { label: "Money Saved", value: `KSh ${profile?.totalSpent?.toLocaleString() || 0}` },
+    // Removed Loyalty Points and Money Saved per customer-side requirements
   ];
 
   const links = [

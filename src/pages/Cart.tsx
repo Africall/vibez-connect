@@ -317,9 +317,7 @@ const Cart = () => {
                         KSh {group.deliveryFee}
                       </span>
                     </div>
-                    {actualDeliveryFee === 0 && (
-                      <div className="text-sm text-success">🎁 Free delivery applied!</div>
-                    )}
+                    {/* Free delivery message removed per requirement */}
                   </div>
 
                   <div className="pt-4 border-t flex justify-between items-center mb-4">
@@ -327,9 +325,7 @@ const Cart = () => {
                     <span className="text-2xl font-bold text-primary">KSh {groupTotal}</span>
                   </div>
 
-                  <div className="text-sm text-muted-foreground mb-4">
-                    💚 You'll earn {loyaltyPoints} points with this order
-                  </div>
+                  {/* Loyalty points prompt removed from cart page per requirement */}
 
                   <Link to="/checkout">
                     <Button className="w-full" size="lg">

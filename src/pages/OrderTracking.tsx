@@ -838,9 +838,85 @@ const OrderTracking = () => {
               <Button variant="outline" className="flex-1" asChild>
                 <Link to="/vendor/traditional-stews">Order Again</Link>
               </Button>
-              <Button variant="outline" className="flex-1">
-                View Receipt
-              </Button>
+                <Button
+                  variant="outline"
+                  className="flex-1"
+                  onClick={() => {
+                    // generate a printable receipt in a new window
+                    const receiptWindow = window.open("", "_blank", "noopener,noreferrer,width=600,height=800");
+                    if (!receiptWindow) {
+                      toast.error("Could not open receipt window");
+                      return;
+                    }
+
+                    const items = (orderData?.order_items || orderData?.items || []) as OrderItem[];
+                    const itemsHtml = items
+                      .map(
+                        (it) =>
+                          `<tr><td style=\"padding:6px 8px\">${it.quantity} x ${it.product_name}</td><td style=\"padding:6px 8px;text-align:right\">KSh ${it.price}</td></tr>`
+                      )
+                      .join("");
+
+                    const subtotal = orderData ? orderData.total_amount - (deliveryData?.delivery_fee || 0) : 0;
+                    const deliveryFee = deliveryData?.delivery_fee ?? 0;
+                    const total = orderData?.total_amount ?? 0;
+
+                    const html = `
+                      <html>
+                        <head>
+                          <title>Receipt - Order ${orderId}</title>
+                          <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\" />
+                          <style>
+                            body{font-family:Arial,Helvetica,sans-serif;padding:20px;color:#111}
+                            .header{display:flex;justify-content:space-between;align-items:center}
+                            h1{font-size:20px;margin:0}
+                            table{width:100%;border-collapse:collapse;margin-top:16px}
+                            td{border-bottom:1px solid #eee}
+                            .summary{margin-top:12px}
+                            .right{text-align:right}
+                            .print-btn{display:inline-block;margin-top:16px;padding:8px 12px;border-radius:6px;background:#111;color:#fff;text-decoration:none}
+                          </style>
+                        </head>
+                        <body>
+                          <div class=\"header\">
+                            <div>
+                              <h1>Receipt</h1>
+                              <div>Order #: ${orderId}</div>
+                              <div>${new Date().toLocaleString()}</div>
+                            </div>
+                            <div style=\"text-align:right\">
+                              <div>${orderData?.vendor_name ?? ''}</div>
+                              <div style=\"font-size:12px;color:#666\">Delivery Address</div>
+                              <div style=\"font-size:12px;color:#666\">${orderData?.delivery_address ?? ''}</div>
+                            </div>
+                          </div>
+
+                          <table role=\"presentation\">
+                            <tbody>
+                              ${itemsHtml}
+                            </tbody>
+                          </table>
+
+                          <div class=\"summary\">
+                            <div style=\"display:flex;justify-content:space-between;padding:6px 0\"><div>Subtotal</div><div>KSh ${subtotal}</div></div>
+                            <div style=\"display:flex;justify-content:space-between;padding:6px 0\"><div>Delivery Fee</div><div>KSh ${deliveryFee}</div></div>
+                            <div style=\"display:flex;justify-content:space-between;padding:10px 0;font-weight:bold;border-top:1px solid #ddd\"><div>Total</div><div>KSh ${total}</div></div>
+                          </div>
+
+                          <div style=\"margin-top:10px;font-size:12px;color:#666\">Payment Method: M-PESA (Paid)</div>
+
+                          <a href=\"#\" onclick=\"window.print();return false;\" class=\"print-btn\">Print / Save PDF</a>
+                        </body>
+                      </html>
+                    `;
+
+                    receiptWindow.document.open();
+                    receiptWindow.document.write(html);
+                    receiptWindow.document.close();
+                  }}
+                >
+                  View Receipt
+                </Button>
             </div>
           </div>
         ) : (
