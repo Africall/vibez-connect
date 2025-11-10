@@ -34,6 +34,7 @@ import RiderProfile from "./pages/rider/RiderProfile";
 import PendingApproval from "./pages/PendingApproval";
 import ApartmentSelection from "./pages/ApartmentSelection";
 import Home from "./pages/Home";
+import MtaaLoopMart from "./pages/MtaaLoopMart";
 import VendorDetail from "./pages/VendorDetail";
 import VendorHome from "./pages/vendor/VendorHome";
 import VendorCategory from "./pages/vendor/VendorCategory";
@@ -164,6 +165,11 @@ const App = () => (
             <Route path="/home" element={
               <ProtectedRoute>
                 <Home />
+              </ProtectedRoute>
+            } />
+            <Route path="/mtaaloop-mart" element={
+              <ProtectedRoute>
+                <MtaaLoopMart />
               </ProtectedRoute>
             } />
             <Route path="/cart" element={
