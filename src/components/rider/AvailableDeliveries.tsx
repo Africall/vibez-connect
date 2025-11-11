@@ -40,12 +40,12 @@ export function AvailableDeliveries({ onDeliveryAccepted, isOnline = true }: Ava
     }
   }, [isOnline, loadDeliveries]);
 
-  const handleAccept = async (deliveryId: string) => {
+  const handleAccept = async (deliveryId: string, type: 'normal' | 'premium') => {
     if (accepting) return;
     setAccepting(deliveryId);
 
     try {
-      await acceptDelivery(deliveryId);
+      await acceptDelivery(deliveryId, type);
       toast.success('Delivery accepted successfully!');
       await loadDeliveries();
       onDeliveryAccepted?.();
@@ -115,8 +115,7 @@ export function AvailableDeliveries({ onDeliveryAccepted, isOnline = true }: Ava
         ) : (
           <div className="space-y-4">
             {deliveries.map((delivery) => {
-              // orders can be null because of RLS
-              const order = delivery.orders;
+              const { order, type } = delivery;
               const customer = order?.customer;
               const vendor = order?.vendor;
 
@@ -136,8 +135,8 @@ export function AvailableDeliveries({ onDeliveryAccepted, isOnline = true }: Ava
                   <div className="flex items-start justify-between mb-3">
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-2">
-                        <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
-                          #{order?.order_number ?? 'N/A'}
+                        <Badge variant={type === 'premium' ? 'destructive' : 'outline'} className={type === 'premium' ? "bg-red-50 text-red-700 border-red-200" : "bg-blue-50 text-blue-700 border-blue-200"}>
+                          {type === 'premium' ? 'Premium' : `#${order?.order_number ?? 'N/A'}`}
                         </Badge>
                         <span className="text-xs text-gray-500 flex items-center gap-1">
                           <Clock className="h-3 w-3" />
@@ -162,8 +161,10 @@ export function AvailableDeliveries({ onDeliveryAccepted, isOnline = true }: Ava
                         </div>
 
                         <div className="text-gray-600">
-                          <span className="font-medium">Vendor:</span>{' '}
-                          {vendor?.business_name ?? 'N/A'}
+                          <span className="font-medium">
+                            {type === 'premium' ? 'Pickup:' : 'Vendor:'}
+                          </span>{' '}
+                          {type === 'premium' ? 'MtaaLoop Mart' : (vendor?.business_name ?? 'N/A')}
                         </div>
                       </div>
                     </div>
@@ -171,7 +172,7 @@ export function AvailableDeliveries({ onDeliveryAccepted, isOnline = true }: Ava
 
                   <div className="flex justify-end pt-3 border-t">
                     <Button
-                      onClick={() => handleAccept(delivery.id)}
+                      onClick={() => handleAccept(delivery.id, delivery.type)}
                       disabled={accepting === delivery.id}
                       className="gap-2"
                     >

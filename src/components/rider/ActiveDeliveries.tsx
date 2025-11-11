@@ -2,7 +2,8 @@ import { useEffect, useState, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { Badge } from '../../components/ui/badge';
-import { Clock, Eye, Check, X, Phone, MessageSquare, MapPin, Navigation, Package } from 'lucide-react';
+import { Clock, Eye, Check, X, Phone, MessageSquare, MapPin, Navigation, Package, ShoppingCart } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '../../components/ui/dialog';
 import { fetchActiveDeliveries, getRiderProfileId, updateDeliveryStatus, type ActiveDelivery } from '../../lib/riderDeliveries';
 import { toast } from 'sonner';
 import { ErrorResponse } from '@/types/common';
@@ -16,6 +17,7 @@ export function ActiveDeliveries({ riderId }: ActiveDeliveriesProps) {
   const [loading, setLoading] = useState(true);
   const [riderProfileId, setRiderProfileId] = useState<string | null>(riderId || null);
   const [updating, setUpdating] = useState<string | null>(null);
+  const [selectedDelivery, setSelectedDelivery] = useState<ActiveDelivery | null>(null);
 
   const loadDeliveries = useCallback(async () => {
     try {
@@ -40,12 +42,12 @@ export function ActiveDeliveries({ riderId }: ActiveDeliveriesProps) {
     loadDeliveries();
   }, [riderId, loadDeliveries]);
 
-  const handleStatusUpdate = async (deliveryId: string, nextStatus: string) => {
+  const handleStatusUpdate = async (deliveryId: string, nextStatus: string, type: 'normal' | 'premium') => {
     if (updating) return;
     setUpdating(deliveryId);
 
     try {
-      await updateDeliveryStatus(deliveryId, nextStatus);
+      await updateDeliveryStatus(deliveryId, nextStatus, type);
       toast.success(`Delivery status updated to ${nextStatus.replace('_', ' ').toUpperCase()}`);
       // Refresh the list
       await loadDeliveries();
@@ -60,12 +62,24 @@ export function ActiveDeliveries({ riderId }: ActiveDeliveriesProps) {
   const getStatusInfo = (status: string) => {
     const configs: Record<string, { icon: string; color: string; label: string }> = {
       assigned: { icon: '📦', color: 'bg-blue-50 text-blue-700 border-blue-200', label: 'ASSIGNED' },
-      picked: { icon: '📦', color: 'bg-green-50 text-green-700 border-green-200', label: 'PICKED UP' }
+      picked: { icon: '📦', color: 'bg-green-50 text-green-700 border-green-200', label: 'PICKED UP' },
+      shopping: { icon: '🛒', color: 'bg-yellow-50 text-yellow-700 border-yellow-200', label: 'SHOPPING' },
+      purchased: { icon: '🛍️', color: 'bg-indigo-50 text-indigo-700 border-indigo-200', label: 'PURCHASED' },
+      transit: { icon: '🏍️', color: 'bg-purple-50 text-purple-700 border-purple-200', label: 'IN TRANSIT' }
     };
     return configs[status] || configs.assigned;
   };
 
-  const getNextAction = (status: string) => {
+  const getNextAction = (status: string, type: 'normal' | 'premium') => {
+    if (type === 'premium') {
+      const actions: Record<string, { label: string; nextStatus: string; icon: string }> = {
+        assigned: { label: 'Start Shopping', nextStatus: 'shopping', icon: '🛒' },
+        shopping: { label: 'Purchased', nextStatus: 'purchased', icon: '🛍️' },
+        purchased: { label: 'In Transit', nextStatus: 'transit', icon: '🏍️' },
+        transit: { label: 'Mark as Delivered', nextStatus: 'delivered', icon: '✅' }
+      };
+      return actions[status];
+    }
     const actions: Record<string, { label: string; nextStatus: string; icon: string }> = {
       assigned: { label: 'Picked Up', nextStatus: 'picked', icon: '📦' },
       picked: { label: 'Mark as Delivered', nextStatus: 'delivered', icon: '✅' }
@@ -113,14 +127,15 @@ export function ActiveDeliveries({ riderId }: ActiveDeliveriesProps) {
       ) : (
         <div className="grid gap-4">
           {deliveries.map((delivery) => {
+            const { order, type } = delivery;
             const statusInfo = getStatusInfo(delivery.status);
-            const nextAction = getNextAction(delivery.status);
+            const nextAction = getNextAction(delivery.status, type);
             const customerName =
-              delivery.orders.customer?.first_name ??
-              delivery.orders.customer?.last_name ??
-              delivery.orders.customer?.email ??
+              order.customer?.first_name ??
+              order.customer?.last_name ??
+              order.customer?.email ??
               "Customer";
-            const itemsText = delivery.orders.order_items.map(item =>
+            const itemsText = order.order_items.map(item =>
               `${item.product_name} x${item.quantity}`
             ).join(', ');
 
@@ -133,7 +148,8 @@ export function ActiveDeliveries({ riderId }: ActiveDeliveriesProps) {
                         <Badge className={statusInfo.color}>
                           {statusInfo.icon} {statusInfo.label}
                         </Badge>
-                        <span className="text-sm font-medium">#{delivery.orders.order_number}</span>
+                        {type === 'premium' && <Badge variant="destructive">Premium</Badge>}
+                        <span className="text-sm font-medium">#{order.order_number}</span>
                         <span className="text-xs text-gray-500 flex items-center gap-1">
                           <Clock className="h-3 w-3" />
                           {getTimeAgo(delivery.created_at)}
@@ -154,12 +170,12 @@ export function ActiveDeliveries({ riderId }: ActiveDeliveriesProps) {
                             <MapPin className="h-4 w-4 text-gray-400 mt-0.5" />
                             <div>
                               <div className="text-gray-900 font-medium">Delivery Address</div>
-                              <div className="text-gray-600 text-sm">{delivery.orders.delivery_address}</div>
+                              <div className="text-gray-600 text-sm">{order.delivery_address}</div>
                             </div>
                           </div>
 
                           <div className="text-gray-600">
-                            <span className="font-medium">Vendor:</span> {delivery.orders.vendor?.business_name}
+                            <span className="font-medium">Vendor:</span> {order.vendor?.business_name}
                           </div>
                         </div>
 
@@ -169,12 +185,12 @@ export function ActiveDeliveries({ riderId }: ActiveDeliveriesProps) {
                           </div>
 
                           <div className="font-semibold text-base">
-                            Order Total: KES {Number(delivery.orders.total_amount).toLocaleString()}
+                            Order Total: KES {Number(order.total_amount).toLocaleString()}
                           </div>
 
-                          {delivery.orders.customer_notes && (
+                          {order.customer_notes && (
                             <div className="text-gray-600">
-                              <span className="font-medium">Notes:</span> {delivery.orders.customer_notes}
+                              <span className="font-medium">Notes:</span> {order.customer_notes}
                             </div>
                           )}
                         </div>
@@ -186,7 +202,7 @@ export function ActiveDeliveries({ riderId }: ActiveDeliveriesProps) {
                     {nextAction && (
                       <Button
                         size="sm"
-                        onClick={() => handleStatusUpdate(delivery.id, nextAction.nextStatus)}
+                        onClick={() => handleStatusUpdate(delivery.id, nextAction.nextStatus, type)}
                         disabled={updating === delivery.id}
                         className="gap-2 bg-blue-600 hover:bg-blue-700"
                       >
@@ -213,7 +229,7 @@ export function ActiveDeliveries({ riderId }: ActiveDeliveriesProps) {
                       Message Customer
                     </Button>
 
-                    <Button size="sm" variant="outline" className="gap-1">
+                    <Button size="sm" variant="outline" className="gap-1" onClick={() => setSelectedDelivery(delivery)}>
                       <Eye className="h-4 w-4" />
                       View Details
                     </Button>
@@ -224,6 +240,37 @@ export function ActiveDeliveries({ riderId }: ActiveDeliveriesProps) {
           })}
         </div>
       )}
+
+      <Dialog open={!!selectedDelivery} onOpenChange={() => setSelectedDelivery(null)}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Order Details</DialogTitle>
+            <DialogDescription>
+              Review the items for this delivery.
+            </DialogDescription>
+          </DialogHeader>
+          {selectedDelivery && (
+            <div className="py-4">
+              <div className="space-y-2 mb-4">
+                <p><strong>Customer:</strong> {selectedDelivery.order.customer?.first_name} {selectedDelivery.order.customer?.last_name}</p>
+                <p><strong>Address:</strong> {selectedDelivery.order.delivery_address}</p>
+                {selectedDelivery.order.customer_notes && <p><strong>Notes:</strong> {selectedDelivery.order.customer_notes}</p>}
+              </div>
+              <div className="border-t pt-4">
+                <h4 className="font-semibold mb-2 flex items-center gap-2"><ShoppingCart className="h-4 w-4" /> Items to Deliver</h4>
+                <ul className="list-disc pl-5 space-y-1">
+                  {selectedDelivery.order.order_items.map((item, index) => (
+                    <li key={index}>{item.product_name} x <strong>{item.quantity}</strong></li>
+                  ))}
+                </ul>
+              </div>
+              <div className="border-t pt-4 mt-4 text-right">
+                <p className="font-bold text-lg">Total: KES {Number(selectedDelivery.order.total_amount).toLocaleString()}</p>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

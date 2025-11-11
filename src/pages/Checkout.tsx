@@ -154,6 +154,15 @@ const Checkout = () => {
 
       if (itemError) throw itemError;
 
+      // Create a premium delivery record
+      const { error: deliveryError } = await supabase.from('premium_deliveries').insert({
+        premium_order_id: newOrder.id,
+        status: 'pending',
+        rider_reimbursement: baseAmount,
+      });
+
+      if (deliveryError) throw deliveryError;
+
       toast.success("Premium order placed successfully!");
       // Clear only the premium items from the cart
       premiumItems.forEach(item => removeItem(item.id));

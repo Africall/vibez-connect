@@ -431,9 +431,9 @@ const OrderTracking = () => {
     if (isPremium) {
       switch (status) {
         case "pending": setProgress(10); break;
-        case "confirmed": setProgress(25); break;
-        case "rider_assigned": setProgress(50); break;
-        case "purchased": setProgress(75); break;
+        case "assigned": setProgress(25); break;
+        case "rider_shopping": setProgress(50); break;
+        case "purchased_at_carrefour": setProgress(75); break;
         case "in_transit": setProgress(90); break;
         case "delivered": setProgress(100); setIsDelivered(true); break;
         default: setProgress(0);
@@ -455,9 +455,9 @@ const OrderTracking = () => {
     if (isPremium) {
       switch (status) {
         case "pending": return "Order Placed";
-        case "confirmed": return "Order Confirmed";
-        case "rider_assigned": return "Rider Found";
-        case "purchased": return "Shopping Complete";
+        case "assigned": return "Rider Found";
+        case "rider_shopping": return "Rider is Shopping";
+        case "purchased_at_carrefour": return "Shopping Complete";
         case "in_transit": return "Out for Delivery";
         case "delivered": return "Delivered";
         case "cancelled": return "Order Cancelled";
@@ -1089,8 +1089,9 @@ const OrderTracking = () => {
                   <div className="space-y-6 relative">
                     {(orderData.isPremium ? [
                       { label: "Order Placed", status: "pending", done: true, icon: "📝", description: "Your order has been received" },
-                      { label: "Rider Found", status: "rider_assigned", done: ["rider_assigned", "purchased", "in_transit", "delivered"].includes(orderStatus), icon: "🚴", description: "A rider has been assigned" },
-                      { label: "Shopping", status: "purchased", done: ["purchased", "in_transit", "delivered"].includes(orderStatus), icon: "🛒", description: "Rider is shopping for your items" },
+                      { label: "Rider Found", status: "rider_assigned", done: ["rider_assigned", "rider_shopping", "purchased_at_carrefour", "in_transit", "delivered"].includes(orderStatus), icon: "🚴", description: "A rider has been assigned" },
+                      { label: "Shopping", status: "rider_shopping", done: ["rider_shopping", "purchased_at_carrefour", "in_transit", "delivered"].includes(orderStatus), icon: "🛒", description: "Rider is shopping for your items" },
+                      { label: "Purchased", status: "purchased_at_carrefour", done: ["purchased_at_carrefour", "in_transit", "delivered"].includes(orderStatus), icon: "🛍️", description: "Rider has purchased your items" },
                       { label: "Out for Delivery", status: "in_transit", done: ["in_transit", "delivered"].includes(orderStatus), icon: "🏍️", description: "Your order is on the way" },
                       { label: "Delivered", status: "delivered", done: orderStatus === "delivered", icon: "🎉", description: "Enjoy your items!" },
                     ] : [

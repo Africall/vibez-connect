@@ -6,11 +6,11 @@ import { supabase } from '../integrations/supabase/client';
 export interface AvailableDelivery {
   id: string;
   status: string;
-  order_id: string;
   created_at: string;
-  orders: {
+  type: 'normal' | 'premium';
+  order: {
     id: string;
-    order_number: string;
+    order_number?: string; // Not available on premium orders
     delivery_address: string;
     customer: {
       first_name: string | null;
@@ -18,7 +18,7 @@ export interface AvailableDelivery {
       phone: string;
       email: string;
     };
-    vendor: {
+    vendor?: { // Not available on premium orders
       business_name: string;
       business_phone: string;
     };
@@ -29,9 +29,10 @@ export interface ActiveDelivery {
   id: string;
   status: string;
   created_at: string;
-  orders: {
+  type: 'normal' | 'premium';
+  order: {
     id: string;
-    order_number: string;
+    order_number?: string;
     status: string;
     total_amount: number;
     delivery_address: string;
@@ -47,46 +48,119 @@ export interface ActiveDelivery {
       product_name: string;
       quantity: number;
     }>;
-    vendor: {
+    vendor?: {
       business_name: string;
       business_phone: string;
     };
   };
 }
 
-export async function fetchAvailableDeliveries(): Promise<AvailableDelivery[]> {
-  const { data, error } = await supabase
-    .from("deliveries")
-    .select(`
-      id,
-      status,
-      order_id,
-      created_at,
-      orders (
+async function fetchNormalDeliveries(): Promise<AvailableDelivery[]> {
+  try {
+    const { data, error } = await supabase
+      .from("deliveries")
+      .select(`
         id,
-        order_number,
-        delivery_address,
+        status,
+        created_at,
+        orders (
+          id,
+          order_number,
+          delivery_address,
         customer:app_users (
           first_name,
           last_name,
           phone,
           email
         ),
-        vendor:vendor_profiles (
-          business_name,
-          business_phone
+          vendor:vendor_profiles (
+            business_name,
+            business_phone
+          )
         )
-      )
-    `)
-    .eq("status", "pending")
-    .is("rider_id", null)
-    .order("created_at", { ascending: false });
+      `)
+      .eq("status", "pending")
+      .is("rider_id", null);
 
-  if (error) throw error;
-  return data || [];
+    if (error) throw error;
+    
+    return data.map(d => {
+      const orderData = Array.isArray(d.orders) ? d.orders[0] : d.orders;
+      return {
+        id: d.id,
+        status: d.status,
+        created_at: d.created_at,
+        type: 'normal',
+        order: {
+          ...orderData,
+          customer: Array.isArray(orderData.customer) ? orderData.customer[0] : orderData.customer,
+          vendor: Array.isArray(orderData.vendor) ? orderData.vendor[0] : orderData.vendor,
+        }
+      };
+    }) || [];
+  } catch (error) {
+    console.error("Error fetching normal deliveries:", error);
+    throw error;
+  }
 }
 
-export async function fetchActiveDeliveries(riderProfileId: string): Promise<ActiveDelivery[]> {
+async function fetchPremiumDeliveries(): Promise<AvailableDelivery[]> {
+  try {
+    const { data, error } = await supabase
+      .from("premium_deliveries")
+      .select(`
+        id,
+        status,
+        created_at,
+        premium_orders (
+          id,
+          delivery_address,
+          customer:app_users (
+            first_name,
+            last_name,
+            phone,
+            email
+          )
+        )
+      `)
+      .eq("status", "pending")
+      .is("rider_id", null);
+    
+    if (error) throw error;
+
+    return data.map(d => {
+      const orderData = Array.isArray(d.premium_orders) ? d.premium_orders[0] : d.premium_orders;
+      return {
+        id: d.id,
+        status: d.status,
+        created_at: d.created_at,
+        type: 'premium',
+        order: {
+          ...orderData,
+          customer: Array.isArray(orderData.customer) ? orderData.customer[0] : orderData.customer,
+        }
+      };
+    }) || [];
+  } catch (error) {
+    console.error("Error fetching premium deliveries:", error);
+    throw error;
+  }
+}
+
+export async function fetchAvailableDeliveries(): Promise<AvailableDelivery[]> {
+  const [normalDeliveries, premiumDeliveries] = await Promise.all([
+    fetchNormalDeliveries(),
+    fetchPremiumDeliveries(),
+  ]);
+
+  const allDeliveries = [...normalDeliveries, ...premiumDeliveries];
+
+  allDeliveries.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+
+  return allDeliveries;
+}
+
+async function fetchActiveNormalDeliveries(riderProfileId: string): Promise<ActiveDelivery[]> {
   const { data, error } = await supabase
     .from("deliveries")
     .select(`
@@ -118,19 +192,90 @@ export async function fetchActiveDeliveries(riderProfileId: string): Promise<Act
       )
     `)
     .eq("rider_id", riderProfileId)
-    .in("status", ["assigned", "picked"])
-    .order("created_at", { ascending: false });
+    .in("status", ["assigned", "picked"]);
 
   if (error) throw error;
-  return data || [];
+  
+  return data.map(d => {
+    const orderData = Array.isArray(d.orders) ? d.orders[0] : d.orders;
+    return {
+      id: d.id,
+      status: d.status,
+      created_at: d.created_at,
+      type: 'normal',
+      order: {
+        ...orderData,
+        customer: Array.isArray(orderData.customer) ? orderData.customer[0] : orderData.customer,
+        vendor: Array.isArray(orderData.vendor) ? orderData.vendor[0] : orderData.vendor,
+      }
+    };
+  }) || [];
 }
 
-export async function acceptDelivery(deliveryId: string): Promise<void> {
-  // 1. Get current user
+async function fetchActivePremiumDeliveries(riderProfileId: string): Promise<ActiveDelivery[]> {
+  const { data, error } = await supabase
+    .from("premium_deliveries")
+    .select(`
+      id,
+      status,
+      created_at,
+      premium_orders (
+        id,
+        status,
+        total_amount,
+        delivery_address,
+        customer_notes,
+        created_at,
+        customer:app_users (
+          first_name,
+          last_name,
+          phone,
+          email
+        ),
+        premium_order_items (
+          product_name,
+          quantity
+        )
+      )
+    `)
+    .eq("rider_id", riderProfileId)
+    .in("status", ["assigned", "shopping", "purchased", "transit"]);
+
+  if (error) throw error;
+
+  return data.map(d => {
+    const orderData = Array.isArray(d.premium_orders) ? d.premium_orders[0] : d.premium_orders;
+    return {
+      id: d.id,
+      status: d.status,
+      created_at: d.created_at,
+      type: 'premium',
+      order: {
+        ...orderData,
+        order_items: orderData.premium_order_items,
+        customer: Array.isArray(orderData.customer) ? orderData.customer[0] : orderData.customer,
+      }
+    };
+  }) || [];
+}
+
+export async function fetchActiveDeliveries(riderProfileId: string): Promise<ActiveDelivery[]> {
+  const [normalDeliveries, premiumDeliveries] = await Promise.all([
+    fetchActiveNormalDeliveries(riderProfileId),
+    fetchActivePremiumDeliveries(riderProfileId),
+  ]);
+
+  const allDeliveries = [...normalDeliveries, ...premiumDeliveries];
+
+  allDeliveries.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+
+  return allDeliveries;
+}
+
+export async function acceptDelivery(deliveryId: string, type: 'normal' | 'premium'): Promise<void> {
   const { data: userData, error: userErr } = await supabase.auth.getUser();
   if (userErr || !userData.user) throw new Error("Not authenticated");
 
-  // 2. Get rider profile
   const { data: riderProfile, error: riderErr } = await supabase
     .from("rider_profiles")
     .select("id")
@@ -139,9 +284,10 @@ export async function acceptDelivery(deliveryId: string): Promise<void> {
 
   if (riderErr || !riderProfile) throw new Error("Rider profile not found");
 
-  // 3. Update delivery to assign to this rider
+  const tableName = type === 'normal' ? 'deliveries' : 'premium_deliveries';
+
   const { error: updateErr } = await supabase
-    .from("deliveries")
+    .from(tableName)
     .update({
       rider_id: riderProfile.id,
       status: "assigned"
@@ -151,11 +297,10 @@ export async function acceptDelivery(deliveryId: string): Promise<void> {
   if (updateErr) throw updateErr;
 }
 
-export async function updateDeliveryStatus(deliveryId: string, nextStatus: string): Promise<void> {
-  // Update delivery status
-  // The database trigger will automatically sync the order status
+export async function updateDeliveryStatus(deliveryId: string, nextStatus: string, type: 'normal' | 'premium'): Promise<void> {
+  const tableName = type === 'normal' ? 'deliveries' : 'premium_deliveries';
   const { error } = await supabase
-    .from("deliveries")
+    .from(tableName)
     .update({ status: nextStatus })
     .eq("id", deliveryId);
 

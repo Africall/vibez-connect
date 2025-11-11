@@ -102,16 +102,17 @@ export async function getRiderStats(riderId: string): Promise<RiderStats> {
     const monthlyEarnings = monthlyDeliveries.reduce((sum, d) => sum + (d.delivery_fee || 0), 0);
 
     // Get average rating
-    const { data: ratings, error: ratingsError } = await supabase
-      .from('rider_ratings')
-      .select('stars')
-      .eq('rider_id', riderId);
+    // const { data: ratings, error: ratingsError } = await supabase
+    //   .from('rider_ratings')
+    //   .select('stars')
+    //   .eq('rider_id', riderId);
 
-    if (ratingsError) throw ratingsError;
+    // if (ratingsError) throw ratingsError;
 
-    const averageRating = ratings && ratings.length > 0
-      ? ratings.reduce((sum, r) => sum + r.stars, 0) / ratings.length
-      : 0;
+    // const averageRating = ratings && ratings.length > 0
+    //   ? ratings.reduce((sum, r) => sum + r.stars, 0) / ratings.length
+    //   : 0;
+    const averageRating = 0;
 
     // Get wallet balance
     const { data: wallet, error: walletError } = await supabase
@@ -266,16 +267,17 @@ export async function getRiderInsights(riderId: string): Promise<InsightsData> {
     const peakHours = peakHour ? `${peakHour}:00-${parseInt(peakHour) + 2}:00` : '12-2 PM';
 
     // Get ratings
-    const { data: ratings, error: ratingsError } = await supabase
-      .from('rider_ratings')
-      .select('stars')
-      .eq('rider_id', riderId);
+    // const { data: ratings, error: ratingsError } = await supabase
+    //   .from('rider_ratings')
+    //   .select('stars')
+    //   .eq('rider_id', riderId);
 
-    if (ratingsError) throw ratingsError;
+    // if (ratingsError) throw ratingsError;
 
-    const rating = ratings && ratings.length > 0
-      ? ratings.reduce((sum, r) => sum + r.stars, 0) / ratings.length
-      : 4.5;
+    // const rating = ratings && ratings.length > 0
+    //   ? ratings.reduce((sum, r) => sum + r.stars, 0) / ratings.length
+    //   : 4.5;
+    const rating = 4.5;
 
     // Calculate weekly/monthly stats
     const now = new Date();
