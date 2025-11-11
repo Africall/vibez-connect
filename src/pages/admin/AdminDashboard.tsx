@@ -14,7 +14,8 @@ import {
   UserCog,
   CheckCircle,
   XCircle,
-  MessageSquare
+  MessageSquare,
+  ShoppingCart
 } from 'lucide-react';
 
 export default function AdminDashboard() {
@@ -300,6 +301,22 @@ export default function AdminDashboard() {
               <CardContent>
                 <p className="text-sm text-muted-foreground">
                   Assign unassigned support chats to admins
+                </p>
+              </CardContent>
+            </Link>
+          </Card>
+
+          <Card className="hover:shadow-lg transition-shadow cursor-pointer">
+            <Link to="/admin/manage-mtaaloop-mart">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <ShoppingCart className="h-5 w-5" />
+                  MtaaLoop Mart
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">
+                  Manage products in the MtaaLoop Mart
                 </p>
               </CardContent>
             </Link>

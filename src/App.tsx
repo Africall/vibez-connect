@@ -27,6 +27,7 @@ import EstateApprovals from "./pages/admin/EstateApprovals";
 import EstateManagement from "./pages/admin/EstateManagement";
 import RiderApprovals from "./pages/admin/RiderApprovals";
 import AdminLiveChatAssign from "./pages/AdminLiveChatAssign";
+import ManageMtaaLoopMart from "./pages/admin/ManageMtaaLoopMart";
 
 // Role-specific dashboards
 import RiderDashboard from "./pages/rider/RiderDashboard";
@@ -367,6 +368,12 @@ const App = () => (
             <Route path="/admin/rider-approvals" element={
               <ProtectedRoute requiredRole="admin">
                 <RiderApprovals />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/admin/manage-mtaaloop-mart" element={
+              <ProtectedRoute requiredRole="admin">
+                <ManageMtaaLoopMart />
               </ProtectedRoute>
             } />
 
