@@ -33,6 +33,7 @@ interface ProfileData {
   totalOrders?: number;
   totalSpent?: number;
   avatarUrl?: string;
+  memberSince?: string;
 }
 
 const Account = () => {
@@ -81,15 +82,34 @@ const Account = () => {
           console.error("Profile fetch error:", profileError);
         }
 
+        const { data: ordersData, error: ordersError } = await supabase
+          .from("orders")
+          .select("id", { count: "exact" })
+          .eq("customer_id", user.id)
+          .eq("status", "delivered");
+
+        if (ordersError) {
+          console.error("Error fetching delivered orders:", ordersError);
+        }
+
+        const totalDeliveredOrders = ordersData?.length ?? 0;
+        const memberSinceDate = user?.created_at
+          ? new Date(user.created_at).toLocaleDateString("en-US", {
+              month: "short",
+              year: "numeric",
+            })
+          : "";
+
         if (customerProfile) {
           setProfile({
             name: customerProfile.full_name,
             email: user.email ?? "",
             phone: customerProfile.phone || undefined,
             loyaltyPoints: customerProfile.loyalty_points || 0,
-            totalOrders: customerProfile.total_orders || 0,
+            totalOrders: totalDeliveredOrders,
             totalSpent: customerProfile.total_spent || 0,
             avatarUrl: customerProfile.avatar_url || undefined,
+            memberSince: memberSinceDate,
           });
         } else {
           // Fallback to user metadata if profile doesn't exist yet
@@ -110,8 +130,9 @@ const Account = () => {
             email: user.email ?? "",
             phone,
             loyaltyPoints: 0,
-            totalOrders: 0,
+            totalOrders: totalDeliveredOrders,
             totalSpent: 0,
+            memberSince: memberSinceDate,
           });
         }
       } catch (err) {
@@ -130,8 +151,8 @@ const Account = () => {
   }, [navigate, toast]);
 
   const stats = [
-    { label: "Total Orders", value: profile?.totalOrders || 0 },
-    { label: "Member Since", value: "Jan 2025" },
+    { label: "Total Orders", value: profile?.totalOrders ?? 0 },
+    { label: "Member Since", value: profile?.memberSince ?? "..." },
     // Removed Loyalty Points and Money Saved per customer-side requirements
   ];
 
@@ -159,10 +180,6 @@ const Account = () => {
           </Link>
           <h1 className="text-3xl font-bold">👤 Account</h1>
         </div>
-
-        <Button onClick={() => navigate('/support')} className="mb-6" variant="default">
-          Live Support
-        </Button>
 
         <Card className="p-6 mb-6">
           <div className="flex items-center gap-4 mb-4">
@@ -208,11 +225,17 @@ const Account = () => {
 
         <div className="space-y-2">
           <h3 className="font-semibold mb-4">Quick Links</h3>
-          {links.filter(link => link.label !== 'Live Support').map((link) => (
+          {links.map((link) => (
             <Link key={link.label} to={link.href}>
-              <Card className="p-4 hover:bg-muted/50 transition-colors cursor-pointer">
+              <Card
+                className={`p-4 hover:bg-muted/50 transition-colors cursor-pointer ${
+                  link.label === "Live Support"
+                    ? "bg-primary/10 border-primary/20 text-primary"
+                    : ""
+                }`}
+              >
                 <div className="flex items-center gap-3">
-                  <link.icon className="w-5 h-5 text-primary" />
+                  <link.icon className="w-5 h-5" />
                   <span className="font-medium">{link.label}</span>
                   <span className="ml-auto">→</span>
                 </div>
