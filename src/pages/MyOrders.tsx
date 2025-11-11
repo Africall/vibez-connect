@@ -29,6 +29,7 @@ interface Order {
   vendor_profiles?: {
     business_name?: string;
   } | null;
+  isPremium?: boolean;
 }
 
 const MyOrders = () => {
@@ -46,27 +47,25 @@ const MyOrders = () => {
     if (!user) return;
     setLoading(true);
     try {
-      const { data, error } = await supabase
-        .from('orders')
-        .select(`
-          id,
-          order_number,
-          status,
-          total_amount,
-          delivery_address,
-          customer_notes,
-          payment_status,
-          created_at,
-          order_items (*),
-          vendor_profiles (
-            business_name
-          )
-        `)
-        .eq('customer_id', user.id)
-        .order('created_at', { ascending: false });
+      const [regularOrdersData, premiumOrdersData] = await Promise.all([
+        supabase
+          .from('orders')
+          .select(`*, order_items(*), vendor_profiles(business_name)`)
+          .eq('customer_id', user.id),
+        supabase
+          .from('premium_orders')
+          .select(`*, premium_order_items(*)`)
+          .eq('customer_id', user.id)
+      ]);
 
-      if (error) throw error;
-      setOrders(data || []);
+      if (regularOrdersData.error) throw regularOrdersData.error;
+      if (premiumOrdersData.error) throw premiumOrdersData.error;
+
+      const regularOrders = regularOrdersData.data.map(o => ({ ...o, isPremium: false, order_items: o.order_items || [] }));
+      const premiumOrders = premiumOrdersData.data.map(o => ({ ...o, isPremium: true, vendor_profiles: { business_name: 'MtaaLoop Mart' }, order_items: o.premium_order_items.map(item => ({...item, product_name: item.product_name})) || [] }));
+
+      const allOrders = [...regularOrders, ...premiumOrders].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+      setOrders(allOrders);
     } catch (error) {
       console.error('Error fetching orders:', error);
       setOrders([]);
@@ -152,6 +151,7 @@ const MyOrders = () => {
                     <div>
                       <h3 className="font-bold text-lg mb-1">Order #{order.order_number ?? order.id.slice(0, 8)}</h3>
                       <p className="text-sm text-muted-foreground">{new Date(order.created_at).toLocaleString()}</p>
+                      {order.isPremium && <Badge className="mt-1">Premium</Badge>}
                     </div>
                     {getStatusBadge(order.status)}
                   </div>
@@ -196,6 +196,7 @@ const MyOrders = () => {
                     <div>
                       <h3 className="font-bold text-lg mb-1">Order #{order.order_number ?? order.id.slice(0, 8)}</h3>
                       <p className="text-sm text-muted-foreground">{new Date(order.created_at).toLocaleString()}</p>
+                      {order.isPremium && <Badge className="mt-1">Premium</Badge>}
                     </div>
                     {getStatusBadge(order.status)}
                   </div>
@@ -240,6 +241,7 @@ const MyOrders = () => {
                     <div>
                       <h3 className="font-bold text-lg mb-1">Order #{order.order_number ?? order.id.slice(0, 8)}</h3>
                       <p className="text-sm text-muted-foreground">{new Date(order.created_at).toLocaleString()}</p>
+                      {order.isPremium && <Badge className="mt-1">Premium</Badge>}
                     </div>
                     {getStatusBadge(order.status)}
                   </div>

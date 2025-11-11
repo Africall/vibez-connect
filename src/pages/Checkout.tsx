@@ -11,6 +11,8 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { useCart } from "@/contexts/CartContext";
 import { useAddress } from "@/contexts/AddressContext";
+import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
 import AddressSelector from "@/components/AddressSelector";
 import TimeSlotPicker from "@/components/TimeSlotPicker";
 import PromoCodeInput from "@/components/PromoCodeInput";
@@ -37,8 +39,9 @@ interface PaymentSplit {
 
 const Checkout = () => {
   const navigate = useNavigate();
-  const { items, getTotal, clearCart } = useCart();
+  const { items, getTotal, clearCart, removeItem } = useCart();
   const { selectedAddress } = useAddress();
+  const { user } = useAuth();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [deliveryType, setDeliveryType] = useState("asap");
   const [paymentMethod, setPaymentMethod] = useState("mpesa");
@@ -96,22 +99,83 @@ const Checkout = () => {
       return;
     }
 
-    // Generate a proper UUID for the order
+    const mtaaLoopMartItems = items.filter(item => item.vendorId === 'MtaaLoopMart');
+    const otherItems = items.filter(item => item.vendorId !== 'MtaaLoopMart');
+
+    if (mtaaLoopMartItems.length > 0) {
+      await handlePremiumOrder(mtaaLoopMartItems);
+    }
+
+    if (otherItems.length > 0) {
+      await handleRegularOrder(otherItems);
+    }
+  };
+
+  const handlePremiumOrder = async (premiumItems) => {
+    if (!user) {
+      toast.error("You must be logged in to place a premium order.");
+      return;
+    }
+
     const orderId = crypto.randomUUID();
-    
-    // Prepare order details
+    const totalAmount = premiumItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    const baseAmount = premiumItems.reduce((sum, item) => sum + (item.base_price || item.price) * item.quantity, 0);
+
+    try {
+      const { data: newOrder, error: orderError } = await supabase
+        .from('premium_orders')
+        .insert([
+          {
+            customer_id: user.id,
+            estate_id: null, // Placeholder
+            total_amount: totalAmount,
+            base_amount: baseAmount,
+            delivery_address: selectedAddress ? `${selectedAddress.estate_name}, ${selectedAddress.house_number}` : 'N/A',
+            customer_notes: instructions,
+          },
+        ])
+        .select('*')
+        .single();
+
+      if (orderError) throw orderError;
+
+      const orderItems = premiumItems.map(item => ({
+        premium_order_id: newOrder.id,
+        product_id: item.id,
+        product_name: item.name,
+        clean_name: item.name, // Assuming clean_name is same as name for now
+        base_price: item.base_price || item.price,
+        markup_price: item.price,
+        quantity: item.quantity,
+        image_url: item.image,
+      }));
+
+      const { error: itemError } = await supabase.from('premium_order_items').insert(orderItems);
+
+      if (itemError) throw itemError;
+
+      toast.success("Premium order placed successfully!");
+      // Clear only the premium items from the cart
+      premiumItems.forEach(item => removeItem(item.id));
+      navigate(`/orders/${newOrder.id}`);
+
+    } catch (error) {
+      toast.error(`Failed to place premium order: ${error.message}`);
+    }
+  };
+
+  const handleRegularOrder = async (regularItems) => {
+    const orderId = crypto.randomUUID();
     const orderDetails = {
-      vendorId: items[0]?.vendorId, // Assuming single vendor for now
-      vendorName: items[0]?.vendorName,
-      estateId: null, // Will be set when we have estate IDs in the Address type
+      vendorId: regularItems[0]?.vendorId,
+      vendorName: regularItems[0]?.vendorName,
+      estateId: null,
       totalAmount: total,
-      deliveryAddress: selectedAddress 
-        ? `${selectedAddress.estate_name}${selectedAddress.phase_block ? `, ${selectedAddress.phase_block}` : ''}${selectedAddress.house_number ? `, ${selectedAddress.house_number}` : ''}`
-        : 'No address provided',
+      deliveryAddress: selectedAddress ? `${selectedAddress.estate_name}, ${selectedAddress.house_number}` : 'N/A',
       customerNotes: instructions || null,
       deliveryFee: deliveryFee,
-      items: items.map(item => ({
-        productId: null, // Will be null for now, can be set if product IDs are available
+      items: regularItems.map(item => ({
+        productId: null,
         name: item.name,
         quantity: item.quantity,
         price: item.price,

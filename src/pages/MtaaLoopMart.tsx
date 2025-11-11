@@ -5,16 +5,22 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ShoppingBag } from "lucide-react";
+import { useCart } from "@/contexts/CartContext";
+import { toast } from "@/hooks/use-toast";
+import { FloatingCartButton } from "@/components/FloatingCartButton";
 
 interface SupermarketItem {
   id: string;
   product_name: string;
   markup_price: number;
-  image_url: string;
+  image_url: string; // Reverted to image_url to match the database column
   category: string;
+  price: number; // Corrected from base_price to price
+  clean_name: string; // Required for premium_order_items
 }
 
 const MtaaLoopMart = () => {
+  const { addItem } = useCart();
   const [items, setItems] = useState<SupermarketItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -28,7 +34,7 @@ const MtaaLoopMart = () => {
         setLoading(true);
         const { data, error } = await supabase
           .from("big_supermarket_items")
-          .select("id, product_name, markup_price, image_url, category")
+          .select("id, product_name, markup_price, image_url, category, price, clean_name") // Use price instead of base_price
           .order("created_at", { ascending: false });
 
         if (error) {
@@ -53,6 +59,22 @@ const MtaaLoopMart = () => {
     .filter((item) =>
       item.product_name.toLowerCase().includes(searchTerm.toLowerCase())
     );
+
+  const handleAddToCart = (item: SupermarketItem) => {
+    addItem({
+      id: item.id,
+      name: item.product_name,
+      price: item.markup_price,
+      quantity: 1,
+      image: item.image_url,
+      vendorId: 'MtaaLoopMart',
+      vendorName: 'MtaaLoopMart',
+    });
+    toast({
+      title: "Added to cart",
+      description: `${item.product_name} has been added to your cart.`,
+    });
+  };
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -95,7 +117,7 @@ const MtaaLoopMart = () => {
       {!loading && !error && (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
           {filteredItems.map((item) => (
-            <Card key={item.id} className="group overflow-hidden">
+      <Card key={item.id} className="group overflow-hidden">
               <div className="relative h-48 bg-gray-100">
                 <img
                   src={item.image_url}
@@ -110,7 +132,7 @@ const MtaaLoopMart = () => {
                   <p className="text-primary font-bold text-xl">
                     KSh {item.markup_price.toFixed(2)}
                   </p>
-                  <Button size="sm">
+                  <Button size="sm" onClick={() => handleAddToCart(item)}>
                     <ShoppingBag className="w-4 h-4 mr-2" />
                     Add
                   </Button>
@@ -121,6 +143,7 @@ const MtaaLoopMart = () => {
           ))}
         </div>
       )}
+      <FloatingCartButton />
     </div>
   );
 };

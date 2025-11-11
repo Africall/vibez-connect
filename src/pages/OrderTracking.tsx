@@ -39,6 +39,7 @@ interface OrderData {
     quantity: number;
     price: number;
   }>;
+  isPremium?: boolean;
 }
 
 interface DeliveryData {
@@ -256,49 +257,33 @@ const OrderTracking = () => {
 
   const initializeOrder = async () => {
     try {
-      console.log("[initializeOrder] orderId =", orderId, "location.state =", location.state);
-
-      // try to load existing order
-      const { data: existingOrder, error: fetchError } = await supabase
-        .from("orders")
-        .select(
-          `
-          *,
-          order_items (
-            id,
-            product_name,
-            quantity,
-            price
-          )
-        `
-        )
-        .eq("id", orderId)
+      const { data: premiumOrder, error: premiumError } = await supabase
+        .from('premium_orders')
+        .select('*, premium_order_items(*)')
+        .eq('id', orderId)
         .single();
 
-      console.log("[initializeOrder] existingOrder =", existingOrder, "fetchError =", fetchError);
+      if (premiumOrder) {
+        await loadPremiumOrder(premiumOrder);
+      } else if (premiumError.code === 'PGRST116') {
+        const { data: regularOrder, error: regularError } = await supabase
+          .from('orders')
+          .select('*, order_items(*)')
+          .eq('id', orderId)
+          .single();
 
-      // if it's some other error (not "no rows"), throw
-      if (fetchError && fetchError.code !== "PGRST116") {
-        throw fetchError;
-      }
-
-      if (existingOrder) {
-        await loadExistingOrder(existingOrder);
-      } else {
-        // no order in DB → create from state
-        if (location.state?.orderDetails) {
-          console.log("[initializeOrder] no existing order, creating from location.state.orderDetails");
+        if (regularOrder) {
+          await loadExistingOrder(regularOrder);
+        } else if (location.state?.orderDetails) {
           await createOrder(location.state.orderDetails);
         } else {
-          console.warn("[initializeOrder] no order details in location.state");
           setError("No order details found");
-          toast.error("Order details not found");
         }
+      } else {
+        throw premiumError;
       }
     } catch (err) {
-      console.error("[initializeOrder] Failed to load order:", err);
-      setError("Failed to load order");
-      toast.error("Failed to load order");
+      setError(`Failed to load order: ${err.message}`);
     }
   };
 
@@ -337,6 +322,21 @@ const OrderTracking = () => {
         setReviewData(review);
       }
     }
+  };
+
+  const loadPremiumOrder = async (order) => {
+    setOrderData({
+      ...order,
+      isPremium: true,
+      vendor_name: 'MtaaLoopMart',
+      items: order.premium_order_items.map(item => ({
+        ...item,
+        name: item.product_name,
+        price: item.markup_price,
+      })),
+    });
+    setOrderStatus(order.status);
+    updateProgressFromStatus(order.status, true);
   };
 
   const createOrder = async (orderDetails: any) => {
@@ -427,51 +427,52 @@ const OrderTracking = () => {
 };
 
 
-  const updateProgressFromStatus = (status: string) => {
-    console.log("[updateProgressFromStatus] status =", status);
-    switch (status) {
-      case "pending":
-        setProgress(10);
-        break;
-      case "accepted":
-        setProgress(25);
-        break;
-      case "preparing":
-        setProgress(50);
-        break;
-      case "ready":
-        setProgress(65);
-        break;
-      case "in_transit":
-        setProgress(80);
-        break;
-      case "delivered":
-        setProgress(100);
-        setIsDelivered(true);
-        break;
-      default:
-        setProgress(0);
+  const updateProgressFromStatus = (status: string, isPremium = false) => {
+    if (isPremium) {
+      switch (status) {
+        case "pending": setProgress(10); break;
+        case "confirmed": setProgress(25); break;
+        case "rider_assigned": setProgress(50); break;
+        case "purchased": setProgress(75); break;
+        case "in_transit": setProgress(90); break;
+        case "delivered": setProgress(100); setIsDelivered(true); break;
+        default: setProgress(0);
+      }
+    } else {
+      switch (status) {
+        case "pending": setProgress(10); break;
+        case "accepted": setProgress(25); break;
+        case "preparing": setProgress(50); break;
+        case "ready": setProgress(65); break;
+        case "in_transit": setProgress(80); break;
+        case "delivered": setProgress(100); setIsDelivered(true); break;
+        default: setProgress(0);
+      }
     }
   };
 
-  const getStatusLabel = (status: string) => {
+  const getStatusLabel = (status: string, isPremium = false) => {
+    if (isPremium) {
+      switch (status) {
+        case "pending": return "Order Placed";
+        case "confirmed": return "Order Confirmed";
+        case "rider_assigned": return "Rider Found";
+        case "purchased": return "Shopping Complete";
+        case "in_transit": return "Out for Delivery";
+        case "delivered": return "Delivered";
+        case "cancelled": return "Order Cancelled";
+        default: return "Processing";
+      }
+    }
     switch (status) {
-      case "pending":
-        return "Waiting for vendor to accept";
-      case "accepted":
-        return "Vendor accepted your order";
-      case "preparing":
-        return "Preparing your food";
-      case "ready":
-        return "Ready for pickup";
-      case "in_transit":
-        return "Out for delivery";
-      case "delivered":
-        return "Delivered";
-      case "cancelled":
-        return "Order cancelled";
-      default:
-        return "Processing order";
+      case "pending": return "Waiting for vendor to accept";
+      case "accepted": return "Vendor accepted your order";
+      case "preparing": return "Preparing your food";
+      case "ready": return "Ready for pickup";
+      case "in_transit": return "Out for delivery";
+      case "delivered": return "Delivered";
+      case "cancelled": return "Order cancelled";
+      default: return "Processing order";
     }
   };
 
@@ -1040,7 +1041,7 @@ const OrderTracking = () => {
                       : "🚴"}
                   </span>
                 </div>
-                <h2 className="text-2xl font-bold mb-2">{getStatusLabel(orderStatus)}</h2>
+                <h2 className="text-2xl font-bold mb-2">{getStatusLabel(orderStatus, orderData.isPremium)}</h2>
                 <p className="text-muted-foreground mb-2">
                   {orderStatus === "pending" && "Your order will be confirmed shortly"}
                   {orderStatus === "accepted" && "The vendor is preparing your order"}
@@ -1086,102 +1087,42 @@ const OrderTracking = () => {
                     <Badge variant="outline">Live Updates</Badge>
                   </div>
                   <div className="space-y-6 relative">
-                    {[
-                      { 
-                        label: "Order Placed", 
-                        status: "pending", 
-                        done: true, 
-                        icon: "📝",
-                        time: orderData?.created_at,
-                        description: "Your order has been received"
-                      },
-                      {
-                        label: "Vendor Confirmed",
-                        status: "accepted",
-                        done: ["accepted", "preparing", "ready", "in_transit", "delivered"].includes(orderStatus),
-                        icon: "✅",
-                        time: orderData?.created_at,
-                        description: "Vendor accepted your order",
-                        animated: orderStatus === "pending"
-                      },
-                      {
-                        label: "Preparing Your Food",
-                        status: "preparing",
-                        done: ["preparing", "ready", "in_transit", "delivered"].includes(orderStatus),
-                        icon: "👨‍🍳",
-                        time: orderData?.created_at,
-                        description: "Your delicious meal is being prepared",
-                        animated: orderStatus === "preparing"
-                      },
-                      {
-                        label: "Ready for Pickup",
-                        status: "ready",
-                        done: ["ready", "in_transit", "delivered"].includes(orderStatus),
-                        icon: "📦",
-                        time: orderData?.created_at,
-                        description: "Order is ready, waiting for rider",
-                        animated: orderStatus === "ready"
-                      },
-                      {
-                        label: "Out for Delivery",
-                        status: "in_transit",
-                        done: ["in_transit", "delivered"].includes(orderStatus),
-                        icon: "🏍️",
-                        time: orderData?.created_at,
-                        description: "Rider is on the way to you",
-                        animated: orderStatus === "in_transit"
-                      },
-                      {
-                        label: "Delivered",
-                        status: "delivered",
-                        done: orderStatus === "delivered",
-                        icon: "🎉",
-                        time: orderData?.created_at,
-                        description: "Enjoy your meal!",
-                        animated: false
-                      },
-                    ].map((step, index, arr) => (
+                    {(orderData.isPremium ? [
+                      { label: "Order Placed", status: "pending", done: true, icon: "📝", description: "Your order has been received" },
+                      { label: "Rider Found", status: "rider_assigned", done: ["rider_assigned", "purchased", "in_transit", "delivered"].includes(orderStatus), icon: "🚴", description: "A rider has been assigned" },
+                      { label: "Shopping", status: "purchased", done: ["purchased", "in_transit", "delivered"].includes(orderStatus), icon: "🛒", description: "Rider is shopping for your items" },
+                      { label: "Out for Delivery", status: "in_transit", done: ["in_transit", "delivered"].includes(orderStatus), icon: "🏍️", description: "Your order is on the way" },
+                      { label: "Delivered", status: "delivered", done: orderStatus === "delivered", icon: "🎉", description: "Enjoy your items!" },
+                    ] : [
+                      { label: "Order Placed", status: "pending", done: true, icon: "📝", description: "Your order has been received" },
+                      { label: "Vendor Confirmed", status: "accepted", done: ["accepted", "preparing", "ready", "in_transit", "delivered"].includes(orderStatus), icon: "✅", description: "Vendor accepted your order" },
+                      { label: "Preparing Your Food", status: "preparing", done: ["preparing", "ready", "in_transit", "delivered"].includes(orderStatus), icon: "👨‍🍳", description: "Your delicious meal is being prepared" },
+                      { label: "Ready for Pickup", status: "ready", done: ["ready", "in_transit", "delivered"].includes(orderStatus), icon: "📦", description: "Order is ready, waiting for rider" },
+                      { label: "Out for Delivery", status: "in_transit", done: ["in_transit", "delivered"].includes(orderStatus), icon: "🏍️", description: "Rider is on the way to you" },
+                      { label: "Delivered", status: "delivered", done: orderStatus === "delivered", icon: "🎉", description: "Enjoy your meal!" },
+                    ]).map((step, index, arr) => (
                       <div key={index} className="flex items-start gap-4 relative">
-                        {/* Vertical connecting line */}
                         {index < arr.length - 1 && (
-                          <div
-                            className={`absolute left-6 top-12 w-0.5 h-full transition-all duration-500 ${
-                              step.done ? "bg-green-500" : "bg-gray-200"
-                            }`}
-                          />
+                          <div className={`absolute left-6 top-12 w-0.5 h-full transition-all duration-500 ${step.done ? "bg-green-500" : "bg-gray-200"}`} />
                         )}
-
-                        {/* Icon circle */}
-                        <div
-                          className={`relative z-10 w-12 h-12 rounded-full flex items-center justify-center text-xl transition-all duration-500 ${
-                            step.done
-                              ? "bg-green-500 text-white ring-4 ring-green-100 shadow-lg scale-110"
-                              : "bg-gray-100 text-gray-400"
-                          } ${step.animated ? "animate-pulse ring-4 ring-primary/30" : ""}`}
-                        >
+                        <div className={`relative z-10 w-12 h-12 rounded-full flex items-center justify-center text-xl transition-all duration-500 ${step.done ? "bg-green-500 text-white ring-4 ring-green-100 shadow-lg scale-110" : "bg-gray-100 text-gray-400"} ${orderStatus === step.status && !step.done ? "animate-pulse ring-4 ring-primary/30" : ""}`}>
                           {step.icon}
                         </div>
-
-                        {/* Content */}
                         <div className="flex-1 pb-6">
                           <div className="flex items-center gap-2 mb-1">
-                            <p
-                              className={`font-semibold transition-colors ${
-                                step.done ? "text-foreground" : "text-muted-foreground"
-                              }`}
-                            >
+                            <p className={`font-semibold transition-colors ${step.done ? "text-foreground" : "text-muted-foreground"}`}>
                               {step.label}
                             </p>
-                            {step.animated && (
+                            {orderStatus === step.status && !step.done && (
                               <Badge className="animate-pulse">In Progress</Badge>
                             )}
                           </div>
                           <p className="text-sm text-muted-foreground mb-1">
                             {step.description}
                           </p>
-                          {step.done && step.time && (
+                          {step.done && orderData?.created_at && (
                             <p className="text-xs text-muted-foreground">
-                              {new Date(step.time).toLocaleTimeString()}
+                              {new Date(orderData.created_at).toLocaleTimeString()}
                             </p>
                           )}
                         </div>
