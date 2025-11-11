@@ -67,6 +67,7 @@ export default function CategoryManagement({ vendorId, operationalCategory }: Ca
   const [editingSubcategory, setEditingSubcategory] = useState<VendorSubcategory | null>(null);
   const [selectedCategoryForSub, setSelectedCategoryForSub] = useState<string | null>(null);
   const [fetchedOperationalCategory, setFetchedOperationalCategory] = useState<'inventory' | 'service' | 'booking' | null>(null);
+  const [vendorBusinessType, setVendorBusinessType] = useState<string | null>(null);
 
   const [categoryForm, setCategoryForm] = useState({
     name: '',
@@ -110,13 +111,14 @@ export default function CategoryManagement({ vendorId, operationalCategory }: Ca
     try {
       const { data, error } = await supabase
         .from('vendor_profiles')
-        .select('operational_category')
+        .select('operational_category, business_type')
         .eq('id', vendorId)
         .single();
 
       if (error) throw error;
 
       setFetchedOperationalCategory(data?.operational_category || null);
+      setVendorBusinessType(data?.business_type || null);
       fetchCategoriesAndSubcategories();
     } catch (error) {
       const err = error as ErrorResponse;
@@ -131,6 +133,37 @@ export default function CategoryManagement({ vendorId, operationalCategory }: Ca
       fetchVendorProfile();
     }
   }, [vendorId, fetchVendorProfile]);
+
+  useEffect(() => {
+    const addDefaultCategory = async () => {
+      if (vendorBusinessType && categories.length === 0 && !loading) {
+        const categoryLabel = MAIN_CATEGORIES.find(c => generateSlug(c.value) === vendorBusinessType)?.label;
+        if (categoryLabel) {
+          const categoryExists = categories.some(c => c.name === categoryLabel);
+          if (!categoryExists) {
+            try {
+              const slug = generateSlug(categoryLabel);
+              const categoryData = {
+                vendor_id: vendorId,
+                name: categoryLabel,
+                slug,
+                is_active: true,
+                display_order: 1,
+              };
+              const { error } = await supabase.from('vendor_categories').insert([categoryData]);
+              if (error) throw error;
+              toast.success(`Default category '${categoryLabel}' added.`);
+              fetchCategoriesAndSubcategories();
+            } catch (error) {
+              const err = error as ErrorResponse;
+              toast.error('Failed to add default category.', { description: err.message });
+            }
+          }
+        }
+      }
+    };
+    addDefaultCategory();
+  }, [vendorBusinessType, categories, loading, vendorId, fetchCategoriesAndSubcategories]);
 
   const generateSlug = (name: string) => {
     return name
@@ -362,29 +395,9 @@ export default function CategoryManagement({ vendorId, operationalCategory }: Ca
             Set up your product categories before adding products
           </p>
         </div>
-        <Button onClick={() => setCategoryDialogOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
-          Add Category
-        </Button>
       </div>
 
-      {categories.length === 0 ? (
-        <Card>
-          <CardContent className="text-center py-12">
-            <Layers className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold mb-2">No Categories Yet</h3>
-            <p className="text-muted-foreground mb-4">
-              Create your first product category to organize your offerings.
-              <br />
-              Select from categories like "Food & Drinks", "Beauty & Spa", etc.
-            </p>
-            <Button onClick={() => setCategoryDialogOpen(true)}>
-              <Plus className="mr-2 h-4 w-4" />
-              Create Your First Category
-            </Button>
-          </CardContent>
-        </Card>
-      ) : (
+      {categories.length > 0 && (
         <div className="space-y-4">
           {categories.map((category) => {
             const categorySubs = subcategories.filter(s => s.category_id === category.id);
@@ -469,97 +482,6 @@ export default function CategoryManagement({ vendorId, operationalCategory }: Ca
           })}
         </div>
       )}
-
-      {/* Category Dialog */}
-      <Dialog open={categoryDialogOpen} onOpenChange={(open) => {
-        setCategoryDialogOpen(open);
-        if (!open) resetCategoryForm();
-      }}>
-        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>
-              {editingCategory ? 'Edit Category' : 'Select Your Business Category'}
-            </DialogTitle>
-            <p className="text-sm text-muted-foreground">
-              Choose the category that best represents your business. This is how customers will find you.
-            </p>
-          </DialogHeader>
-          <form onSubmit={handleCategorySubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label>Available Categories</Label>
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                {(() => {
-                  const categoryImages: Record<string, string> = {
-                    'Food & Drinks': 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=400&h=300&fit=crop',
-                    'Shopping': 'https://images.unsplash.com/photo-1543423924-b9f161af87e4?w=400&h=300&fit=crop',
-                    'Groceries & Essentials': 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=400&h=300&fit=crop',
-                    'Health & Wellness': 'https://images.unsplash.com/photo-1631549916768-4119b2e5f926?w=400&h=300&fit=crop',
-                    'Beauty & Spa': 'https://images.unsplash.com/photo-1560066984-138dadb4c035?w=400&h=300&fit=crop',
-                    'Home Services': 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=400&h=300&fit=crop',
-                    'Transport & Car': 'https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?w=400&h=300&fit=crop',
-                    'Living Essentials': 'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?w=400&h=300&fit=crop',
-                    'Special Occasions': 'https://images.unsplash.com/photo-1513885535751-8b9238bd345a?w=400&h=300&fit=crop',
-                    'Liquor Store': 'https://images.unsplash.com/photo-1569529465841-dfecdab7503b?w=400&h=300&fit=crop',
-                    'Auto Services': 'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?w=400&h=300&fit=crop',
-                    'Repairs & Maintenance': 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=400&h=300&fit=crop',
-                    'Fashion & Clothing': 'https://images.unsplash.com/photo-1445205170230-053b83016050?w=400&h=300&fit=crop',
-                  };
-
-                  return getAvailableCategories().map((cat) => (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => setCategoryForm({ name: cat })}
-                      className={`relative overflow-hidden rounded-lg border-2 transition-all hover:scale-105 ${
-                        categoryForm.name === cat 
-                          ? 'border-primary ring-2 ring-primary' 
-                          : 'border-gray-200 hover:border-primary/50'
-                      }`}
-                    >
-                      {/* Splash Image */}
-                      <div className="relative h-24 overflow-hidden">
-                        <img
-                          src={categoryImages[cat] || 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=400&h=300&fit=crop'}
-                          alt={cat}
-                          className="w-full h-full object-cover"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
-                      </div>
-                      
-                      {/* Category Name */}
-                      <div className="absolute bottom-0 left-0 right-0 p-2 text-white">
-                        <p className="text-xs font-semibold text-center leading-tight">{cat}</p>
-                      </div>
-
-                      {/* Selected Checkmark */}
-                      {categoryForm.name === cat && (
-                        <div className="absolute top-1 right-1 bg-primary text-primary-foreground rounded-full p-1">
-                          <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                          </svg>
-                        </div>
-                      )}
-                    </button>
-                  ));
-                })()}
-              </div>
-              {!categoryForm.name && (
-                <p className="text-xs text-muted-foreground mt-2">
-                  Click on a category card above to select it
-                </p>
-              )}
-              {categoryForm.name && (
-                <p className="text-xs text-primary font-medium mt-2">
-                  Selected: {categoryForm.name}
-                </p>
-              )}
-            </div>
-            <Button type="submit" className="w-full" disabled={!categoryForm.name}>
-              {editingCategory ? 'Update Category' : 'Add This Category'}
-            </Button>
-          </form>
-        </DialogContent>
-      </Dialog>
 
       {/* Subcategory Dialog */}
       <Dialog open={subcategoryDialogOpen} onOpenChange={(open) => {

@@ -76,24 +76,34 @@ export default function AdvancedProductManagement() {
         return;
       }
 
+      // Check for categories
       const { data: categories } = await supabase
         .from('vendor_categories')
         .select('id')
         .eq('vendor_id', vendorProfileId)
         .limit(1);
 
+      // Check for subcategories
+      const { data: subcategories } = await supabase
+        .from('vendor_subcategories')
+        .select('id')
+        .eq('vendor_id', vendorProfileId)
+        .limit(1);
+
       const hasCats = (categories?.length || 0) > 0;
-      setHasCategories(hasCats);
+      const hasSubCats = (subcategories?.length || 0) > 0;
       
-      // Redirect to categories page if no categories exist
-      if (!hasCats) {
-        toast.error('Please set up your categories first');
+      setHasCategories(hasCats && hasSubCats);
+      
+      if (!hasCats || !hasSubCats) {
+        toast.error('Please set up both product categories and subcategories first.');
         setTimeout(() => {
           navigate('/vendor/categories');
         }, 1500);
       }
     } catch (error) {
-      console.error('Error checking categories:', error);
+      console.error('Error checking for categories or subcategories:', error);
+      toast.error('Could not verify your vendor setup. Please try again.');
     } finally {
       setCheckingCategories(false);
       setLoading(false);
@@ -266,18 +276,18 @@ export default function AdvancedProductManagement() {
         <main className="container mx-auto px-4 py-6">
           <Alert className="border-amber-500 max-w-2xl mx-auto mt-12">
             <Layers className="h-5 w-5 text-amber-500" />
-            <AlertTitle className="text-lg font-semibold">Categories Required</AlertTitle>
+            <AlertTitle className="text-lg font-semibold">Setup Required</AlertTitle>
             <AlertDescription className="mt-2 space-y-3">
               <p>
-                Before you can add products, you need to set up your product categories first.
-                Categories help organize your products (e.g., "Main Dishes", "Sides", "Beverages").
+                Before you can add products, you need to set up your product categories and subcategories first.
+                This helps organize your products for customers.
               </p>
               <p className="text-sm text-muted-foreground">
                 This is a one-time setup that will make managing your products much easier.
               </p>
               <Button onClick={() => navigate('/vendor/categories')} variant="default">
                 <Layers className="mr-2 h-4 w-4" />
-                Set Up Categories Now
+                Set Up Categories & Subcategories
               </Button>
             </AlertDescription>
           </Alert>
