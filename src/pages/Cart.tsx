@@ -155,9 +155,7 @@ const Cart = () => {
 
           {/* Vendor Groups */}
           {vendorGroups.map((group, groupIndex) => {
-            const freeDeliveryThreshold = 450;
-            const needsForFree = Math.max(0, freeDeliveryThreshold - group.subtotal);
-            const actualDeliveryFee = group.subtotal >= freeDeliveryThreshold ? 0 : group.deliveryFee;
+            const actualDeliveryFee = group.deliveryFee;
             const groupTotal = group.subtotal + actualDeliveryFee;
             const loyaltyPoints = Math.floor(groupTotal / 50);
 
@@ -275,33 +273,6 @@ const Cart = () => {
                   </Card>
                 ))}
 
-                {/* Smart Savings for this vendor */}
-                {needsForFree > 0 && (
-                  <Card className="p-4 bg-primary/5 border-primary/20">
-                    <div className="space-y-3">
-                      <h3 className="font-semibold flex items-center gap-2">
-                        💡 Smart Savings - {group.vendorName}
-                      </h3>
-                      <p className="text-sm">
-                        Add <span className="font-bold text-primary">KSh {needsForFree}</span> more to
-                        unlock:
-                      </p>
-                      <div className="flex items-center gap-2 text-sm font-medium text-success">
-                        🎁 Free Delivery
-                      </div>
-                      <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
-                        <div
-                          className="h-full bg-primary transition-all"
-                          style={{ width: `${Math.min(100, (group.subtotal / freeDeliveryThreshold) * 100)}%` }}
-                        />
-                      </div>
-                      <p className="text-xs text-muted-foreground">
-                        {Math.round((group.subtotal / freeDeliveryThreshold) * 100)}% to goal
-                      </p>
-                    </div>
-                  </Card>
-                )}
-
                 {/* Summary for this vendor */}
                 <Card className="p-6">
                   <h2 className="text-xl font-bold mb-4">Order Summary - {group.vendorName}</h2>
@@ -313,7 +284,7 @@ const Cart = () => {
                     </div>
                     <div className="flex justify-between">
                       <span>Delivery Fee</span>
-                      <span className={actualDeliveryFee === 0 ? "text-success line-through" : ""}>
+                      <span>
                         KSh {group.deliveryFee}
                       </span>
                     </div>
