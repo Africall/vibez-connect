@@ -5,7 +5,7 @@ import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ShoppingBag, Search, Zap } from "lucide-react";
+import { ShoppingBag, Search, Zap, ArrowLeft } from "lucide-react";
 import { useCart } from "@/contexts/CartContext";
 import { toast } from "sonner";
 import { FloatingCartButton } from "@/components/FloatingCartButton";
@@ -81,9 +81,16 @@ const MtaaLoopMart = () => {
         <header className="relative bg-gradient-to-r from-primary to-purple-600 text-white rounded-lg p-8 md:p-12 mb-8 overflow-hidden">
           <div className="absolute inset-0 bg-black opacity-20"></div>
           <div className="relative z-10 flex justify-between items-center">
-            <div>
-              <h1 className="text-4xl md:text-5xl font-bold mb-2">Welcome to MtaaLoop Mart</h1>
-              <p className="text-lg md:text-xl text-purple-200">Fast delivery of your favorite essentials, right to your doorstep.</p>
+            <div className="flex items-center gap-4">
+              <Link to="/home">
+                <Button variant="ghost" size="icon" className="text-white hover:bg-white/20 hover:text-white">
+                  <ArrowLeft className="h-6 w-6" />
+                </Button>
+              </Link>
+              <div>
+                <h1 className="text-4xl md:text-5xl font-bold mb-2">Welcome to MtaaLoop Mart</h1>
+                <p className="text-lg md:text-xl text-purple-200">Fast delivery of your favorite essentials, right to your doorstep.</p>
+              </div>
             </div>
             <Link to="/cart">
               <Button variant="ghost" size="icon" className="relative text-white hover:bg-white/20 hover:text-white">
