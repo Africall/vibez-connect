@@ -2,16 +2,79 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, CreditCard, Plus, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Input } from "@/components/ui/input";
+import { toast } from "@/hooks/use-toast";
 
 const PaymentMethods = () => {
+  const [mpesaNumber, setMpesaNumber] = useState<number | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchMpesaNumber = async () => {
+      try {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (user) {
+          const { data, error } = await supabase
+            .from("user_preferences")
+            .select("mpesa_number")
+            .eq("user_id", user.id)
+            .single();
+
+          if (error && error.code !== "PGRST116") {
+            throw error;
+          }
+
+          if (data) {
+            setMpesaNumber(data.mpesa_number);
+          }
+        }
+      } catch (error) {
+        console.error("Error fetching M-Pesa number:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchMpesaNumber();
+  }, []);
+
+  const handleSave = async () => {
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (user) {
+        const { error } = await supabase
+          .from("user_preferences")
+          .update({ mpesa_number: mpesaNumber })
+          .eq("user_id", user.id);
+
+        if (error) {
+          throw error;
+        }
+
+        toast({
+          title: "Success",
+          description: "M-Pesa number saved successfully.",
+        });
+        setIsEditing(false);
+      }
+    } catch (error) {
+      console.error("Error saving M-Pesa number:", error);
+      toast({
+        title: "Error",
+        description: "Failed to save M-Pesa number.",
+        variant: "destructive",
+      });
+    }
+  };
+
   const paymentMethods = [
-    {
-      id: 1,
-      type: "M-Pesa",
-      icon: Smartphone,
-      number: "**** **** 5678",
-      isDefault: true,
-    },
     {
       id: 2,
       type: "Credit Card",
@@ -40,6 +103,48 @@ const PaymentMethods = () => {
         </Button>
 
         <div className="space-y-4">
+          <Card className="p-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">
+                  <Smartphone className="h-6 w-6 text-primary" />
+                </div>
+                <div>
+                  <h3 className="font-semibold">M-Pesa</h3>
+                  {isEditing ? (
+                    <Input
+                      type="number"
+                      value={mpesaNumber || ""}
+                      onChange={(e) => setMpesaNumber(Number(e.target.value))}
+                      className="mt-1"
+                    />
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      {isLoading
+                        ? "Loading..."
+                        : mpesaNumber || "Not set"}
+                    </p>
+                  )}
+                  <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded mt-1 inline-block">
+                    Default
+                  </span>
+                </div>
+              </div>
+              {isEditing ? (
+                <Button onClick={handleSave} size="sm">
+                  Save
+                </Button>
+              ) : (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setIsEditing(true)}
+                >
+                  Edit
+                </Button>
+              )}
+            </div>
+          </Card>
           {paymentMethods.map((method) => {
             const Icon = method.icon;
             return (
@@ -59,14 +164,9 @@ const PaymentMethods = () => {
                           Expires {method.expiry}
                         </p>
                       )}
-                      {method.isDefault && (
-                        <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded mt-1 inline-block">
-                          Default
-                        </span>
-                      )}
                     </div>
                   </div>
-                  <Button variant="ghost" size="sm">
+                  <Button variant="ghost" size="sm" disabled>
                     Edit
                   </Button>
                 </div>
