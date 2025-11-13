@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Plus, Edit2, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -52,8 +52,7 @@ const Checkout = () => {
   const [paymentSplits, setPaymentSplits] = useState<PaymentSplit[]>([]);
   const [showTimeSlotPicker, setShowTimeSlotPicker] = useState(false);
   const [showSplitPayment, setShowSplitPayment] = useState(false);
-  const [mpesaPaymentType, setMpesaPaymentType] = useState<'stk' | 'paybill' | 'till'>('stk');
-  const [mpesaPhone, setMpesaPhone] = useState("0712345678");
+  const [mpesaPhone, setMpesaPhone] = useState("");
   const [paybillNumber, setPaybillNumber] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
   const [tillNumber, setTillNumber] = useState("");
@@ -61,6 +60,35 @@ const Checkout = () => {
   const [tempPhone, setTempPhone] = useState("");
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [paymentStatus, setPaymentStatus] = useState<'idle' | 'processing' | 'success' | 'failed'>('idle');
+
+  useEffect(() => {
+    const fetchMpesaNumber = async () => {
+      try {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (user) {
+          const { data, error } = await supabase
+            .from("user_preferences")
+            .select("mpesa_number")
+            .eq("user_id", user.id)
+            .single();
+
+          if (error && error.code !== "PGRST116") {
+            throw error;
+          }
+
+          if (data && data.mpesa_number) {
+            setMpesaPhone("0" + data.mpesa_number.toString());
+          }
+        }
+      } catch (error) {
+        console.error("Error fetching M-Pesa number:", error);
+      }
+    };
+
+    fetchMpesaNumber();
+  }, []);
 
   const deliveryFee = 50;
   const subtotal = getTotal();
@@ -366,90 +394,47 @@ const Checkout = () => {
                         M-PESA
                       </Label>
                       <div className="mt-2 space-y-2">
-                        <RadioGroup value={mpesaPaymentType} onValueChange={(value: 'stk' | 'paybill' | 'till') => setMpesaPaymentType(value)}>
-                          <div className="flex items-center space-x-2">
-                            <RadioGroupItem value="stk" id="stk" />
-                            <Label htmlFor="stk" className="text-sm cursor-pointer">STK Push</Label>
-                          </div>
-                          <div className="flex items-center space-x-2">
-                            <RadioGroupItem value="paybill" id="paybill" />
-                            <Label htmlFor="paybill" className="text-sm cursor-pointer">Paybill</Label>
-                          </div>
-                          <div className="flex items-center space-x-2">
-                            <RadioGroupItem value="till" id="till" />
-                            <Label htmlFor="till" className="text-sm cursor-pointer">Till Number</Label>
-                          </div>
-                        </RadioGroup>
-
-                        {mpesaPaymentType === 'stk' && (
-                          <div className="text-sm flex items-center gap-2">
-                            Phone:
-                            {isEditingPhone ? (
-                              <div className="flex items-center gap-1">
-                                <Input
-                                  value={tempPhone}
-                                  onChange={(e) => setTempPhone(e.target.value)}
-                                  placeholder="0712345678"
-                                  className="w-32 h-6 text-xs"
-                                />
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  className="h-6 w-6 p-0"
-                                  onClick={handleSavePhone}
-                                >
-                                  <Check className="h-3 w-3" />
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  className="h-6 w-6 p-0"
-                                  onClick={handleCancelEdit}
-                                >
-                                  <X className="h-3 w-3" />
-                                </Button>
-                              </div>
-                            ) : (
-                              <>
-                                {mpesaPhone}
-                                <Button
-                                  variant="link"
-                                  className="p-0 h-auto text-xs"
-                                  onClick={handleEditPhone}
-                                >
-                                  <Edit2 className="h-3 w-3 mr-1" />
-                                  Edit
-                                </Button>
-                              </>
-                            )}
-                          </div>
-                        )}
-
-                        {mpesaPaymentType === 'paybill' && (
-                          <div className="space-y-2">
-                            <Input
-                              placeholder="Paybill Number"
-                              value={paybillNumber}
-                              onChange={(e) => setPaybillNumber(e.target.value)}
-                              className="text-sm"
-                            />
-                            <Input
-                              placeholder="Account Number"
-                              value={accountNumber}
-                              onChange={(e) => setAccountNumber(e.target.value)}
-                              className="text-sm"
-                            />
-                          </div>
-                        )}
-
-                        {mpesaPaymentType === 'till' && (
-                          <Input
-                            placeholder="Till Number"
-                            value={tillNumber}
-                            onChange={(e) => setTillNumber(e.target.value)}
-                            className="text-sm"
-                          />
-                        )}
+                        <div className="text-sm flex items-center gap-2">
+                          Phone:
+                          {isEditingPhone ? (
+                            <div className="flex items-center gap-1">
+                              <Input
+                                value={tempPhone}
+                                onChange={(e) => setTempPhone(e.target.value)}
+                                placeholder="0712345678"
+                                className="w-32 h-6 text-xs"
+                              />
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-6 w-6 p-0"
+                                onClick={handleSavePhone}
+                              >
+                                <Check className="h-3 w-3" />
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-6 w-6 p-0"
+                                onClick={handleCancelEdit}
+                              >
+                                <X className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          ) : (
+                            <>
+                              {mpesaPhone}
+                              <Button
+                                variant="link"
+                                className="p-0 h-auto text-xs"
+                                onClick={handleEditPhone}
+                              >
+                                <Edit2 className="h-3 w-3 mr-1" />
+                                Edit
+                              </Button>
+                            </>
+                          )}
+                        </div>
                       </div>
                       <p className="text-sm text-success mt-2">💚 Secure • Fast • Trusted</p>
                     </div>
