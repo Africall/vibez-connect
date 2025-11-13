@@ -57,6 +57,7 @@ interface Order {
   created_at: string;
   order_items: OrderItem[];
   deliveries?: Delivery[];
+  estate_id: string | null;
 }
 
 export default function AdvancedOrdersManagement() {
@@ -124,6 +125,7 @@ export default function AdvancedOrdersManagement() {
           customer_notes,
           payment_status,
           created_at,
+          estate_id,
           order_items (*),
           deliveries (
             id,
@@ -148,7 +150,19 @@ export default function AdvancedOrdersManagement() {
       const { data, error } = await query;
       if (error) throw error;
 
-      setOrders(data || []);
+      setOrders(
+        (data || []).map((order: any) => ({
+          ...order,
+          deliveries: order.deliveries
+            ? order.deliveries.map((delivery: any) => ({
+                ...delivery,
+                rider_profiles: Array.isArray(delivery.rider_profiles)
+                  ? delivery.rider_profiles[0] || null
+                  : delivery.rider_profiles || null,
+              }))
+            : [],
+        }))
+      );
     } catch (error) {
       console.error('Error fetching orders:', error);
       setOrders([]);
@@ -463,6 +477,7 @@ export default function AdvancedOrdersManagement() {
                                       .from('deliveries')
                                       .insert({
                                         order_id: order.id,
+                                        estate_id: order.estate_id,
                                         status: 'pending',
                                         delivery_fee: 50, // Default delivery fee, can be adjusted
                                       });

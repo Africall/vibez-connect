@@ -60,9 +60,11 @@ const Checkout = () => {
   const [tempPhone, setTempPhone] = useState("");
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [paymentStatus, setPaymentStatus] = useState<'idle' | 'processing' | 'success' | 'failed'>('idle');
+  const [estateId, setEstateId] = useState<string | null>(null);
+
 
   useEffect(() => {
-    const fetchMpesaNumber = async () => {
+    const fetchPreferences = async () => {
       try {
         const {
           data: { user },
@@ -70,7 +72,7 @@ const Checkout = () => {
         if (user) {
           const { data, error } = await supabase
             .from("user_preferences")
-            .select("mpesa_number")
+            .select("mpesa_number, estate_id")
             .eq("user_id", user.id)
             .single();
 
@@ -78,16 +80,21 @@ const Checkout = () => {
             throw error;
           }
 
-          if (data && data.mpesa_number) {
-            setMpesaPhone("0" + data.mpesa_number.toString());
+          if (data) {
+            if (data.mpesa_number) {
+              setMpesaPhone("0" + data.mpesa_number.toString());
+            }
+            if (data.estate_id) {
+              setEstateId(data.estate_id);
+            }
           }
         }
       } catch (error) {
-        console.error("Error fetching M-Pesa number:", error);
+        console.error("Error fetching user preferences:", error);
       }
     };
 
-    fetchMpesaNumber();
+    fetchPreferences();
   }, []);
 
   const deliveryFee = 50;
@@ -155,7 +162,7 @@ const Checkout = () => {
         .insert([
           {
             customer_id: user.id,
-            estate_id: null, // Placeholder
+            estate_id: estateId,
             total_amount: totalAmount,
             base_amount: baseAmount,
             delivery_address: selectedAddress ? `${selectedAddress.estate_name}, ${selectedAddress.house_number}` : 'N/A',
@@ -185,6 +192,7 @@ const Checkout = () => {
       // Create a premium delivery record
       const { error: deliveryError } = await supabase.from('premium_deliveries').insert({
         premium_order_id: newOrder.id,
+        estate_id: estateId,
         status: 'pending',
         rider_reimbursement: baseAmount,
       });
@@ -206,7 +214,7 @@ const Checkout = () => {
     const orderDetails = {
       vendorId: regularItems[0]?.vendorId,
       vendorName: regularItems[0]?.vendorName,
-      estateId: null,
+      estateId: estateId,
       totalAmount: total,
       deliveryAddress: selectedAddress ? `${selectedAddress.estate_name}, ${selectedAddress.house_number}` : 'N/A',
       customerNotes: instructions || null,

@@ -20,7 +20,7 @@ const Index = () => {
       <FinalCTA />
       <Footer />
       
-      <LiveActivityFeed />
+      {/*<LiveActivityFeed />*/}
     </div>
   );
 };

@@ -65,6 +65,7 @@ import HomeServices from "./pages/categories/HomeServices";
 import HomeServices2 from "./pages/categories/HomeServices2";
 import Repairs from "./pages/categories/Repairs";
 import Liquor from "./pages/categories/Liquor";
+import Liquor2 from "./pages/categories/Liquor2";
 import Khat from "./pages/categories/Khat";
 import Transport from "./pages/categories/Transport";
 import TransportCar2 from "./pages/categories/TransportCar2";
@@ -266,6 +267,11 @@ const App = () => (
             } />
             <Route path="/repairs" element={<Repairs />} />
             <Route path="/liquor" element={<Liquor />} />
+            <Route path="/liquor-db" element={
+              <ProtectedRoute>
+                <Liquor2 />
+              </ProtectedRoute>
+            } />
             <Route path="/khat" element={<Khat />} />
             <Route path="/transport" element={<Transport />} />
             <Route path="/transport-db" element={

@@ -55,7 +55,23 @@ export interface ActiveDelivery {
   };
 }
 
-async function fetchNormalDeliveries(): Promise<AvailableDelivery[]> {
+async function getRiderProfile() {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("User not authenticated");
+
+  const { data: profile, error } = await supabase
+    .from('rider_profiles')
+    .select('id, estate_id')
+    .eq('user_id', user.id)
+    .single();
+
+  if (error) throw new Error(error.message);
+  if (!profile) throw new Error("Rider profile not found");
+
+  return profile;
+}
+
+async function fetchNormalDeliveries(estateId: string): Promise<AvailableDelivery[]> {
   try {
     const { data, error } = await supabase
       .from("deliveries")
@@ -80,7 +96,8 @@ async function fetchNormalDeliveries(): Promise<AvailableDelivery[]> {
         )
       `)
       .eq("status", "pending")
-      .is("rider_id", null);
+      .is("rider_id", null)
+      .eq('estate_id', estateId);
 
     if (error) throw error;
     
@@ -104,7 +121,7 @@ async function fetchNormalDeliveries(): Promise<AvailableDelivery[]> {
   }
 }
 
-async function fetchPremiumDeliveries(): Promise<AvailableDelivery[]> {
+async function fetchPremiumDeliveries(estateId: string): Promise<AvailableDelivery[]> {
   try {
     const { data, error } = await supabase
       .from("premium_deliveries")
@@ -124,7 +141,8 @@ async function fetchPremiumDeliveries(): Promise<AvailableDelivery[]> {
         )
       `)
       .eq("status", "pending")
-      .is("rider_id", null);
+      .is("rider_id", null)
+      .eq('estate_id', estateId);
     
     if (error) throw error;
 
@@ -148,9 +166,15 @@ async function fetchPremiumDeliveries(): Promise<AvailableDelivery[]> {
 }
 
 export async function fetchAvailableDeliveries(): Promise<AvailableDelivery[]> {
+  const riderProfile = await getRiderProfile();
+  if (!riderProfile.estate_id) {
+    console.warn("Rider has no estate_id, cannot fetch deliveries.");
+    return [];
+  }
+
   const [normalDeliveries, premiumDeliveries] = await Promise.all([
-    fetchNormalDeliveries(),
-    fetchPremiumDeliveries(),
+    fetchNormalDeliveries(riderProfile.estate_id),
+    fetchPremiumDeliveries(riderProfile.estate_id),
   ]);
 
   const allDeliveries = [...normalDeliveries, ...premiumDeliveries];
