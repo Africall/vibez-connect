@@ -18,6 +18,7 @@ import TimeSlotPicker from "@/components/TimeSlotPicker";
 import PromoCodeInput from "@/components/PromoCodeInput";
 import { toast } from "sonner";
 import { initiateMpesaPayment, checkPaymentStatus } from "@/services/paymentService";
+import OrderAnimation from "@/components/order/OrderAnimation";
 
 interface TimeSlot {
   date: string;
@@ -61,6 +62,9 @@ const Checkout = () => {
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [paymentStatus, setPaymentStatus] = useState<'idle' | 'processing' | 'success' | 'failed'>('idle');
   const [estateId, setEstateId] = useState<string | null>(null);
+  const [showAnimation, setShowAnimation] = useState(false);
+  const [lastOrderId, setLastOrderId] = useState<string | null>(null);
+  const [lastOrderDetails, setLastOrderDetails] = useState<any>(null);
 
 
   useEffect(() => {
@@ -202,7 +206,8 @@ const Checkout = () => {
       toast.success("Premium order placed successfully!");
       // Clear only the premium items from the cart
       premiumItems.forEach(item => removeItem(item.id));
-      navigate(`/orders/${newOrder.id}`);
+      setLastOrderId(newOrder.id);
+      setShowAnimation(true);
 
     } catch (error) {
       toast.error(`Failed to place premium order: ${error.message}`);
@@ -249,7 +254,9 @@ const Checkout = () => {
             if (statusResponse.status === 'success') {
               clearCart();
               toast.success("Payment successful! Order placed.");
-              navigate(`/orders/${orderId}`, { state: { orderDetails } });
+              setLastOrderId(orderId);
+              setLastOrderDetails(orderDetails);
+              setShowAnimation(true);
             } else if (statusResponse.status === 'failed') {
               toast.error("Payment failed. Please try again.");
               setPaymentStatus('failed');
@@ -257,7 +264,9 @@ const Checkout = () => {
               toast.warning("Payment is still processing. Please check your M-PESA messages.");
               // Still navigate to order tracking even if processing
               clearCart();
-              navigate(`/orders/${orderId}`, { state: { orderDetails } });
+              setLastOrderId(orderId);
+              setLastOrderDetails(orderDetails);
+              setShowAnimation(true);
             }
           }, 30000); // Check after 30 seconds
 
@@ -275,9 +284,21 @@ const Checkout = () => {
       // Handle other payment methods
       clearCart();
       toast.success("Order placed successfully!");
-      navigate(`/orders/${orderId}`, { state: { orderDetails } });
+      setLastOrderId(orderId);
+      setLastOrderDetails(orderDetails);
+      setShowAnimation(true);
     }
   };
+
+  const handleAnimationComplete = () => {
+        if (lastOrderId) {
+          navigate(`/orders/${lastOrderId}`, { state: { orderDetails: lastOrderDetails } });
+        }
+  };
+
+  if (showAnimation) {
+    return <OrderAnimation onAnimationComplete={handleAnimationComplete} />;
+  }
 
   return (
     <div className="min-h-screen bg-background">
