@@ -7,11 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ApartmentSwitcher } from "@/components/ApartmentSwitcher";
 import { useApartment } from "@/contexts/ApartmentContext";
+import { useCart } from "@/contexts/CartContext";
 import { supabase } from "@/integrations/supabase/client";
 import { VendorProfile } from "@/types/database";
 
 const Home = () => {
   const navigate = useNavigate();
+  const { getItemCount } = useCart();
   const [searchQuery, setSearchQuery] = useState("");
   const [apartmentModalOpen, setApartmentModalOpen] = useState(false);
   const { currentApartment, setCurrentApartment } = useApartment();
@@ -498,7 +500,7 @@ const Home = () => {
                 <Button variant="ghost" size="icon" className="relative">
                   <ShoppingBag className="h-5 w-5" />
                   <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-xs rounded-full w-5 h-5 flex items-center justify-center">
-                    0
+                    {getItemCount()}
                   </span>
                 </Button>
               </Link>
