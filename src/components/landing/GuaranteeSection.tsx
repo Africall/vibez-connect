@@ -1,62 +1,98 @@
 import { Rocket, Heart, Shield, RefreshCw } from "lucide-react";
+import { motion, Variants } from "framer-motion";
+import { useRef } from "react";
+import { useInView } from "framer-motion";
 
 export const GuaranteeSection = () => {
+  const ref = useRef(null);
+  const isInView = useInView(ref, { once: true, amount: 0.2 });
+
   const promises = [
     {
       icon: Rocket,
       title: "5-15 Minute Delivery",
       description: "From Your Building",
-      color: "text-primary",
+      color: "text-blue-500",
     },
     {
       icon: Heart,
       title: "Build Community",
       description: "Support Your Neighbors",
-      color: "text-live",
+      color: "text-pink-500",
     },
     {
       icon: Shield,
       title: "Safe & Secure",
       description: "M-PESA Protected",
-      color: "text-success",
+      color: "text-green-500",
     },
     {
       icon: RefreshCw,
       title: "Apartment-Exclusive",
       description: "Your Building's Marketplace",
-      color: "text-warning",
+      color: "text-blue-500",
     },
   ];
 
-  return (
-    <section className="py-24 bg-gradient-to-br from-primary/5 via-background to-accent/5">
-      <div className="container px-4">
-        <h2 className="text-4xl md:text-5xl font-bold text-center mb-16">
-          Our Promise
-        </h2>
+  const containerVariants: Variants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.2,
+      },
+    },
+  };
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8 max-w-6xl mx-auto">
+  const itemVariants: Variants = {
+    hidden: { y: 20, opacity: 0 },
+    visible: {
+      y: 0,
+      opacity: 1,
+      transition: {
+        duration: 0.5,
+      },
+    },
+  };
+
+  return (
+    <section ref={ref} className="py-24 bg-gradient-to-br from-yellow-100 via-blue-100 to-pink-100">
+      <div className="container px-4">
+        <motion.h2
+          variants={itemVariants}
+          initial="hidden"
+          animate={isInView ? "visible" : "hidden"}
+          className="text-4xl md:text-5xl font-bold text-center mb-16 text-gray-800"
+        >
+          Our Promise
+        </motion.h2>
+
+        <motion.div
+          variants={containerVariants}
+          initial="hidden"
+          animate={isInView ? "visible" : "hidden"}
+          className="grid md:grid-cols-2 lg:grid-cols-4 gap-8 max-w-6xl mx-auto"
+        >
           {promises.map((promise, index) => (
-            <div
+            <motion.div
               key={index}
+              variants={itemVariants}
+              whileHover={{ y: -10, transition: { duration: 0.2 } }}
               className="text-center space-y-4 group"
-              style={{
-                animation: `slide-up 0.5s ease-out ${index * 0.1}s both`,
-              }}
             >
-              <div className="inline-flex p-6 rounded-2xl bg-background border-2 border-border group-hover:border-primary/50 transition-all duration-300 group-hover:shadow-lg">
-                <promise.icon className={`w-12 h-12 ${promise.color} group-hover:scale-110 transition-transform duration-300`} />
+              <div className="inline-flex p-6 rounded-full bg-white/80 border-2 border-gray-200 transition-all duration-300 shadow-lg backdrop-blur-sm">
+                <promise.icon className={`w-12 h-12 ${promise.color} transition-transform duration-300`} />
               </div>
               
-              <h3 className="text-xl font-bold">{promise.title}</h3>
-              <p className="text-muted-foreground">{promise.description}</p>
+              <h3 className="text-xl font-bold text-gray-800">{promise.title}</h3>
+              <p className="text-gray-600">{promise.description}</p>
               
               <div className="opacity-0 group-hover:opacity-100 transition-opacity">
-                <div className="w-12 h-1 bg-primary mx-auto rounded-full" />
+                <div className={`w-12 h-1 ${promise.color.replace("text", "bg")} mx-auto rounded-full`} />
               </div>
-            </div>
+            </motion.div>
           ))}
-        </div>
+        </motion.div>
       </div>
     </section>
   );

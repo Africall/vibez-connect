@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ThemeProvider } from "@/components/theme-provider";
+import { GlobalLayout } from "@/components/GlobalLayout";
 import { CartProvider } from "./contexts/CartContext";
 import { ApartmentProvider } from "./contexts/ApartmentContext";
 import { AddressProvider } from "./contexts/AddressContext";
@@ -148,10 +149,11 @@ const App = () => (
               <Toaster />
               <Sonner />
               <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Index />} />
-        <Route path="/admin/login" element={<AdminLogin />} />
-            <Route path="/auth/signup" element={<Signup />} />
+      <GlobalLayout>
+        <Routes>
+          <Route path="/" element={<Index />} />
+          <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="/auth/signup" element={<Signup />} />
             <Route path="/auth/login" element={<Login />} />
             <Route path="/auth/role-selection" element={<RoleSelection />} />
             <Route path="/auth/vendor-signup" element={<VendorSignup />} />
@@ -490,6 +492,7 @@ const App = () => (
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
+        </GlobalLayout>
         </BrowserRouter>
       </TooltipProvider>
         </AddressProvider>
