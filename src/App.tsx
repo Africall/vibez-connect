@@ -335,7 +335,7 @@ const App = () => (
             <Route path="/subcategory/party-supplies" element={<PartySupplies />} />
             <Route path="/subcategory/photography" element={<Photography />} />
             <Route path="/subcategory/entertainment" element={<Entertainment />} />
-            <Route path="/support" element={<SupportLiveChat />} />
+            <Route path="/support-live-chat" element={<SupportLiveChat />} />
             
             {/* Admin routes */}
             <Route path="/admin/dashboard" element={

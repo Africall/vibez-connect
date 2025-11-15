@@ -1237,7 +1237,7 @@ const OrderTracking = () => {
             <div className="text-center">
               <p className="text-sm text-muted-foreground mb-2">Need help?</p>
               <div className="flex gap-3 justify-center">
-                <Button variant="outline" size="sm">
+                <Button variant="outline" size="sm" onClick={() => navigate("/support-live-chat")}>
                   Chat with Support
                 </Button>
                 <Button variant="outline" size="sm">
