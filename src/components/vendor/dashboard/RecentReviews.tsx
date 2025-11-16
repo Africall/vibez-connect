@@ -107,7 +107,7 @@ export default function RecentReviews({ vendorId }: RecentReviewsProps) {
 
   if (loading) {
     return (
-      <Card>
+      <Card className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg">
         <CardContent className="p-6">
           <div className="text-center">Loading reviews...</div>
         </CardContent>
@@ -116,7 +116,7 @@ export default function RecentReviews({ vendorId }: RecentReviewsProps) {
   }
 
   return (
-    <Card>
+    <Card className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg">
       <CardHeader>
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2">

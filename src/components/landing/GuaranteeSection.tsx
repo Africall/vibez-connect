@@ -2,6 +2,7 @@ import { Rocket, Heart, Shield, RefreshCw } from "lucide-react";
 import { motion, Variants } from "framer-motion";
 import { useRef } from "react";
 import { useInView } from "framer-motion";
+import { SectionSeparator } from "./SectionSeparator";
 
 export const GuaranteeSection = () => {
   const ref = useRef(null);
@@ -56,8 +57,8 @@ export const GuaranteeSection = () => {
   };
 
   return (
-    <section ref={ref} className="py-24 bg-gradient-to-br from-yellow-100 via-blue-100 to-pink-100">
-      <div className="container px-4">
+    <section ref={ref} className="relative py-24 bg-gradient-to-br from-yellow-100 via-blue-100 to-pink-100">
+      <div className="container px-4 z-10 relative">
         <motion.h2
           variants={itemVariants}
           initial="hidden"
@@ -93,6 +94,9 @@ export const GuaranteeSection = () => {
             </motion.div>
           ))}
         </motion.div>
+      </div>
+      <div className="absolute bottom-0 left-0 right-0 text-white">
+        <SectionSeparator />
       </div>
     </section>
   );

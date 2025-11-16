@@ -475,7 +475,7 @@ const Home = () => {
             <div className="flex items-center gap-3">
               <Building2 className="h-8 w-8 text-primary" />
               <div>
-                <span className="text-2xl font-bold text-primary">Mtaalopp</span>
+                <span className="text-2xl font-bold text-primary">Mtaaloop</span>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <MapPin className="w-3 h-3" />
                   <span className="font-medium text-foreground">

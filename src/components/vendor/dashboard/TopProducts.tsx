@@ -84,7 +84,7 @@ export default function TopProducts({ vendorId }: TopProductsProps) {
 
   if (loading) {
     return (
-      <Card>
+      <Card className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg">
         <CardContent className="p-6">
           <div className="text-center">Loading products...</div>
         </CardContent>
@@ -93,7 +93,7 @@ export default function TopProducts({ vendorId }: TopProductsProps) {
   }
 
   return (
-    <Card>
+    <Card className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg">
       <CardHeader>
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2">

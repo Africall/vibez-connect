@@ -51,7 +51,7 @@ export default function DashboardMetrics({ stats }: DashboardMetricsProps) {
 
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-      <Card className="hover:shadow-lg transition-shadow">
+      <Card className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium text-gray-600">
             Today's Orders
@@ -82,7 +82,7 @@ export default function DashboardMetrics({ stats }: DashboardMetricsProps) {
         </CardContent>
       </Card>
 
-      <Card className="hover:shadow-lg transition-shadow">
+      <Card className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium text-gray-600">
             Today's Revenue
@@ -110,7 +110,7 @@ export default function DashboardMetrics({ stats }: DashboardMetricsProps) {
         </CardContent>
       </Card>
 
-      <Card className="hover:shadow-lg transition-shadow">
+      <Card className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium text-gray-600">
             Your Rating
@@ -144,7 +144,7 @@ export default function DashboardMetrics({ stats }: DashboardMetricsProps) {
         </CardContent>
       </Card>
 
-      <Card className="hover:shadow-lg transition-shadow border-amber-200 bg-amber-50/50">
+      <Card className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg border-amber-200">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium text-gray-600">
             Attention Needed

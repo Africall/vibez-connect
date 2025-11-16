@@ -1,10 +1,15 @@
-Nice The Animation Works Perfectly. I just wanted some few twist. The animation is to be placed in the file OrderTracking.tsx also when the status of the order is in_transit for both normal orders and premium orders. So in both there are two statuses before displaying the next step. Can you find out how you can divide the animation to happen in both in smooth way. Also the animation the road already has order complete whereas it should be emoty until the animation is completed.
+In the ProblemSection.tsx - "Create a vibrant, open book-style layout comparing two apps side by side. The book should have two comparison sections:
 
-Normal Orders:
+Comparison 1:
 
-4. In Transit (driving) - Truck drives with motion lines and headlights on
-5. Delivered (complete) - Truck exits, checkmark appears with "Order Delivered" instead of the current Order Placed.
+Mtaalopp: 5–15 minute delivery from your building community.
 
-Premium Orders:
-3. in_tranist (driving) - Truck drives with motion lines and headlights on
-4. delivered (complete) - Truck exits, checkmark appears with "Order Delivered" instead of the current Order Placed.
+Generic Apps: 45–60 minute delivery from strangers across town.
+
+Comparison 2 (Location-Based Apps):
+
+Generic Apps: Choose your neighborhood or area – still too broad.
+
+Mtaalopp: Your apartment building IS your marketplace – no choosing.
+
+Make the left page colorful and lively for Mtaalopp, the right page slightly muted for Generic Apps. Include fun icons like clocks for delivery time, map pins for location, and packages. The book should feel modern, playful, and engaging, with clear headings for each comparison. Style it like an illustrated digital book or storybook, easy to read and visually appealing

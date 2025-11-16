@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { motion } from "framer-motion";
 import { CartoonIllustrations } from "./CartoonIllustrations";
+import { SectionSeparator } from "./SectionSeparator";
 
 export const HeroSection = () => {
   const navigate = useNavigate();
@@ -49,7 +50,7 @@ export const HeroSection = () => {
       >
         <div className="flex items-center gap-2">
           <Building2 className="h-8 w-8 text-primary" />
-          <span className="text-2xl font-bold text-gray-900">Mtaalopp</span>
+          <span className="text-2xl font-bold text-gray-900">Mtaaloop</span>
         </div>
         <div className="flex gap-3">
           <DropdownMenu>
@@ -157,7 +158,9 @@ export const HeroSection = () => {
         </motion.div>
       </div>
 
-      <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-background to-transparent" />
+      <div className="absolute bottom-0 left-0 right-0 text-white">
+        <SectionSeparator />
+      </div>
     </section>
   );
 };
