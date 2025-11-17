@@ -216,6 +216,27 @@ const Checkout = () => {
 
   const handleRegularOrder = async (regularItems) => {
     const orderId = crypto.randomUUID();
+    
+    let category = null;
+    if (regularItems.length > 0) {
+      const firstItemId = regularItems[0].id;
+      try {
+        const { data: product, error } = await supabase
+          .from('products')
+          .select('category')
+          .eq('id', firstItemId)
+          .single();
+
+        if (error) {
+          console.error('Error fetching product category:', error);
+        } else if (product) {
+          category = product.category;
+        }
+      } catch (error) {
+        console.error('Error in fetching product category:', error);
+      }
+    }
+
     const orderDetails = {
       vendorId: regularItems[0]?.vendorId,
       vendorName: regularItems[0]?.vendorName,
@@ -224,6 +245,7 @@ const Checkout = () => {
       deliveryAddress: selectedAddress ? `${selectedAddress.estate_name}, ${selectedAddress.house_number}` : 'N/A',
       customerNotes: instructions || null,
       deliveryFee: deliveryFee,
+      category: category,
       items: regularItems.map(item => ({
         productId: null,
         name: item.name,
@@ -231,6 +253,41 @@ const Checkout = () => {
         price: item.price,
       })),
     };
+
+    try {
+      const { data: newOrder, error: orderError } = await supabase
+        .from('orders')
+        .insert([
+          {
+            id: orderId,
+            customer_id: user.id,
+            vendor_id: orderDetails.vendorId,
+            estate_id: orderDetails.estateId,
+            total_amount: orderDetails.totalAmount,
+            delivery_address: orderDetails.deliveryAddress,
+            customer_notes: orderDetails.customerNotes,
+            category: orderDetails.category,
+          },
+        ]);
+
+      if (orderError) throw orderError;
+
+      const orderItems = regularItems.map(item => ({
+        order_id: orderId,
+        product_id: item.id,
+        product_name: item.name,
+        quantity: item.quantity,
+        price: item.price,
+      }));
+
+      const { error: itemError } = await supabase.from('order_items').insert(orderItems);
+
+      if (itemError) throw itemError;
+
+    } catch (error) {
+      toast.error(`Failed to place order: ${error.message}`);
+      return;
+    }
 
     if (paymentMethod === "mpesa") {
       setIsProcessingPayment(true);

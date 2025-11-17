@@ -25,6 +25,7 @@ interface OrderData {
   delivery_address: string;
   customer_notes: string | null;
   created_at: string;
+  category: string | null;
   rated?: boolean;
   vendor_name?: string;
   order_items?: Array<{
@@ -296,7 +297,7 @@ const OrderTracking = () => {
       } else if (premiumError.code === 'PGRST116') {
         const { data: regularOrder, error: regularError } = await supabase
           .from('orders')
-          .select('*, order_items(*)')
+          .select('*, category, order_items(*)')
           .eq('id', orderId)
           .single();
 
@@ -495,7 +496,11 @@ const OrderTracking = () => {
     switch (status) {
       case "pending": return "Waiting for vendor to accept";
       case "accepted": return "Vendor accepted your order";
-      case "preparing": return "Preparing your food";
+      case "preparing":
+        if (orderData?.category === 'Liquor Store') {
+          return "Preparing your drinks";
+        }
+        return "Preparing your food";
       case "ready": return "Ready for pickup";
       case "in_transit": return "Out for delivery";
       case "delivered": return "Delivered";
@@ -1065,7 +1070,7 @@ const OrderTracking = () => {
                     {orderStatus === "pending"
                       ? "⏰"
                       : orderStatus === "accepted" || orderStatus === "preparing"
-                      ? "👨‍🍳"
+                      ? orderData?.category === 'Liquor Store' ? "🍷" : "👨‍🍳"
                       : "🚴"}
                   </span>
                 </div>
@@ -1073,7 +1078,7 @@ const OrderTracking = () => {
                 <p className="text-muted-foreground mb-2">
                   {orderStatus === "pending" && "Your order will be confirmed shortly"}
                   {orderStatus === "accepted" && "The vendor is preparing your order"}
-                  {orderStatus === "preparing" && "Your food is being prepared with care"}
+                  {orderStatus === "preparing" && (orderData?.category === 'Liquor Store' ? "Your drinks are being prepared" : "Your food is being prepared with care")}
                   {orderStatus === "ready" && "Your order is ready for pickup"}
                   {orderStatus === "in_transit" && "Arriving soon"}
                 </p>
@@ -1125,10 +1130,10 @@ const OrderTracking = () => {
                     ] : [
                       { label: "Order Placed", status: "pending", done: true, icon: "📝", description: "Your order has been received" },
                       { label: "Vendor Confirmed", status: "accepted", done: ["accepted", "preparing", "ready", "in_transit", "delivered"].includes(orderStatus), icon: "✅", description: "Vendor accepted your order" },
-                      { label: "Preparing Your Food", status: "preparing", done: ["preparing", "ready", "in_transit", "delivered"].includes(orderStatus), icon: "👨‍🍳", description: "Your delicious meal is being prepared" },
+                      { label: orderData?.category === 'Liquor Store' ? "Preparing Your Drinks" : "Preparing Your Food", status: "preparing", done: ["preparing", "ready", "in_transit", "delivered"].includes(orderStatus), icon: orderData?.category === 'Liquor Store' ? "🍷" : "👨‍🍳", description: orderData?.category === 'Liquor Store' ? "Your drinks are being prepared" : "Your delicious meal is being prepared" },
                       { label: "Ready for Pickup", status: "ready", done: ["ready", "in_transit", "delivered"].includes(orderStatus), icon: "📦", description: "Order is ready, waiting for rider" },
                       { label: "Out for Delivery", status: "in_transit", done: ["in_transit", "delivered"].includes(orderStatus), icon: "🏍️", description: "Rider is on the way to you" },
-                      { label: "Delivered", status: "delivered", done: orderStatus === "delivered", icon: "🎉", description: "Enjoy your meal!" },
+                      { label: "Delivered", status: "delivered", done: orderStatus === "delivered", icon: "🎉", description: "Enjoy!" },
                     ]).map((step, index, arr) => (
                       <div key={index} className="flex items-start gap-4 relative">
                         {index < arr.length - 1 && (

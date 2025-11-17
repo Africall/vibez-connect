@@ -503,7 +503,7 @@ export default function AdvancedOrdersManagement() {
                                 }
                               }}
                             >
-                              {order.status === 'accepted' ? 'Prepare Food' : 'Pick Up'}
+                              {order.status === 'accepted' ? 'Prepare Order' : 'Pick Up'}
                             </Button>
                           )}
                           <Sheet open={isDetailsOpen && selectedOrder?.id === order.id} onOpenChange={(open) => {
