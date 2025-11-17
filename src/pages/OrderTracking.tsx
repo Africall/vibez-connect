@@ -184,8 +184,8 @@ const OrderTracking = () => {
                   emoji: "✅"
                 },
                 preparing: {
-                  title: "Cooking Started! 👨‍🍳",
-                  description: "Your delicious food is now being prepared with care.",
+                  title: "Order being Prepared!",
+                  description: "Your order is now being prepared with care.",
                   emoji: "🔥"
                 },
                 ready: {
