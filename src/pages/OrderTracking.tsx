@@ -124,98 +124,126 @@ const OrderTracking = () => {
 
   // realtime subscriptions with enhanced notifications
   useEffect(() => {
-    if (!orderId) return;
+    if (!orderId || !orderData) return;
 
     console.log("[OrderTracking] subscribing to realtime for order", orderId);
 
-    const orderChannel = supabase
-      .channel(`order-${orderId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "UPDATE",
-          schema: "public",
-          table: "orders",
-          filter: `id=eq.${orderId}`,
-        },
-        (payload) => {
-          console.log("[Realtime] order update payload:", payload);
-          const newStatus = payload.new.status as string;
-          const oldStatus = orderStatus;
-          
-          setOrderStatus(newStatus);
-          setLastUpdateTime(new Date().toLocaleTimeString());
-          updateProgressFromStatus(newStatus);
+    let orderChannel;
 
-          // Enhanced notification with status-specific messages
-          if (notificationsEnabled && newStatus !== oldStatus) {
-            const statusMessages: Record<string, { title: string; description: string; emoji: string }> = {
-              accepted: {
-                title: "Order Confirmed! 🎉",
-                description: "The vendor has accepted your order and will start preparing it soon.",
-                emoji: "✅"
-              },
-              preparing: {
-                title: "Cooking Started! 👨‍🍳",
-                description: "Your delicious food is now being prepared with care.",
-                emoji: "🔥"
-              },
-              ready: {
-                title: "Order Ready! 📦",
-                description: "Your order is ready and waiting for pickup by the rider.",
-                emoji: "✨"
-              },
-              in_transit: {
-                title: "Out for Delivery! 🏍️",
-                description: "Your order is on the way. Get ready to enjoy!",
-                emoji: "🚀"
-              },
-              delivered: {
-                title: "Delivered! 🎊",
-                description: "Your order has arrived. Enjoy your meal!",
-                emoji: "🎉"
-              },
-              cancelled: {
-                title: "Order Cancelled",
-                description: "Your order has been cancelled.",
-                emoji: "❌"
-              }
-            };
+    if (orderData.isPremium) {
+      orderChannel = supabase
+        .channel(`premium-order-${orderId}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "UPDATE",
+            schema: "public",
+            table: "premium_orders",
+            filter: `id=eq.${orderId}`,
+          },
+          (payload) => {
+            console.log("[Realtime] premium order update payload:", payload);
+            const newStatus = payload.new.status as string;
+            setOrderStatus(newStatus);
+            setLastUpdateTime(new Date().toLocaleTimeString());
+            updateProgressFromStatus(newStatus, true);
 
-            const message = statusMessages[newStatus];
-            if (message) {
-              toast.success(message.title, {
-                description: message.description,
-                duration: 5000,
-              });
-
-              // Browser notification if permitted
-              if ('Notification' in window && Notification.permission === 'granted') {
-                new Notification(message.emoji + ' ' + message.title, {
-                  body: message.description,
-                  icon: '/icon-192x192.png',
-                  badge: '/badge-72x72.png',
-                  tag: `order-${orderId}`
-                });
-              }
-
-              // Play sound effect (optional)
-              try {
-                const audio = new Audio('/notification.mp3');
-                audio.volume = 0.5;
-                audio.play().catch(() => {/* ignore if audio fails */});
-              } catch (e) {
-                // Ignore audio errors
-              }
+            if (newStatus === "delivered") {
+              setIsDelivered(true);
             }
           }
+        )
+        .subscribe();
+    } else {
+      orderChannel = supabase
+        .channel(`order-${orderId}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "UPDATE",
+            schema: "public",
+            table: "orders",
+            filter: `id=eq.${orderId}`,
+          },
+          (payload) => {
+            console.log("[Realtime] order update payload:", payload);
+            const newStatus = payload.new.status as string;
+            const oldStatus = orderStatus;
+            
+            setOrderStatus(newStatus);
+            setLastUpdateTime(new Date().toLocaleTimeString());
+            updateProgressFromStatus(newStatus);
 
-          if (newStatus === "delivered") {
-            setIsDelivered(true);
+            // Enhanced notification with status-specific messages
+            if (notificationsEnabled && newStatus !== oldStatus) {
+              const statusMessages: Record<string, { title: string; description: string; emoji: string }> = {
+                accepted: {
+                  title: "Order Confirmed! 🎉",
+                  description: "The vendor has accepted your order and will start preparing it soon.",
+                  emoji: "✅"
+                },
+                preparing: {
+                  title: "Cooking Started! 👨‍🍳",
+                  description: "Your delicious food is now being prepared with care.",
+                  emoji: "🔥"
+                },
+                ready: {
+                  title: "Order Ready! 📦",
+                  description: "Your order is ready and waiting for pickup by the rider.",
+                  emoji: "✨"
+                },
+                in_transit: {
+                  title: "Out for Delivery! 🏍️",
+                  description: "Your order is on the way. Get ready to enjoy!",
+                  emoji: "🚀"
+                },
+                delivered: {
+                  title: "Delivered! 🎊",
+                  description: "Your order has arrived. Enjoy your meal!",
+                  emoji: "🎉"
+                },
+                cancelled: {
+                  title: "Order Cancelled",
+                  description: "Your order has been cancelled.",
+                  emoji: "❌"
+                }
+              };
+
+              const message = statusMessages[newStatus];
+              if (message) {
+                toast.success(message.title, {
+                  description: message.description,
+                  duration: 5000,
+                });
+
+                // Browser notification if permitted
+                if ('Notification' in window && Notification.permission === 'granted') {
+                  new Notification(message.emoji + ' ' + message.title, {
+                    body: message.description,
+                    icon: '/icon-192x192.png',
+                    badge: '/badge-72x72.png',
+                    tag: `order-${orderId}`
+                  });
+                }
+
+                // Play sound effect (optional)
+                try {
+                  const audio = new Audio('/notification.mp3');
+                  audio.volume = 0.5;
+                  audio.play().catch(() => {/* ignore if audio fails */});
+                } catch (e) {
+                  // Ignore audio errors
+                }
+              }
+            }
+
+            if (newStatus === "delivered") {
+              setIsDelivered(true);
+            }
           }
-        }
-      )
-      .subscribe();
+        )
+        .subscribe();
+    }
 
     const deliveryChannel = supabase
       .channel(`delivery-${orderId}`)
@@ -253,7 +281,7 @@ const OrderTracking = () => {
       supabase.removeChannel(orderChannel);
       supabase.removeChannel(deliveryChannel);
     };
-  }, [orderId, orderStatus, notificationsEnabled]);
+  }, [orderId, orderData, notificationsEnabled]);
 
   const initializeOrder = async () => {
     try {
