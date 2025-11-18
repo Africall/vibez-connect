@@ -357,5 +357,26 @@ export const SUBCATEGORY_OPTIONS: Record<string, string[]> = {
     "Graduation Parties",
     "Holiday Celebrations",
     "Theme Parties"
+  ],
+  "Minimart": [
+    "Foods",
+    "Groceries & Essentials",
+    "Fresh Produce (Fruits & Vegetables)",
+    "Bakery & Pastries",
+    "Dairy & Eggs",
+    "Meat & Poultry",
+    "Frozen Foods",
+    "Snacks & Confectionery",
+    "Beverages (Non-alcoholic)",
+    "Liquor Store",
+    "Household Supplies",
+    "Personal Care & Toiletries",
+    "Health & Pharmacy",
+    "Electronics & Gadgets",
+    "Pet Services",
+    "Home & Garden",
+    "Books & Stationery",
+    "Baby & Kids",
+    "Flowers & Gifts"
   ]
 };

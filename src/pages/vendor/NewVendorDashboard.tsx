@@ -20,7 +20,7 @@ interface VendorProfile {
   id: string;
   business_name: string;
   business_type: string;
-  operational_category: 'inventory' | 'service' | 'booking' | null;
+  operational_category: 'inventory' | 'service' | 'booking' | 'minimart' | null;
   is_approved: boolean;
   rating: number;
   estate_id: string | null;
@@ -247,6 +247,12 @@ export default function NewVendorDashboard() {
               <Button size="sm" className="gap-2" onClick={() => navigate('/vendor/products')}>
                 <Package className="h-4 w-4" />
                 Products
+              </Button>
+            )}
+            {opCat === 'minimart' && (
+              <Button size="sm" className="gap-2" onClick={() => navigate('/vendor/minimart')}>
+                <Store className="h-4 w-4" />
+                Minimart
               </Button>
             )}
             {opCat === 'service' && (

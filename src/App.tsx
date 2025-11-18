@@ -124,7 +124,7 @@ import CategoryPage from "./pages/categories/[category]";
 import NewVendorDashboard from "./pages/vendor/NewVendorDashboard";
 import AdvancedOrdersManagement from "./pages/vendor/AdvancedOrdersManagement";
 import AdvancedProductManagement from "./pages/vendor/AdvancedProductManagement";
-
+import MinimartManagement from "./pages/vendor/MinimartManagement";
 import VendorBookingManagement from "./pages/vendor/VendorBookingManagement";
 import VendorCategoryManagement from "./pages/vendor/VendorCategoryManagement";
 import VendorServiceManagement from "./pages/vendor/VendorServiceManagement";
@@ -416,6 +416,11 @@ const App = () => (
             <Route path="/vendor/products" element={
               <ProtectedRoute requiredRole="vendor" requireApproval>
                 <AdvancedProductManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/vendor/minimart" element={
+              <ProtectedRoute requiredRole="vendor" requireApproval>
+                <MinimartManagement />
               </ProtectedRoute>
             } />
             <Route
