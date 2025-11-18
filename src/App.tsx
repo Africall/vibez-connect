@@ -125,6 +125,8 @@ import NewVendorDashboard from "./pages/vendor/NewVendorDashboard";
 import AdvancedOrdersManagement from "./pages/vendor/AdvancedOrdersManagement";
 import AdvancedProductManagement from "./pages/vendor/AdvancedProductManagement";
 import MinimartManagement from "./pages/vendor/MinimartManagement";
+import MinimartAnalytics from "./pages/vendor/MinimartAnalytics";
+import MinimartCustomerManagement from "./pages/vendor/MinimartCustomerManagement";
 import MinimartPage from "./pages/MinimartPage";
 import VendorBookingManagement from "./pages/vendor/VendorBookingManagement";
 import VendorCategoryManagement from "./pages/vendor/VendorCategoryManagement";
@@ -445,6 +447,11 @@ const App = () => (
                 <CustomerManagement />
               </ProtectedRoute>
             } />
+            <Route path="/vendor/minimart-customers" element={
+              <ProtectedRoute requiredRole="vendor" requireApproval>
+                <MinimartCustomerManagement />
+              </ProtectedRoute>
+            } />
             <Route path="/vendor/marketing" element={
               <ProtectedRoute requiredRole="vendor" requireApproval>
                 <MarketingCampaigns />
@@ -453,6 +460,11 @@ const App = () => (
             <Route path="/vendor/analytics" element={
               <ProtectedRoute requiredRole="vendor" requireApproval>
                 <AnalyticsDashboard />
+              </ProtectedRoute>
+            } />
+            <Route path="/vendor/minimart-analytics" element={
+              <ProtectedRoute requiredRole="vendor" requireApproval>
+                <MinimartAnalytics />
               </ProtectedRoute>
             } />
             <Route path="/vendor/communications" element={

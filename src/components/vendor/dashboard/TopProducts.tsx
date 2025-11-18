@@ -17,9 +17,10 @@ interface ProductStats {
 
 interface TopProductsProps {
   vendorId: string;
+  operationalCategory: 'inventory' | 'service' | 'booking' | 'minimart' | null;
 }
 
-export default function TopProducts({ vendorId }: TopProductsProps) {
+export default function TopProducts({ vendorId, operationalCategory }: TopProductsProps) {
   const [products, setProducts] = useState<ProductStats[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -29,8 +30,9 @@ export default function TopProducts({ vendorId }: TopProductsProps) {
 
   const fetchTopProducts = async () => {
     try {
+      const rpcName = operationalCategory === 'minimart' ? 'get_top_premium_products_for_vendor' : 'get_top_products_for_vendor';
       const { data, error } = await supabase.rpc(
-        'get_top_products_for_vendor',
+        rpcName,
         {
           vendor_uuid: vendorId,
           time_range: 'week',

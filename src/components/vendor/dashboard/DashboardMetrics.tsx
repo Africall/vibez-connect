@@ -21,33 +21,51 @@ interface DashboardStats {
 
 interface DashboardMetricsProps {
   stats: DashboardStats;
+  operationalCategory: 'inventory' | 'service' | 'booking' | 'minimart' | null;
 }
 
-export default function DashboardMetrics({ stats }: DashboardMetricsProps) {
+export default function DashboardMetrics({ stats: initialStats, operationalCategory }: DashboardMetricsProps) {
   const { user } = useAuth();
+  const [stats, setStats] = useState(initialStats);
   const [vendorRating, setVendorRating] = useState(0);
   const [totalReviews, setTotalReviews] = useState(0);
 
   useEffect(() => {
-    const fetchVendorRating = async () => {
+    const fetchVendorData = async () => {
       if (user) {
         const { data, error } = await supabase
           .from('vendor_profiles')
-          .select('rating, review_count')
+          .select('id, rating, review_count')
           .eq('user_id', user.id)
           .single();
 
         if (error) {
-          console.error('Error fetching vendor rating:', error);
+          console.error('Error fetching vendor data:', error);
         } else if (data) {
           setVendorRating(data.rating || 0);
           setTotalReviews(data.review_count || 0);
+
+          if (operationalCategory === 'minimart') {
+            const { data: premiumOrdersData } = await supabase
+              .from('premium_orders')
+              .select('status, total_amount, created_at')
+              .eq('vendor_id', data.id);
+
+            const todayOrders = premiumOrdersData?.filter(o => new Date(o.created_at).toDateString() === new Date().toDateString()) || [];
+            const todayRevenue = todayOrders.reduce((sum, o) => sum + Number(o.total_amount), 0);
+            
+            setStats(prevStats => ({
+              ...prevStats,
+              todayOrders: todayOrders.length,
+              todayRevenue: todayRevenue,
+            }));
+          }
         }
       }
     };
 
-    fetchVendorRating();
-  }, [user]);
+    fetchVendorData();
+  }, [user, operationalCategory]);
 
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -60,22 +78,6 @@ export default function DashboardMetrics({ stats }: DashboardMetricsProps) {
         </CardHeader>
         <CardContent>
           <div className="text-3xl font-bold">{stats.todayOrders}</div>
-          {/*<div className="flex items-center gap-2 mt-2">
-            <TrendingUp className="h-4 w-4 text-green-600" />
-            <p className="text-xs text-green-600 font-medium">
-              15% from yesterday
-            </p>
-          </div>
-          <div className="mt-3 pt-3 border-t flex items-center justify-between text-sm">
-            <div>
-              <span className="text-gray-600">Active: </span>
-              <span className="font-semibold">{stats.activeOrders}</span>
-            </div>
-            <div>
-              <span className="text-gray-600">New: </span>
-              <span className="font-semibold">{stats.newCustomers}</span>
-            </div>
-          </div>*/}
           <Button variant="link" className="w-full mt-2 text-xs p-0 h-auto" size="sm">
             View All Orders →
           </Button>
@@ -92,12 +94,6 @@ export default function DashboardMetrics({ stats }: DashboardMetricsProps) {
         <CardContent>
           <div className="text-3xl font-bold">
             KES {stats.todayRevenue.toLocaleString()}
-          </div>
-          <div className="flex items-center gap-2 mt-2">
-            {/*<TrendingUp className="h-4 w-4 text-green-600" />
-            <p className="text-xs text-green-600 font-medium">
-              8% from yesterday
-            </p>*/}
           </div>
           <div className="mt-3 pt-3 border-t">
             <p className="text-sm text-gray-600">
