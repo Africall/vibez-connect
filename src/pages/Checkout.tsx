@@ -10,10 +10,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { useCart } from "@/contexts/CartContext";
-import { useAddress } from "@/contexts/AddressContext";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import AddressSelector from "@/components/AddressSelector";
 import TimeSlotPicker from "@/components/TimeSlotPicker";
 import PromoCodeInput from "@/components/PromoCodeInput";
 import { toast } from "sonner";
@@ -41,8 +39,11 @@ interface PaymentSplit {
 const Checkout = () => {
   const navigate = useNavigate();
   const { items, getTotal, clearCart, removeItem } = useCart();
-  const { selectedAddress } = useAddress();
   const { user } = useAuth();
+  const [deliveryAddress, setDeliveryAddress] = useState({
+    estate_name: "",
+    house_number: "",
+  });
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [deliveryType, setDeliveryType] = useState("asap");
   const [paymentMethod, setPaymentMethod] = useState("mpesa");
@@ -68,37 +69,62 @@ const Checkout = () => {
 
 
   useEffect(() => {
-    const fetchPreferences = async () => {
+    const fetchPreferencesAndAddress = async () => {
       try {
         const {
           data: { user },
         } = await supabase.auth.getUser();
         if (user) {
-          const { data, error } = await supabase
+          // Fetch user preferences
+          const { data: preferences, error: preferencesError } = await supabase
             .from("user_preferences")
-            .select("mpesa_number, estate_id")
+            .select("mpesa_number, estate_id, apartment_name")
             .eq("user_id", user.id)
             .single();
 
-          if (error && error.code !== "PGRST116") {
-            throw error;
+          if (preferencesError && preferencesError.code !== "PGRST116") {
+            throw preferencesError;
           }
 
-          if (data) {
-            if (data.mpesa_number) {
-              setMpesaPhone("0" + data.mpesa_number.toString());
+          if (preferences) {
+            if (preferences.mpesa_number) {
+              setMpesaPhone("0" + preferences.mpesa_number.toString());
             }
-            if (data.estate_id) {
-              setEstateId(data.estate_id);
+            if (preferences.estate_id) {
+              setEstateId(preferences.estate_id);
             }
+            if (preferences.apartment_name) {
+              setDeliveryAddress((prev) => ({
+                ...prev,
+                estate_name: preferences.apartment_name,
+              }));
+            }
+          }
+
+          // Fetch user address
+          const { data: address, error: addressError } = await supabase
+            .from("customer_addresses")
+            .select("house_number")
+            .eq("user_id", user.id)
+            .single();
+
+          if (addressError && addressError.code !== "PGRST116") {
+            throw addressError;
+          }
+
+          if (address) {
+            setDeliveryAddress((prev) => ({
+              ...prev,
+              house_number: address.house_number || "",
+            }));
           }
         }
       } catch (error) {
-        console.error("Error fetching user preferences:", error);
+        console.error("Error fetching user data:", error);
       }
     };
 
-    fetchPreferences();
+    fetchPreferencesAndAddress();
   }, []);
 
   const deliveryFee = 50;
@@ -169,7 +195,7 @@ const Checkout = () => {
             estate_id: estateId,
             total_amount: totalAmount,
             base_amount: baseAmount,
-            delivery_address: selectedAddress ? `${selectedAddress.estate_name}, ${selectedAddress.house_number}` : 'N/A',
+            delivery_address: `${deliveryAddress.estate_name}, ${deliveryAddress.house_number}`,
             customer_notes: instructions,
           },
         ])
@@ -242,7 +268,7 @@ const Checkout = () => {
       vendorName: regularItems[0]?.vendorName,
       estateId: estateId,
       totalAmount: total,
-      deliveryAddress: selectedAddress ? `${selectedAddress.estate_name}, ${selectedAddress.house_number}` : 'N/A',
+      deliveryAddress: `${deliveryAddress.estate_name}, ${deliveryAddress.house_number}`,
       customerNotes: instructions || null,
       deliveryFee: deliveryFee,
       category: category,
@@ -392,7 +418,30 @@ const Checkout = () => {
           <Card className="p-6 space-y-6">
             <h2 className="text-2xl font-bold">📍 Delivery Details</h2>
 
-            <AddressSelector compact />
+            <div className="space-y-3">
+              <Label htmlFor="estate_name">Estate Name</Label>
+              <Input
+                id="estate_name"
+                placeholder="e.g. Greenpark Estate"
+                value={deliveryAddress.estate_name}
+                readOnly
+                className="bg-muted"
+              />
+            </div>
+            <div className="space-y-3">
+              <Label htmlFor="house_number">House/Apartment Number</Label>
+              <Input
+                id="house_number"
+                placeholder="e.g. House 123A"
+                value={deliveryAddress.house_number}
+                onChange={(e) =>
+                  setDeliveryAddress({
+                    ...deliveryAddress,
+                    house_number: e.target.value,
+                  })
+                }
+              />
+            </div>
 
             <div className="space-y-3">
               <Label>📝 Delivery Instructions</Label>
@@ -644,17 +693,9 @@ const Checkout = () => {
               <div>
                 <div className="font-semibold mb-2">DELIVERING TO:</div>
                 <div className="text-sm">
-                  {selectedAddress ? (
-                    <>
-                      {selectedAddress.estate_name}
-                      {selectedAddress.phase_block && `, ${selectedAddress.phase_block}`}
-                      {selectedAddress.house_number && `, ${selectedAddress.house_number}`}
-                      {instructions && (
-                        <div className="text-muted-foreground mt-1">"{instructions}"</div>
-                      )}
-                    </>
-                  ) : (
-                    "No address selected"
+                  {deliveryAddress.estate_name}, {deliveryAddress.house_number}
+                  {instructions && (
+                    <div className="text-muted-foreground mt-1">"{instructions}"</div>
                   )}
                 </div>
               </div>
