@@ -165,10 +165,15 @@ const Checkout = () => {
     }
 
     const mtaaLoopMartItems = items.filter(item => item.vendorId === 'MtaaLoopMart');
-    const otherItems = items.filter(item => item.vendorId !== 'MtaaLoopMart');
+    const minimartItems = items.filter(item => item.category === 'Minimart');
+    const otherItems = items.filter(item => item.vendorId !== 'MtaaLoopMart' && item.category !== 'Minimart');
 
     if (mtaaLoopMartItems.length > 0) {
       await handlePremiumOrder(mtaaLoopMartItems);
+    }
+
+    if (minimartItems.length > 0) {
+      await handleMinimartOrder(minimartItems);
     }
 
     if (otherItems.length > 0) {
@@ -237,6 +242,69 @@ const Checkout = () => {
 
     } catch (error) {
       toast.error(`Failed to place premium order: ${error.message}`);
+    }
+  };
+
+  const handleMinimartOrder = async (minimartItems) => {
+    if (!user) {
+      toast.error("You must be logged in to place a minimart order.");
+      return;
+    }
+
+    const orderId = crypto.randomUUID();
+    const totalAmount = minimartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    const baseAmount = totalAmount; // For minimart, base_amount is the same as totalAmount
+    const vendorId = minimartItems[0]?.vendorId;
+
+    try {
+      const { data: newOrder, error: orderError } = await supabase
+        .from('premium_orders')
+        .insert([
+          {
+            customer_id: user.id,
+            estate_id: estateId,
+            total_amount: totalAmount,
+            base_amount: baseAmount,
+            delivery_address: `${deliveryAddress.estate_name}, ${deliveryAddress.house_number}`,
+            customer_notes: instructions,
+            vendor_id: vendorId,
+          },
+        ])
+        .select('*')
+        .single();
+
+      if (orderError) throw orderError;
+
+      const orderItems = minimartItems.map(item => ({
+        premium_order_id: newOrder.id,
+        product_id: item.id,
+        product_name: item.name,
+        quantity: item.quantity,
+        base_price: item.price,
+        markup_price: item.price,
+        image_url: item.image,
+      }));
+
+      const { error: itemError } = await supabase.from('premium_order_items').insert(orderItems);
+      if (itemError) throw itemError;
+
+      // Create a premium delivery record
+      const { error: deliveryError } = await supabase.from('premium_deliveries').insert({
+        premium_order_id: newOrder.id,
+        estate_id: estateId,
+        status: 'pending',
+        rider_reimbursement: baseAmount,
+      });
+
+      if (deliveryError) throw deliveryError;
+
+      toast.success("Minimart order placed successfully!");
+      minimartItems.forEach(item => removeItem(item.id));
+      setLastOrderId(newOrder.id);
+      setShowAnimation(true);
+
+    } catch (error) {
+      toast.error(`Failed to place minimart order: ${error.message}`);
     }
   };
 

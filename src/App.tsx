@@ -125,6 +125,7 @@ import NewVendorDashboard from "./pages/vendor/NewVendorDashboard";
 import AdvancedOrdersManagement from "./pages/vendor/AdvancedOrdersManagement";
 import AdvancedProductManagement from "./pages/vendor/AdvancedProductManagement";
 import MinimartManagement from "./pages/vendor/MinimartManagement";
+import MinimartPage from "./pages/MinimartPage";
 import VendorBookingManagement from "./pages/vendor/VendorBookingManagement";
 import VendorCategoryManagement from "./pages/vendor/VendorCategoryManagement";
 import VendorServiceManagement from "./pages/vendor/VendorServiceManagement";
@@ -493,6 +494,7 @@ const App = () => (
             <Route path="/vendor/:vendorSlug/category/:categorySlug" element={<VendorCategory />} />
             <Route path="/vendor/:vendorSlug/category/:categorySlug/:subcategorySlug" element={<VendorSubcategory />} />
             <Route path="/vendor/:vendorSlug/product/:productSlug" element={<ProductDetail />} />
+            <Route path="/minimart/:vendorId" element={<MinimartPage />} />
             
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />

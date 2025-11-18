@@ -8,6 +8,7 @@ export interface CartItem {
   price: number;
   quantity: number;
   image?: string;
+  category?: string;
   customizations?: {
     spiceLevel?: string;
     protein?: string[];

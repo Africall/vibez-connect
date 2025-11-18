@@ -19,6 +19,7 @@ const Home = () => {
   const { currentApartment, setCurrentApartment } = useApartment();
   const [loadingPref, setLoadingPref] = useState(true);
   const [vendors, setVendors] = useState<VendorProfile[]>([]);
+  const [minimarts, setMinimarts] = useState<VendorProfile[]>([]);
   const [loadingVendors, setLoadingVendors] = useState(true);
   const [availableCategories, setAvailableCategories] = useState<string[]>([]);
   const [loadingCategories, setLoadingCategories] = useState(true);
@@ -147,8 +148,30 @@ const Home = () => {
 
     if (!loadingPref) {
       fetchVendors();
+      fetchMinimarts();
     }
   }, [currentApartment, loadingPref]);
+
+  const fetchMinimarts = async () => {
+    try {
+      let query = supabase
+        .from('vendor_profiles')
+        .select('*')
+        .eq('is_approved', true)
+        .eq('is_active', true)
+        .eq('operational_category', 'minimart');
+
+      if (currentApartment && currentApartment.id !== 'general-location') {
+        query = query.eq('estate_id', currentApartment.id);
+      }
+
+      const { data, error } = await query.limit(3);
+      if (error) throw error;
+      setMinimarts(data || []);
+    } catch (error) {
+      console.error('Failed to load minimarts:', error);
+    }
+  };
 
   // Fetch available categories based on vendors in user's location
   useEffect(() => {
@@ -697,6 +720,55 @@ const Home = () => {
           )}
         </div>
 
+      {minimarts.length > 0 && (
+        <div className="mb-8">
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h2 className="text-2xl font-bold">Minimarts in Your Area</h2>
+              <p className="text-sm text-muted-foreground">
+                Convenience stores near {currentApartment?.name || 'you'}
+              </p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {minimarts.map((minimart) => (
+              <Card
+                key={minimart.id}
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate(`/minimart/${minimart.id}`)}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-primary/20 to-primary/5">
+                  {minimart.cover_image_url || minimart.logo_url ? (
+                    <img
+                      src={minimart.cover_image_url || minimart.logo_url}
+                      alt={minimart.business_name}
+                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-6xl">
+                      🏪
+                    </div>
+                  )}
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    {minimart.business_name}
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    {minimart.tagline || 'Your one-stop shop for all essentials.'}
+                  </p>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </div>
+      )}
+
         {/* Featured Vendors Section */}
         {!loadingVendors && vendors.length > 0 && (
           <div className="mb-8">
@@ -874,13 +946,13 @@ const Home = () => {
                 </Card>
               ))}
             </div>
-          </div>
-        )}
+        </div>
+      )}
 
-        {/* Quick Access Features */}
-        <div className="grid md:grid-cols-3 gap-4">
-          <Card className="p-6 text-center hover:shadow-lg transition-shadow cursor-pointer">
-            <div className="text-4xl mb-3">⚡</div>
+      {/* Quick Access Features */}
+      <div className="grid md:grid-cols-3 gap-4">
+        <Card className="p-6 text-center hover:shadow-lg transition-shadow cursor-pointer">
+          <div className="text-4xl mb-3">⚡</div>
             <h3 className="font-bold mb-1">5-15 Min Delivery</h3>
             <p className="text-sm text-muted-foreground">Lightning fast from your building</p>
           </Card>
