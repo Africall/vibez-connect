@@ -161,7 +161,6 @@ const MinimartPage = () => {
                         className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
                         onError={(e) => e.currentTarget.src = `https://via.placeholder.com/300x300/6B46C1/FFFFFF?text=${encodeURIComponent(item.name)}`}
                       />
-                      <Badge variant="secondary" className="absolute top-2 right-2 rounded-full">{item.subcategory}</Badge>
                     </div>
                     <CardContent className="p-4 flex-grow">
                       <h3 className="font-semibold text-lg truncate mb-2">{item.name}</h3>
@@ -170,7 +169,7 @@ const MinimartPage = () => {
                       </p>
                     </CardContent>
                     <CardFooter>
-                      <Button className="w-full rounded-full" onClick={() => handleAddToCart(item)}>
+                      <Button className="w-full" onClick={() => handleAddToCart(item)}>
                         <ShoppingBag className="w-4 h-4 mr-2" />
                         Add to Cart
                       </Button>
