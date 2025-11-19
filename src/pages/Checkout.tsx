@@ -202,6 +202,7 @@ const Checkout = () => {
             base_amount: baseAmount,
             delivery_address: `${deliveryAddress.estate_name}, ${deliveryAddress.house_number}`,
             customer_notes: instructions,
+            house: deliveryAddress.house_number,
           },
         ])
         .select('*')
@@ -268,6 +269,7 @@ const Checkout = () => {
             delivery_address: `${deliveryAddress.estate_name}, ${deliveryAddress.house_number}`,
             customer_notes: instructions,
             vendor_id: vendorId,
+            house: deliveryAddress.house_number,
           },
         ])
         .select('*')
@@ -283,7 +285,6 @@ const Checkout = () => {
         base_price: item.price,
         markup_price: item.price,
         image_url: item.image,
-        productid: item.id,
       }));
 
       const { error: itemError } = await supabase.from('premium_order_items').insert(orderItems);
@@ -362,6 +363,7 @@ const Checkout = () => {
             delivery_address: orderDetails.deliveryAddress,
             customer_notes: orderDetails.customerNotes,
             category: orderDetails.category,
+            house: deliveryAddress.house_number,
           },
         ]);
 
@@ -566,7 +568,13 @@ const Checkout = () => {
               />
             )}
 
-            <Button className="w-full" onClick={() => setStep(2)}>
+            <Button className="w-full" onClick={() => {
+              if (!deliveryAddress.house_number.trim()) {
+                toast.error("Please enter your House/Apartment Number");
+                return;
+              }
+              setStep(2);
+            }}>
               Continue to Payment →
             </Button>
           </Card>

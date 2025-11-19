@@ -87,12 +87,21 @@ const Account = () => {
           .select("id", { count: "exact" })
           .eq("customer_id", user.id)
           .eq("status", "delivered");
+          
+        const { data: premiumOrdersData, error: premiumOrdersError } = await supabase
+          .from("premium_orders")
+          .select("id", { count: "exact" })
+          .eq("customer_id", user.id)
+          .eq("status", "delivered");
 
         if (ordersError) {
           console.error("Error fetching delivered orders:", ordersError);
         }
+        if (premiumOrdersError) {
+          console.error("Error fetching delivered premium orders:", premiumOrdersError);
+        }
 
-        const totalDeliveredOrders = ordersData?.length ?? 0;
+        const totalDeliveredOrders = (ordersData?.length ?? 0) + (premiumOrdersData?.length ?? 0);
         const memberSinceDate = user?.created_at
           ? new Date(user.created_at).toLocaleDateString("en-US", {
               month: "short",
