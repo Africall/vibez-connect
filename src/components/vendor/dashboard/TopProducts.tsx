@@ -116,7 +116,7 @@ export default function TopProducts({ vendorId, operationalCategory }: TopProduc
           products.map((product, index) => (
             <div key={product.product_id} className="border-b last:border-0 pb-4 last:pb-0">
               <div className="flex items-start gap-3">
-                <div className="text-2xl">{productEmojis[index] || '📦'}</div>
+                {/*<div className="text-2xl">{productEmojis[index] || '📦'}</div>*/}
                 <div className="flex-1 space-y-2">
                   <div className="flex items-start justify-between">
                     <div>

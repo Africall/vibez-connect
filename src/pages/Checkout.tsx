@@ -283,6 +283,7 @@ const Checkout = () => {
         base_price: item.price,
         markup_price: item.price,
         image_url: item.image,
+        productid: item.id,
       }));
 
       const { error: itemError } = await supabase.from('premium_order_items').insert(orderItems);
