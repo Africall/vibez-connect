@@ -4,7 +4,8 @@ RETURNS TABLE(
   name TEXT,
   price NUMERIC,
   image_url TEXT,
-  total_quantity BIGINT
+  total_quantity BIGINT,
+  stock_quantity INTEGER
 ) AS $$
 BEGIN
   RETURN QUERY
@@ -13,7 +14,8 @@ BEGIN
     p.name,
     p.price,
     p.image_url,
-    SUM(oi.quantity) AS total_quantity
+    SUM(oi.quantity) AS total_quantity,
+    p.stock_quantity
   FROM
     premium_order_items oi
   JOIN
@@ -30,7 +32,7 @@ BEGIN
       ELSE INTERVAL '7 day'
     END
   GROUP BY
-    p.id, p.name, p.price, p.image_url
+    p.id, p.name, p.price, p.image_url, p.stock_quantity
   ORDER BY
     total_quantity DESC
   LIMIT 10;

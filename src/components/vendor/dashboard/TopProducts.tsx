@@ -45,7 +45,7 @@ export default function TopProducts({ vendorId, operationalCategory }: TopProduc
       }
 
       const formattedProducts = data.map((product: any) => ({
-        product_id: product.product_id,
+        product_id: product.product_id || product.id,
         product_name: product.name,
         orders: product.total_quantity,
         stock_quantity: product.stock_quantity,
