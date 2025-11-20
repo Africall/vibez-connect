@@ -167,10 +167,10 @@ const Account = () => {
 
   const links = [
   { icon: Package, label: "My Orders", href: "/account/orders" },
-  { icon: MapPin, label: "Saved Addresses", href: "/account/addresses" },
+  // { icon: MapPin, label: "Saved Addresses", href: "/account/addresses" },
   { icon: CreditCard, label: "Payment Methods", href: "/account/payments" },
   { icon: Wallet, label: "Wallet & Points", href: "/account/wallet" },
-  { icon: Star, label: "My Reviews", href: "/account/reviews" },
+  // { icon: Star, label: "My Reviews", href: "/account/reviews" },
   { icon: Gift, label: "Refer Friends", href: "/refer" },
   { icon: Settings, label: "Settings", href: "/account/settings" },
   { icon: HelpCircle, label: "Help & Support", href: "/help" },
