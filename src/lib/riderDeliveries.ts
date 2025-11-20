@@ -12,6 +12,7 @@ export interface AvailableDelivery {
     id: string;
     order_number?: string; // Not available on premium orders
     delivery_address: string;
+    full_name: string | null;
     customer: {
       first_name: string | null;
       last_name: string | null;
@@ -38,6 +39,7 @@ export interface ActiveDelivery {
     delivery_address: string;
     customer_notes: string | null;
     created_at: string;
+    full_name: string | null;
     customer: {
       first_name: string | null;
       last_name: string | null;
@@ -83,6 +85,7 @@ async function fetchNormalDeliveries(estateId: string): Promise<AvailableDeliver
           id,
           order_number,
           delivery_address,
+          full_name,
         customer:app_users (
           first_name,
           last_name,
@@ -132,6 +135,7 @@ async function fetchPremiumDeliveries(estateId: string): Promise<AvailableDelive
         premium_orders (
           id,
           delivery_address,
+          full_name,
           customer:app_users (
             first_name,
             last_name,
@@ -199,6 +203,7 @@ async function fetchActiveNormalDeliveries(riderProfileId: string): Promise<Acti
         delivery_address,
         customer_notes,
         created_at,
+        full_name,
         customer:app_users (
           first_name,
           last_name,
@@ -250,6 +255,7 @@ async function fetchActivePremiumDeliveries(riderProfileId: string): Promise<Act
         delivery_address,
         customer_notes,
         created_at,
+        full_name,
         customer:app_users (
           first_name,
           last_name,

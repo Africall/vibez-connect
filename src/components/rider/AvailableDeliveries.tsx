@@ -120,6 +120,7 @@ export function AvailableDeliveries({ onDeliveryAccepted, isOnline = true }: Ava
               const vendor = order?.vendor;
 
               const customerName =
+                order?.full_name ||
                 (customer?.first_name && customer?.last_name
                   ? `${customer.first_name} ${customer.last_name}`
                   : customer?.first_name || customer?.last_name || customer?.email) ||

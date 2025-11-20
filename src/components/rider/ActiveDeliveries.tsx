@@ -131,10 +131,13 @@ export function ActiveDeliveries({ riderId }: ActiveDeliveriesProps) {
             const statusInfo = getStatusInfo(delivery.status);
             const nextAction = getNextAction(delivery.status, type);
             const customerName =
-              order.customer?.first_name ??
-              order.customer?.last_name ??
-              order.customer?.email ??
-              "Customer";
+              order.full_name ||
+              (order.customer?.first_name && order.customer?.last_name
+                ? `${order.customer.first_name} ${order.customer.last_name}`
+                : order.customer?.first_name ||
+                  order.customer?.last_name ||
+                  order.customer?.email) ||
+              'Customer';
             const itemsText = order.order_items.map(item =>
               `${item.product_name} x${item.quantity}`
             ).join(', ');
@@ -252,7 +255,7 @@ export function ActiveDeliveries({ riderId }: ActiveDeliveriesProps) {
           {selectedDelivery && (
             <div className="py-4">
               <div className="space-y-2 mb-4">
-                <p><strong>Customer:</strong> {selectedDelivery.order.customer?.first_name} {selectedDelivery.order.customer?.last_name}</p>
+                <p><strong>Customer:</strong> {selectedDelivery.order.full_name}</p>
                 <p><strong>Address:</strong> {selectedDelivery.order.delivery_address}</p>
                 {selectedDelivery.order.customer_notes && <p><strong>Notes:</strong> {selectedDelivery.order.customer_notes}</p>}
               </div>
