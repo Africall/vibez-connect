@@ -32,6 +32,7 @@ export const MAIN_CATEGORIES = [
   { value: "Waste & Recycling", label: "Waste & Recycling" },
   { value: "Wedding Services", label: "Wedding Services" },
   { value: "Special Occasions", label: "Special Occasions" },
+  { value: "Pharmacy", label: "Pharmacy" },
 ];
 
 export const SUBCATEGORY_OPTIONS: Record<string, string[]> = {
@@ -357,6 +358,19 @@ export const SUBCATEGORY_OPTIONS: Record<string, string[]> = {
     "Graduation Parties",
     "Holiday Celebrations",
     "Theme Parties"
+  ],
+  "Pharmacy": [
+    "Vitamins & Supplements",
+    "OTC Medications",
+    "First Aid",
+    "Home Health",
+    "Oral Care",
+    "Skin & Body Care",
+    "Hair Care",
+    "Hygiene",
+    "Cosmetics",
+    "Baby & Child Products",
+    "Others"
   ],
   "Minimart": [
     "Foods",

@@ -184,6 +184,7 @@ const VendorSignup = () => {
                       <SelectItem value="food-drinks">Food & Drinks</SelectItem>
                       <SelectItem value="groceries-essentials">Groceries & Essentials</SelectItem>
                       <SelectItem value="minimart">Minimart</SelectItem>
+                      <SelectItem value="pharmacy">Pharmacy</SelectItem>
                       <SelectItem value="health-wellness">Health & Wellness</SelectItem>
                       <SelectItem value="beauty-spa">Beauty & Spa</SelectItem>
                       <SelectItem value="auto-services">Auto Services</SelectItem>

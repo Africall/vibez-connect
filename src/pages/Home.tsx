@@ -487,6 +487,14 @@ const Home = () => {
       gradient: "from-rose-500 to-pink-500",
       image: "https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?w=500&q=80"
     },
+    {
+      icon: Pill,
+      name: "Pharmacy",
+      subtitle: "Medication, Supplements & Personal Care",
+      link: "/pharmacy-db",
+      gradient: "from-sky-500 to-cyan-400",
+      image: "https://images.unsplash.com/photo-1631549916768-4119b2e5f926?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NHx8cGhhcm1hY3l8ZW58MHx8MHx8fDA%3D"
+    },
   ];
 
   return (

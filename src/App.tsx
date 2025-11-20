@@ -74,6 +74,7 @@ import Essentials from "./pages/categories/Essentials";
 import LivingEssentials2 from "./pages/categories/LivingEssentials2";
 import SpecialOccasions from "./pages/categories/SpecialOccasions";
 import SpecialOccasions2 from "./pages/categories/SpecialOccasions2";
+import PharmacyPage from "./pages/categories/PharmacyPage";
 import NotFound from "./pages/NotFound";
 import SearchResults from "./pages/SearchResults";
 import QuickBites from "./pages/subcategories/QuickBites";
@@ -294,6 +295,11 @@ const App = () => (
             <Route path="/special-occasions-db" element={
               <ProtectedRoute>
                 <SpecialOccasions2 />
+              </ProtectedRoute>
+            } />
+            <Route path="/pharmacy-db" element={
+              <ProtectedRoute>
+                <PharmacyPage />
               </ProtectedRoute>
             } />
             <Route path="/categories/:category" element={<CategoryPage />} />
