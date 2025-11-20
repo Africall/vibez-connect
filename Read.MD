@@ -1,4 +1,6 @@
-In the Checkout.tsx in the section Delivery Details -> House/Apartment Number make it mandatory must be filled and fill the answer to both table orders and premium_orders to the column house. Below is my structure of table for borh:
+In @/src/pages/Checkout.tsx I want when placing an order for normal and premium order to also fill the column full_name in both of them.(the sql strucure is provided below). The full name is the customer's name you can understand how to retrieve the full_name by reading the file @/src/pages/Account.tsx. The one that works is the Fallback to user metadata if profile doesn't exist yet -- since there is not table cutomer_profiles. Help me do this please.
+
+//premium_orders table
 
 create table public.premium_orders (
   id uuid not null default gen_random_uuid (),
@@ -21,6 +23,7 @@ create table public.premium_orders (
   cancelled_at timestamp with time zone null,
   vendor_id uuid null,
   house text null,
+  full_name text null,
   constraint premium_orders_pkey primary key (id),
   constraint premium_orders_customer_id_fkey foreign KEY (customer_id) references auth.users (id) on delete set null,
   constraint premium_orders_estate_id_fkey foreign KEY (estate_id) references estates (id) on delete set null,
@@ -40,10 +43,11 @@ create index IF not exists idx_premium_orders_vendor_id on public.premium_orders
 create trigger trg_update_premium_product_stock_on_delivered
 after
 update OF status on premium_orders for EACH row
-execute FUNCTION update_premium_product_stock_on_delivered ();
+execute FUNCTION update_premium_product_stock_on_delivered ();                          
 
+//orders table
 
-create table public.orders (
+ create table public.orders (
   id uuid not null default gen_random_uuid (),
   customer_id uuid null,
   vendor_id uuid null,
@@ -63,6 +67,7 @@ create table public.orders (
   cancelled_at timestamp with time zone null,
   category text null,
   house text null,
+  full_name text null,
   constraint orders_pkey primary key (id),
   constraint orders_customer_id_fkey foreign KEY (customer_id) references auth.users (id) on delete set null,
   constraint orders_estate_id_fkey foreign KEY (estate_id) references estates (id) on delete set null,

@@ -66,6 +66,7 @@ const Checkout = () => {
   const [showAnimation, setShowAnimation] = useState(false);
   const [lastOrderId, setLastOrderId] = useState<string | null>(null);
   const [lastOrderDetails, setLastOrderDetails] = useState<any>(null);
+  const [fullName, setFullName] = useState<string>("");
 
 
   useEffect(() => {
@@ -75,6 +76,13 @@ const Checkout = () => {
           data: { user },
         } = await supabase.auth.getUser();
         if (user) {
+          const metadata = user.user_metadata;
+          const fetchedFullName =
+            metadata?.full_name ||
+            metadata?.name ||
+            user.email?.split("@")[0] ||
+            "MtaaLoop User";
+          setFullName(fetchedFullName);
           // Fetch user preferences
           const { data: preferences, error: preferencesError } = await supabase
             .from("user_preferences")
@@ -203,6 +211,7 @@ const Checkout = () => {
             delivery_address: `${deliveryAddress.estate_name}, ${deliveryAddress.house_number}`,
             customer_notes: instructions,
             house: deliveryAddress.house_number,
+            full_name: fullName,
           },
         ])
         .select('*')
@@ -270,6 +279,7 @@ const Checkout = () => {
             customer_notes: instructions,
             vendor_id: vendorId,
             house: deliveryAddress.house_number,
+            full_name: fullName,
           },
         ])
         .select('*')
@@ -364,6 +374,7 @@ const Checkout = () => {
             customer_notes: orderDetails.customerNotes,
             category: orderDetails.category,
             house: deliveryAddress.house_number,
+            full_name: fullName,
           },
         ]);
 
