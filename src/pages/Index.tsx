@@ -7,10 +7,11 @@ import { GuaranteeSection } from "@/components/landing/GuaranteeSection";
 import { FinalCTA } from "@/components/landing/FinalCTA";
 import { Footer } from "@/components/landing/Footer";
 import { LiveActivityFeed } from "@/components/LiveActivityFeed";
+import { SectionSeparator } from "@/components/landing/SectionSeparator";
 
 const Index = () => {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen">
       <HeroSection />
       <ProblemSection />
       <HowItWorksSection />

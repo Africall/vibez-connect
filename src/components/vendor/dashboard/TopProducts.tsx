@@ -17,9 +17,10 @@ interface ProductStats {
 
 interface TopProductsProps {
   vendorId: string;
+  operationalCategory: 'inventory' | 'service' | 'booking' | 'minimart' | null;
 }
 
-export default function TopProducts({ vendorId }: TopProductsProps) {
+export default function TopProducts({ vendorId, operationalCategory }: TopProductsProps) {
   const [products, setProducts] = useState<ProductStats[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -29,8 +30,9 @@ export default function TopProducts({ vendorId }: TopProductsProps) {
 
   const fetchTopProducts = async () => {
     try {
+      const rpcName = operationalCategory === 'minimart' ? 'get_top_premium_products_for_vendor' : 'get_top_products_for_vendor';
       const { data, error } = await supabase.rpc(
-        'get_top_products_for_vendor',
+        rpcName,
         {
           vendor_uuid: vendorId,
           time_range: 'week',
@@ -43,7 +45,7 @@ export default function TopProducts({ vendorId }: TopProductsProps) {
       }
 
       const formattedProducts = data.map((product: any) => ({
-        product_id: product.product_id,
+        product_id: product.product_id || product.id,
         product_name: product.name,
         orders: product.total_quantity,
         stock_quantity: product.stock_quantity,
@@ -84,7 +86,7 @@ export default function TopProducts({ vendorId }: TopProductsProps) {
 
   if (loading) {
     return (
-      <Card>
+      <Card className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg">
         <CardContent className="p-6">
           <div className="text-center">Loading products...</div>
         </CardContent>
@@ -93,7 +95,7 @@ export default function TopProducts({ vendorId }: TopProductsProps) {
   }
 
   return (
-    <Card>
+    <Card className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg">
       <CardHeader>
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2">
@@ -114,7 +116,7 @@ export default function TopProducts({ vendorId }: TopProductsProps) {
           products.map((product, index) => (
             <div key={product.product_id} className="border-b last:border-0 pb-4 last:pb-0">
               <div className="flex items-start gap-3">
-                <div className="text-2xl">{productEmojis[index] || '📦'}</div>
+                {/*<div className="text-2xl">{productEmojis[index] || '📦'}</div>*/}
                 <div className="flex-1 space-y-2">
                   <div className="flex items-start justify-between">
                     <div>

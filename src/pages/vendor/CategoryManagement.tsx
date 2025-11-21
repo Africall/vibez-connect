@@ -14,7 +14,7 @@ import { MAIN_CATEGORIES, SUBCATEGORY_OPTIONS } from '@/constants/categories';
 
 interface CategoryManagementProps {
   vendorId: string;
-  operationalCategory?: 'inventory' | 'service' | 'booking' | null;
+  operationalCategory?: 'inventory' | 'service' | 'booking' | 'minimart' | null;
 }
 
 // Classifications based on operational_category
@@ -57,6 +57,10 @@ const BOOKING_CATEGORIES = [
   "Special Occasions"
 ] as const;
 
+const MINIMART_CATEGORIES = [
+  "Minimart"
+] as const;
+
 export default function CategoryManagement({ vendorId, operationalCategory }: CategoryManagementProps) {
   const [categories, setCategories] = useState<VendorCategory[]>([]);
   const [subcategories, setSubcategories] = useState<VendorSubcategory[]>([]);
@@ -66,7 +70,7 @@ export default function CategoryManagement({ vendorId, operationalCategory }: Ca
   const [editingCategory, setEditingCategory] = useState<VendorCategory | null>(null);
   const [editingSubcategory, setEditingSubcategory] = useState<VendorSubcategory | null>(null);
   const [selectedCategoryForSub, setSelectedCategoryForSub] = useState<string | null>(null);
-  const [fetchedOperationalCategory, setFetchedOperationalCategory] = useState<'inventory' | 'service' | 'booking' | null>(null);
+  const [fetchedOperationalCategory, setFetchedOperationalCategory] = useState<'inventory' | 'service' | 'booking' | 'minimart' | null>(null);
   const [vendorBusinessType, setVendorBusinessType] = useState<string | null>(null);
 
   const [categoryForm, setCategoryForm] = useState({
@@ -136,8 +140,15 @@ export default function CategoryManagement({ vendorId, operationalCategory }: Ca
 
   useEffect(() => {
     const addDefaultCategory = async () => {
-      if (vendorBusinessType && categories.length === 0 && !loading) {
-        const categoryLabel = MAIN_CATEGORIES.find(c => generateSlug(c.value) === vendorBusinessType)?.label;
+      if (categories.length === 0 && !loading) {
+        let categoryLabel: string | undefined;
+
+        if (fetchedOperationalCategory === 'minimart') {
+          categoryLabel = 'Minimart';
+        } else if (vendorBusinessType) {
+          categoryLabel = MAIN_CATEGORIES.find(c => generateSlug(c.value) === vendorBusinessType)?.label;
+        }
+
         if (categoryLabel) {
           const categoryExists = categories.some(c => c.name === categoryLabel);
           if (!categoryExists) {
@@ -163,7 +174,7 @@ export default function CategoryManagement({ vendorId, operationalCategory }: Ca
       }
     };
     addDefaultCategory();
-  }, [vendorBusinessType, categories, loading, vendorId, fetchCategoriesAndSubcategories]);
+  }, [fetchedOperationalCategory, vendorBusinessType, categories, loading, vendorId, fetchCategoriesAndSubcategories]);
 
   const generateSlug = (name: string) => {
     return name
@@ -369,6 +380,8 @@ export default function CategoryManagement({ vendorId, operationalCategory }: Ca
       return SERVICE_CATEGORIES;
     } else if (opCategory === 'booking') {
       return BOOKING_CATEGORIES;
+    } else if (opCategory === 'minimart') {
+      return MINIMART_CATEGORIES;
     } else {
       return MAIN_CATEGORIES; // fallback for all categories
     }

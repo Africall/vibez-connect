@@ -4,6 +4,7 @@ import { useInView } from "framer-motion";
 import { CustomerIllustration } from "./CustomerIllustration";
 import { VendorIllustration } from "./VendorIllustration";
 import { DeliveryIllustration } from "./DeliveryIllustration";
+import { SectionSeparator } from "./SectionSeparator";
 
 export const HowItWorksSection = () => {
   const ref = useRef(null);
@@ -49,8 +50,8 @@ export const HowItWorksSection = () => {
   };
 
   return (
-    <section ref={ref} className="py-20 bg-gradient-to-br from-yellow-100 via-blue-100 to-pink-100">
-      <div className="container px-4">
+    <section ref={ref} className="relative py-20 bg-gradient-to-br from-yellow-100 via-blue-100 to-pink-100">
+      <div className="container px-4 z-10 relative">
         <motion.div
           variants={containerVariants}
           initial="hidden"
@@ -75,6 +76,9 @@ export const HowItWorksSection = () => {
             ))}
           </motion.div>
         </motion.div>
+      </div>
+      <div className="absolute bottom-0 left-0 right-0 text-white">
+        <SectionSeparator />
       </div>
     </section>
   );

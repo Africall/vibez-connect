@@ -10,10 +10,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { useCart } from "@/contexts/CartContext";
-import { useAddress } from "@/contexts/AddressContext";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import AddressSelector from "@/components/AddressSelector";
 import TimeSlotPicker from "@/components/TimeSlotPicker";
 import PromoCodeInput from "@/components/PromoCodeInput";
 import { toast } from "sonner";
@@ -41,8 +39,11 @@ interface PaymentSplit {
 const Checkout = () => {
   const navigate = useNavigate();
   const { items, getTotal, clearCart, removeItem } = useCart();
-  const { selectedAddress } = useAddress();
   const { user } = useAuth();
+  const [deliveryAddress, setDeliveryAddress] = useState({
+    estate_name: "",
+    house_number: "",
+  });
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [deliveryType, setDeliveryType] = useState("asap");
   const [paymentMethod, setPaymentMethod] = useState("mpesa");
@@ -65,40 +66,73 @@ const Checkout = () => {
   const [showAnimation, setShowAnimation] = useState(false);
   const [lastOrderId, setLastOrderId] = useState<string | null>(null);
   const [lastOrderDetails, setLastOrderDetails] = useState<any>(null);
+  const [fullName, setFullName] = useState<string>("");
 
 
   useEffect(() => {
-    const fetchPreferences = async () => {
+    const fetchPreferencesAndAddress = async () => {
       try {
         const {
           data: { user },
         } = await supabase.auth.getUser();
         if (user) {
-          const { data, error } = await supabase
+          const metadata = user.user_metadata;
+          const fetchedFullName =
+            metadata?.full_name ||
+            metadata?.name ||
+            user.email?.split("@")[0] ||
+            "MtaaLoop User";
+          setFullName(fetchedFullName);
+          // Fetch user preferences
+          const { data: preferences, error: preferencesError } = await supabase
             .from("user_preferences")
-            .select("mpesa_number, estate_id")
+            .select("mpesa_number, estate_id, apartment_name")
             .eq("user_id", user.id)
             .single();
 
-          if (error && error.code !== "PGRST116") {
-            throw error;
+          if (preferencesError && preferencesError.code !== "PGRST116") {
+            throw preferencesError;
           }
 
-          if (data) {
-            if (data.mpesa_number) {
-              setMpesaPhone("0" + data.mpesa_number.toString());
+          if (preferences) {
+            if (preferences.mpesa_number) {
+              setMpesaPhone("0" + preferences.mpesa_number.toString());
             }
-            if (data.estate_id) {
-              setEstateId(data.estate_id);
+            if (preferences.estate_id) {
+              setEstateId(preferences.estate_id);
             }
+            if (preferences.apartment_name) {
+              setDeliveryAddress((prev) => ({
+                ...prev,
+                estate_name: preferences.apartment_name,
+              }));
+            }
+          }
+
+          // Fetch user address
+          const { data: address, error: addressError } = await supabase
+            .from("customer_addresses")
+            .select("house_number")
+            .eq("user_id", user.id)
+            .single();
+
+          if (addressError && addressError.code !== "PGRST116") {
+            throw addressError;
+          }
+
+          if (address) {
+            setDeliveryAddress((prev) => ({
+              ...prev,
+              house_number: address.house_number || "",
+            }));
           }
         }
       } catch (error) {
-        console.error("Error fetching user preferences:", error);
+        console.error("Error fetching user data:", error);
       }
     };
 
-    fetchPreferences();
+    fetchPreferencesAndAddress();
   }, []);
 
   const deliveryFee = 50;
@@ -139,10 +173,15 @@ const Checkout = () => {
     }
 
     const mtaaLoopMartItems = items.filter(item => item.vendorId === 'MtaaLoopMart');
-    const otherItems = items.filter(item => item.vendorId !== 'MtaaLoopMart');
+    const minimartItems = items.filter(item => item.category === 'Minimart');
+    const otherItems = items.filter(item => item.vendorId !== 'MtaaLoopMart' && item.category !== 'Minimart');
 
     if (mtaaLoopMartItems.length > 0) {
       await handlePremiumOrder(mtaaLoopMartItems);
+    }
+
+    if (minimartItems.length > 0) {
+      await handleMinimartOrder(minimartItems);
     }
 
     if (otherItems.length > 0) {
@@ -169,8 +208,10 @@ const Checkout = () => {
             estate_id: estateId,
             total_amount: totalAmount,
             base_amount: baseAmount,
-            delivery_address: selectedAddress ? `${selectedAddress.estate_name}, ${selectedAddress.house_number}` : 'N/A',
+            delivery_address: `${deliveryAddress.estate_name}, ${deliveryAddress.house_number}`,
             customer_notes: instructions,
+            house: deliveryAddress.house_number,
+            full_name: fullName,
           },
         ])
         .select('*')
@@ -214,16 +255,103 @@ const Checkout = () => {
     }
   };
 
+  const handleMinimartOrder = async (minimartItems) => {
+    if (!user) {
+      toast.error("You must be logged in to place a minimart order.");
+      return;
+    }
+
+    const orderId = crypto.randomUUID();
+    const totalAmount = minimartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    const baseAmount = totalAmount; // For minimart, base_amount is the same as totalAmount
+    const vendorId = minimartItems[0]?.vendorId;
+
+    try {
+      const { data: newOrder, error: orderError } = await supabase
+        .from('premium_orders')
+        .insert([
+          {
+            customer_id: user.id,
+            estate_id: estateId,
+            total_amount: totalAmount,
+            base_amount: baseAmount,
+            delivery_address: `${deliveryAddress.estate_name}, ${deliveryAddress.house_number}`,
+            customer_notes: instructions,
+            vendor_id: vendorId,
+            house: deliveryAddress.house_number,
+            full_name: fullName,
+          },
+        ])
+        .select('*')
+        .single();
+
+      if (orderError) throw orderError;
+
+      const orderItems = minimartItems.map(item => ({
+        premium_order_id: newOrder.id,
+        product_id: item.id,
+        product_name: item.name,
+        quantity: item.quantity,
+        base_price: item.price,
+        markup_price: item.price,
+        image_url: item.image,
+      }));
+
+      const { error: itemError } = await supabase.from('premium_order_items').insert(orderItems);
+      if (itemError) throw itemError;
+
+      // Create a premium delivery record
+      const { error: deliveryError } = await supabase.from('premium_deliveries').insert({
+        premium_order_id: newOrder.id,
+        estate_id: estateId,
+        status: 'pending',
+        rider_reimbursement: baseAmount,
+      });
+
+      if (deliveryError) throw deliveryError;
+
+      toast.success("Minimart order placed successfully!");
+      minimartItems.forEach(item => removeItem(item.id));
+      setLastOrderId(newOrder.id);
+      setShowAnimation(true);
+
+    } catch (error) {
+      toast.error(`Failed to place minimart order: ${error.message}`);
+    }
+  };
+
   const handleRegularOrder = async (regularItems) => {
     const orderId = crypto.randomUUID();
+    
+    let category = null;
+    if (regularItems.length > 0) {
+      const firstItemId = regularItems[0].id;
+      try {
+        const { data: product, error } = await supabase
+          .from('products')
+          .select('category')
+          .eq('id', firstItemId)
+          .single();
+
+        if (error) {
+          console.error('Error fetching product category:', error);
+        } else if (product) {
+          category = product.category;
+        }
+      } catch (error) {
+        console.error('Error in fetching product category:', error);
+      }
+    }
+
     const orderDetails = {
       vendorId: regularItems[0]?.vendorId,
       vendorName: regularItems[0]?.vendorName,
       estateId: estateId,
       totalAmount: total,
-      deliveryAddress: selectedAddress ? `${selectedAddress.estate_name}, ${selectedAddress.house_number}` : 'N/A',
+      deliveryAddress: `${deliveryAddress.estate_name}, ${deliveryAddress.house_number}`,
       customerNotes: instructions || null,
       deliveryFee: deliveryFee,
+      category: category,
       items: regularItems.map(item => ({
         productId: null,
         name: item.name,
@@ -231,6 +359,43 @@ const Checkout = () => {
         price: item.price,
       })),
     };
+
+    try {
+      const { data: newOrder, error: orderError } = await supabase
+        .from('orders')
+        .insert([
+          {
+            id: orderId,
+            customer_id: user.id,
+            vendor_id: orderDetails.vendorId,
+            estate_id: orderDetails.estateId,
+            total_amount: orderDetails.totalAmount,
+            delivery_address: orderDetails.deliveryAddress,
+            customer_notes: orderDetails.customerNotes,
+            category: orderDetails.category,
+            house: deliveryAddress.house_number,
+            full_name: fullName,
+          },
+        ]);
+
+      if (orderError) throw orderError;
+
+      const orderItems = regularItems.map(item => ({
+        order_id: orderId,
+        product_id: item.id,
+        product_name: item.name,
+        quantity: item.quantity,
+        price: item.price,
+      }));
+
+      const { error: itemError } = await supabase.from('order_items').insert(orderItems);
+
+      if (itemError) throw itemError;
+
+    } catch (error) {
+      toast.error(`Failed to place order: ${error.message}`);
+      return;
+    }
 
     if (paymentMethod === "mpesa") {
       setIsProcessingPayment(true);
@@ -335,7 +500,30 @@ const Checkout = () => {
           <Card className="p-6 space-y-6">
             <h2 className="text-2xl font-bold">📍 Delivery Details</h2>
 
-            <AddressSelector compact />
+            <div className="space-y-3">
+              <Label htmlFor="estate_name">Estate Name</Label>
+              <Input
+                id="estate_name"
+                placeholder="e.g. Greenpark Estate"
+                value={deliveryAddress.estate_name}
+                readOnly
+                className="bg-muted"
+              />
+            </div>
+            <div className="space-y-3">
+              <Label htmlFor="house_number">House/Apartment Number</Label>
+              <Input
+                id="house_number"
+                placeholder="e.g. House 123A"
+                value={deliveryAddress.house_number}
+                onChange={(e) =>
+                  setDeliveryAddress({
+                    ...deliveryAddress,
+                    house_number: e.target.value,
+                  })
+                }
+              />
+            </div>
 
             <div className="space-y-3">
               <Label>📝 Delivery Instructions</Label>
@@ -391,7 +579,13 @@ const Checkout = () => {
               />
             )}
 
-            <Button className="w-full" onClick={() => setStep(2)}>
+            <Button className="w-full" onClick={() => {
+              if (!deliveryAddress.house_number.trim()) {
+                toast.error("Please enter your House/Apartment Number");
+                return;
+              }
+              setStep(2);
+            }}>
               Continue to Payment →
             </Button>
           </Card>
@@ -587,17 +781,9 @@ const Checkout = () => {
               <div>
                 <div className="font-semibold mb-2">DELIVERING TO:</div>
                 <div className="text-sm">
-                  {selectedAddress ? (
-                    <>
-                      {selectedAddress.estate_name}
-                      {selectedAddress.phase_block && `, ${selectedAddress.phase_block}`}
-                      {selectedAddress.house_number && `, ${selectedAddress.house_number}`}
-                      {instructions && (
-                        <div className="text-muted-foreground mt-1">"{instructions}"</div>
-                      )}
-                    </>
-                  ) : (
-                    "No address selected"
+                  {deliveryAddress.estate_name}, {deliveryAddress.house_number}
+                  {instructions && (
+                    <div className="text-muted-foreground mt-1">"{instructions}"</div>
                   )}
                 </div>
               </div>

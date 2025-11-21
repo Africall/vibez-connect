@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { motion, Variants } from "framer-motion";
 import { useRef } from "react";
 import { useInView } from "framer-motion";
+import { SectionSeparator } from "./SectionSeparator";
 
 export const FinalCTA = () => {
   const navigate = useNavigate();
@@ -31,8 +32,8 @@ export const FinalCTA = () => {
   };
 
   return (
-    <section ref={ref} className="py-20 bg-gradient-to-br from-yellow-100 via-blue-100 to-pink-100 text-gray-800">
-      <div className="container px-4">
+    <section ref={ref} className="relative py-20 bg-gradient-to-br from-yellow-100 via-blue-100 to-pink-100 text-gray-800">
+      <div className="container px-4 z-10 relative">
         <motion.div
           variants={containerVariants}
           initial="hidden"
@@ -70,6 +71,9 @@ export const FinalCTA = () => {
             Questions? Email us at <a href="mailto:hello@mtaalopp.com" className="underline">hello@mtaalopp.com</a>
           </motion.p>
         </motion.div>
+      </div>
+      <div className="absolute bottom-0 left-0 right-0 text-white">
+        <SectionSeparator />
       </div>
     </section>
   );

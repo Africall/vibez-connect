@@ -42,7 +42,7 @@ export default function BusinessInsights() {
   ];
 
   return (
-    <Card>
+    <Card className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           💡 BUSINESS INSIGHTS & RECOMMENDATIONS

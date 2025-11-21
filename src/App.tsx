@@ -74,6 +74,7 @@ import Essentials from "./pages/categories/Essentials";
 import LivingEssentials2 from "./pages/categories/LivingEssentials2";
 import SpecialOccasions from "./pages/categories/SpecialOccasions";
 import SpecialOccasions2 from "./pages/categories/SpecialOccasions2";
+import PharmacyPage from "./pages/categories/PharmacyPage";
 import NotFound from "./pages/NotFound";
 import SearchResults from "./pages/SearchResults";
 import QuickBites from "./pages/subcategories/QuickBites";
@@ -124,7 +125,10 @@ import CategoryPage from "./pages/categories/[category]";
 import NewVendorDashboard from "./pages/vendor/NewVendorDashboard";
 import AdvancedOrdersManagement from "./pages/vendor/AdvancedOrdersManagement";
 import AdvancedProductManagement from "./pages/vendor/AdvancedProductManagement";
-
+import MinimartManagement from "./pages/vendor/MinimartManagement";
+import MinimartAnalytics from "./pages/vendor/MinimartAnalytics";
+import MinimartCustomerManagement from "./pages/vendor/MinimartCustomerManagement";
+import MinimartPage from "./pages/MinimartPage";
 import VendorBookingManagement from "./pages/vendor/VendorBookingManagement";
 import VendorCategoryManagement from "./pages/vendor/VendorCategoryManagement";
 import VendorServiceManagement from "./pages/vendor/VendorServiceManagement";
@@ -293,6 +297,11 @@ const App = () => (
                 <SpecialOccasions2 />
               </ProtectedRoute>
             } />
+            <Route path="/pharmacy-db" element={
+              <ProtectedRoute>
+                <PharmacyPage />
+              </ProtectedRoute>
+            } />
             <Route path="/categories/:category" element={<CategoryPage />} />
             <Route path="/search" element={<SearchResults />} />
             <Route path="/subcategory/quick-bites" element={<QuickBites />} />
@@ -418,6 +427,11 @@ const App = () => (
                 <AdvancedProductManagement />
               </ProtectedRoute>
             } />
+            <Route path="/vendor/minimart" element={
+              <ProtectedRoute requiredRole="vendor" requireApproval>
+                <MinimartManagement />
+              </ProtectedRoute>
+            } />
             <Route
               path="/vendor/services"
               element={
@@ -439,6 +453,11 @@ const App = () => (
                 <CustomerManagement />
               </ProtectedRoute>
             } />
+            <Route path="/vendor/minimart-customers" element={
+              <ProtectedRoute requiredRole="vendor" requireApproval>
+                <MinimartCustomerManagement />
+              </ProtectedRoute>
+            } />
             <Route path="/vendor/marketing" element={
               <ProtectedRoute requiredRole="vendor" requireApproval>
                 <MarketingCampaigns />
@@ -447,6 +466,11 @@ const App = () => (
             <Route path="/vendor/analytics" element={
               <ProtectedRoute requiredRole="vendor" requireApproval>
                 <AnalyticsDashboard />
+              </ProtectedRoute>
+            } />
+            <Route path="/vendor/minimart-analytics" element={
+              <ProtectedRoute requiredRole="vendor" requireApproval>
+                <MinimartAnalytics />
               </ProtectedRoute>
             } />
             <Route path="/vendor/communications" element={
@@ -488,6 +512,7 @@ const App = () => (
             <Route path="/vendor/:vendorSlug/category/:categorySlug" element={<VendorCategory />} />
             <Route path="/vendor/:vendorSlug/category/:categorySlug/:subcategorySlug" element={<VendorSubcategory />} />
             <Route path="/vendor/:vendorSlug/product/:productSlug" element={<ProductDetail />} />
+            <Route path="/minimart/:vendorId" element={<MinimartPage />} />
             
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />

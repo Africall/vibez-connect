@@ -20,7 +20,7 @@ interface VendorProfile {
   id: string;
   business_name: string;
   business_type: string;
-  operational_category: 'inventory' | 'service' | 'booking' | null;
+  operational_category: 'inventory' | 'service' | 'booking' | 'minimart' | null;
   is_approved: boolean;
   rating: number;
   estate_id: string | null;
@@ -178,8 +178,8 @@ export default function NewVendorDashboard() {
   const opCat = profile?.operational_category; // 'inventory' | 'service' | 'booking'
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-white border-b sticky top-0 z-50">
+    <div className="min-h-screen">
+      <header className="bg-white/80 border-b sticky top-0 z-50 backdrop-blur-sm">
         <div className="container mx-auto px-4 py-3">
           <div className="flex items-center justify-between gap-4 flex-wrap">
             {/* LEFT */}
@@ -249,6 +249,12 @@ export default function NewVendorDashboard() {
                 Products
               </Button>
             )}
+            {opCat === 'minimart' && (
+              <Button size="sm" className="gap-2" onClick={() => navigate('/vendor/minimart')}>
+                <Store className="h-4 w-4" />
+                Minimart
+              </Button>
+            )}
             {opCat === 'service' && (
               <Button size="sm" className="gap-2" onClick={() => navigate('/vendor/services')}>
                 <Wrench className="h-4 w-4" />
@@ -262,11 +268,12 @@ export default function NewVendorDashboard() {
               </Button>
             )}
 
-            {/* common stuff */}
-            <Button size="sm" variant="outline" className="gap-2" onClick={() => navigate('/vendor/orders')}>
-              <ShoppingBag className="h-4 w-4" />
-              Active Orders: {stats?.activeOrders || 0}
-            </Button>
+            {opCat !== 'minimart' && (
+              <Button size="sm" variant="outline" className="gap-2" onClick={() => navigate('/vendor/orders')}>
+                <ShoppingBag className="h-4 w-4" />
+                Active Orders: {stats?.activeOrders || 0}
+              </Button>
+            )}
             <Button size="sm" variant="outline" className="gap-2" onClick={() => navigate('/vendor/communications')}>
               <MessageSquare className="h-4 w-4" />
               Messages
@@ -275,14 +282,28 @@ export default function NewVendorDashboard() {
               <Megaphone className="h-4 w-4" />
               Send Campaign
             </Button>
-            <Button size="sm" variant="outline" className="gap-2" onClick={() => navigate('/vendor/analytics')}>
-              <BarChart3 className="h-4 w-4" />
-              View Analytics
-            </Button>
-            <Button size="sm" variant="outline" className="gap-2" onClick={() => navigate('/vendor/customers')}>
-              <Users className="h-4 w-4" />
-              Customers
-            </Button>
+            {opCat === 'minimart' ? (
+              <Button size="sm" variant="outline" className="gap-2" onClick={() => navigate('/vendor/minimart-analytics')}>
+                <BarChart3 className="h-4 w-4" />
+                View Analytics
+              </Button>
+            ) : (
+              <Button size="sm" variant="outline" className="gap-2" onClick={() => navigate('/vendor/analytics')}>
+                <BarChart3 className="h-4 w-4" />
+                View Analytics
+              </Button>
+            )}
+            {opCat === 'minimart' ? (
+              <Button size="sm" variant="outline" className="gap-2" onClick={() => navigate('/vendor/minimart-customers')}>
+                <Users className="h-4 w-4" />
+                Customers
+              </Button>
+            ) : (
+              <Button size="sm" variant="outline" className="gap-2" onClick={() => navigate('/vendor/customers')}>
+                <Users className="h-4 w-4" />
+                Customers
+              </Button>
+            )}
             {/* <Button size="sm" variant="outline" className="gap-2" onClick={() => navigate('/vendor/dashboard')}>
               <Store className="h-4 w-4" />
               Dashboard
@@ -304,12 +325,12 @@ export default function NewVendorDashboard() {
       </header>
 
       <main className="container mx-auto px-4 py-6 space-y-6">
-        {stats && <DashboardMetrics stats={stats} />}
+        {stats && <DashboardMetrics stats={stats} operationalCategory={opCat} />}
         {/* pass vendor_profile.id, not user.id 
         <ActiveOrdersPanel vendorId={profile?.id || ''} />*/}
         <div className="grid gap-6 lg:grid-cols-2">
-          <PerformanceChart vendorId={profile?.id || ''} />
-          <TopProducts vendorId={profile?.id || ''} />
+          <PerformanceChart vendorId={profile?.id || ''} operationalCategory={opCat} />
+          <TopProducts vendorId={profile?.id || ''} operationalCategory={opCat} />
         </div>
         <div className="grid gap-6 lg:grid-cols-2">
           <RecentReviews vendorId={profile?.id || ''} />

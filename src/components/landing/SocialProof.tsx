@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { motion, Variants } from "framer-motion";
 import { useRef } from "react";
 import { useInView } from "framer-motion";
+import { SectionSeparator } from "./SectionSeparator";
 
 export const SocialProof = () => {
   const navigate = useNavigate();
@@ -69,8 +70,8 @@ export const SocialProof = () => {
   };
 
   return (
-    <section ref={ref} className="py-20 bg-gradient-to-br from-yellow-100 via-blue-100 to-pink-100">
-      <div className="container px-4">
+    <section ref={ref} className="relative py-20 bg-gradient-to-br from-yellow-100 via-blue-100 to-pink-100">
+      <div className="container px-4 z-10 relative">
         <motion.div
           variants={containerVariants}
           initial="hidden"
@@ -160,6 +161,9 @@ export const SocialProof = () => {
             </motion.div>
           </motion.div>
         </div>
+      </div>
+      <div className="absolute bottom-0 left-0 right-0 text-white">
+        <SectionSeparator />
       </div>
     </section>
   );

@@ -6,6 +6,7 @@ import { TrendingUp } from 'lucide-react';
 
 interface PerformanceChartProps {
   vendorId: string;
+  operationalCategory: 'inventory' | 'service' | 'booking' | 'minimart' | null;
 }
 
 interface DayData {
@@ -14,7 +15,7 @@ interface DayData {
   revenue: number;
 }
 
-export default function PerformanceChart({ vendorId }: PerformanceChartProps) {
+export default function PerformanceChart({ vendorId, operationalCategory }: PerformanceChartProps) {
   const [weekData, setWeekData] = useState<DayData[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -33,8 +34,9 @@ export default function PerformanceChart({ vendorId }: PerformanceChartProps) {
         date.setDate(date.getDate() - i);
         const dateStr = date.toISOString().split('T')[0];
 
+        const fromTable = operationalCategory === 'minimart' ? 'premium_orders' : 'orders';
         const { data: orders } = await supabase
-          .from('orders')
+          .from(fromTable)
           .select('total_amount, status')
           .eq('vendor_id', vendorId)
           .gte('created_at', `${dateStr}T00:00:00`)
@@ -76,7 +78,7 @@ export default function PerformanceChart({ vendorId }: PerformanceChartProps) {
 
   if (loading) {
     return (
-      <Card>
+      <Card className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg">
         <CardContent className="p-6">
           <div className="text-center">Loading chart...</div>
         </CardContent>
@@ -85,7 +87,7 @@ export default function PerformanceChart({ vendorId }: PerformanceChartProps) {
   }
 
   return (
-    <Card>
+    <Card className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg">
       <CardHeader>
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2">
@@ -106,15 +108,17 @@ export default function PerformanceChart({ vendorId }: PerformanceChartProps) {
           {weekData.map((day, index) => (
             <div key={index} className="flex-1 flex flex-col items-center gap-2">
               <div className="relative w-full flex gap-1" style={{ height: '150px' }}>
-                <div
-                  className="flex-1 bg-blue-500 rounded-t hover:bg-blue-600 transition-colors cursor-pointer relative group"
-                  style={{ height: getBarHeight(day.orders, maxOrders), alignSelf: 'flex-end' }}
-                  title={`${day.orders} orders`}
-                >
-                  <div className="absolute -top-6 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 text-xs font-medium bg-gray-900 text-white px-2 py-1 rounded whitespace-nowrap transition-opacity">
-                    {day.orders} orders
+                {operationalCategory !== 'minimart' && (
+                  <div
+                    className="flex-1 bg-blue-500 rounded-t hover:bg-blue-600 transition-colors cursor-pointer relative group"
+                    style={{ height: getBarHeight(day.orders, maxOrders), alignSelf: 'flex-end' }}
+                    title={`${day.orders} orders`}
+                  >
+                    <div className="absolute -top-6 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 text-xs font-medium bg-gray-900 text-white px-2 py-1 rounded whitespace-nowrap transition-opacity">
+                      {day.orders} orders
+                    </div>
                   </div>
-                </div>
+                )}
                 <div
                   className="flex-1 bg-green-500 rounded-t hover:bg-green-600 transition-colors cursor-pointer relative group"
                   style={{ height: getBarHeight(day.revenue, maxRevenue), alignSelf: 'flex-end' }}
@@ -131,10 +135,12 @@ export default function PerformanceChart({ vendorId }: PerformanceChartProps) {
         </div>
 
         <div className="flex items-center gap-4 text-sm pt-2 border-t">
-          <div className="flex items-center gap-2">
-            <div className="w-3 h-3 bg-blue-500 rounded" />
-            <span className="text-gray-600">Orders</span>
-          </div>
+          {operationalCategory !== 'minimart' && (
+            <div className="flex items-center gap-2">
+              <div className="w-3 h-3 bg-blue-500 rounded" />
+              <span className="text-gray-600">Orders</span>
+            </div>
+          )}
           <div className="flex items-center gap-2">
             <div className="w-3 h-3 bg-green-500 rounded" />
             <span className="text-gray-600">Revenue (KES '000)</span>
