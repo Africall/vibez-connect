@@ -16,6 +16,7 @@ interface VendorNavbarProps {
   vendor: Omit<VendorWithProducts, 'vendor_categories'> & {
     vendor_categories?: NavCategory[];
     estate_name?: string;
+    business_type?: string; // Add business_type to the vendor prop type
   };
 }
 
@@ -25,6 +26,23 @@ export function VendorNavbar({ vendor }: VendorNavbarProps) {
   const { categorySlug } = useParams();
   const { getItemCount } = useCart();
   const cartCount = getItemCount();
+
+  const getFallbackImageUrl = () => {
+    switch (vendor.business_type) {
+      case 'food-drinks':
+        return "https://images.unsplash.com/photo-1546069901-ba9599a7e63c";
+      case 'pharmacy':
+        return "https://images.unsplash.com/photo-1555633514-abcee6ab92e1?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTF8fHBoYXJtYWN5fGVufDB8fDB8fHww";
+      case 'groceries-essentials':
+        return "https://images.unsplash.com/photo-1472851294608-062f824d29cc?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8M3x8c2hvcHxlbnwwfHwwfHx8MA%3D%3D";
+      case 'liquor-store':
+        return "https://images.unsplash.com/photo-1582819509237-d5b75f20ff7a?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Nnx8bGlxdW9yJTIwc3RvcmV8ZW58MHx8MHx8fDA%3D";
+      default:
+        return "";
+    }
+  };
+
+  const imageUrl = vendor.logo_url || vendor.cover_image_url || getFallbackImageUrl();
   
   return (
     <nav className="bg-background border-b sticky top-0 z-40">
@@ -66,11 +84,13 @@ export function VendorNavbar({ vendor }: VendorNavbarProps) {
           {/* Vendor Header */}
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-4">
-              <img
-                src={vendor.logo_url || vendor.cover_image_url || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c"}
-                alt={vendor.business_name}
-                className="w-14 h-14 rounded-full object-cover border-2 border-primary"
-              />
+              {imageUrl && (
+                <img
+                  src={imageUrl}
+                  alt={vendor.business_name}
+                  className="w-14 h-14 rounded-full object-cover border-2 border-primary"
+                />
+              )}
               <div>
                 <h1 className="text-2xl font-bold">{vendor.business_name}</h1>
                 <div className="flex items-center gap-3 text-sm text-muted-foreground">
