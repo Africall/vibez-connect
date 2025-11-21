@@ -538,7 +538,7 @@ const Home = () => {
               <Link to="/account">
                 <Button variant="ghost" size="icon">
                   <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold">
-                    A
+                    👤
                   </div>
                 </Button>
               </Link>
