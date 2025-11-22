@@ -74,8 +74,12 @@ const MtaaLoopMartAdminView = () => {
   return (
     <div className="container mx-auto px-4 py-8">
       <header className="mb-8 text-center">
-        <h1 className="text-4xl font-bold text-primary mb-2">MtaaLoop Mart Management</h1>
-        <p className="text-lg text-muted-foreground">Click on a product to edit its details.</p>
+        <div className="bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 dark:from-blue-800 dark:via-purple-800 dark:to-indigo-800 p-8 rounded-2xl shadow-2xl">
+          <h1 className="text-5xl font-bold text-white mb-4 drop-shadow-lg">MtaaLoop Mart Management</h1>
+          <p className="text-xl text-blue-100 max-w-2xl mx-auto leading-relaxed">
+            Manage your product inventory with ease. Click on any product card to edit its details, pricing, and availability.
+          </p>
+        </div>
       </header>
 
       <div className="mb-8 flex flex-col md:flex-row gap-4">
@@ -106,32 +110,70 @@ const MtaaLoopMartAdminView = () => {
         </div>
       </div>
 
-      {loading && <p className="text-center">Loading products...</p>}
-      {error && <p className="text-center text-red-500">{error}</p>}
+      {loading && (
+        <div className="flex justify-center items-center py-16">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+          <span className="ml-3 text-lg text-slate-600 dark:text-slate-300">Loading products...</span>
+        </div>
+      )}
+      {error && (
+        <div className="text-center py-16">
+          <div className="text-red-500 text-lg font-semibold mb-2">Error loading products</div>
+          <p className="text-slate-600 dark:text-slate-300">{error}</p>
+        </div>
+      )}
 
       {!loading && !error && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {filteredItems.map((item) => (
-            <Card key={item.id} className="group overflow-hidden cursor-pointer" onClick={() => handleItemClick(item)}>
-              <div className="relative h-48 bg-gray-100">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+          {filteredItems.map((item, index) => (
+            <Card
+              key={item.id}
+              className="group overflow-hidden cursor-pointer bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 hover:shadow-2xl hover:scale-105 transition-all duration-300 animate-fade-in"
+              style={{ animationDelay: `${index * 100}ms` }}
+              onClick={() => handleItemClick(item)}
+            >
+              <div className="relative h-48 bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-700 dark:to-slate-600 overflow-hidden">
                 <img
                   src={item.image_url}
                   alt={item.product_name}
-                  className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
+                  className="w-full h-full object-contain group-hover:scale-110 transition-transform duration-500"
                   onError={(e) => e.currentTarget.src = 'https://via.placeholder.com/300x300/6B46C1/FFFFFF?text=' + encodeURIComponent(item.product_name)}
                 />
                 {!item.in_stock && (
-                  <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center">
-                    <Badge variant="destructive">Out of Stock</Badge>
+                  <div className="absolute inset-0 bg-black bg-opacity-60 flex items-center justify-center backdrop-blur-sm">
+                    <Badge variant="destructive" className="text-lg px-3 py-1 font-semibold shadow-lg">
+                      Out of Stock
+                    </Badge>
                   </div>
                 )}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                <div className="absolute top-2 right-2">
+                  <Badge
+                    variant="secondary"
+                    className="bg-white/90 dark:bg-slate-800/90 text-slate-900 dark:text-slate-100 backdrop-blur-sm"
+                  >
+                    {item.category}
+                  </Badge>
+                </div>
               </div>
               <div className="p-4">
-                <h3 className="font-semibold text-lg truncate">{item.product_name}</h3>
-                <p className="text-primary font-bold text-xl mt-2">
+                <h3 className="font-semibold text-lg truncate text-slate-900 dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                  {item.product_name}
+                </h3>
+                <p className="text-green-600 dark:text-green-400 font-bold text-xl mt-2">
                   KSh {item.markup_price.toFixed(2)}
                 </p>
-                <Badge variant="secondary" className="mt-2">{item.category}</Badge>
+                <div className="mt-3 flex items-center justify-between">
+                  <Badge
+                    variant={item.in_stock ? "default" : "destructive"}
+                    className={`text-xs ${item.in_stock ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' : ''}`}
+                  >
+                    {item.in_stock ? 'In Stock' : 'Out of Stock'}
+                  </Badge>
+                  <div className="text-xs text-slate-500 dark:text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity">
+                    Click to edit
+                  </div>
+                </div>
               </div>
             </Card>
           ))}

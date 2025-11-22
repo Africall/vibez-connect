@@ -4,18 +4,19 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { 
-  Users, 
-  Store, 
-  Building2, 
-  Bike, 
+import {
+  Users,
+  Store,
+  Building2,
+  Bike,
   Clock,
   LogOut,
   UserCog,
   CheckCircle,
   XCircle,
   MessageSquare,
-  ShoppingCart
+  ShoppingCart,
+  Activity
 } from 'lucide-react';
 
 export default function AdminDashboard() {
@@ -95,21 +96,25 @@ export default function AdminDashboard() {
   const totalPending = stats.pendingVendors + stats.pendingEstates + stats.pendingRiders;
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b bg-card">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-foreground">Admin Panel</h1>
-            <p className="text-sm text-muted-foreground">{user?.email}</p>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
+      <header className="relative overflow-hidden border-b bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 dark:from-blue-800 dark:via-purple-800 dark:to-indigo-800 shadow-lg">
+        <div className="absolute inset-0 bg-black/10 dark:bg-black/20"></div>
+        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent animate-pulse"></div>
+        <div className="relative container mx-auto px-4 py-6 flex items-center justify-between">
+          <div className="animate-fade-in">
+            <h1 className="text-3xl font-bold text-white drop-shadow-lg">Admin Panel</h1>
+            <p className="text-sm text-blue-100">{user?.email}</p>
           </div>
-          <div className="flex items-center gap-2">
-            <Button onClick={() => navigate('/admin/inbox')}>
+          <div className="flex items-center gap-3 animate-fade-in animation-delay-200">
+            <Button onClick={() => navigate('/admin/inbox')} className="bg-white/10 hover:bg-white/20 text-white border-white/20 backdrop-blur-sm">
+              <MessageSquare className="mr-2 h-4 w-4" />
               Inbox
             </Button>
-            <Button onClick={() => navigate('/admin/live-chat-assign')} variant="outline">
+            <Button onClick={() => navigate('/admin/live-chat-assign')} variant="outline" className="bg-white/10 hover:bg-white/20 text-white border-white/20 backdrop-blur-sm">
+              <Activity className="mr-2 h-4 w-4" />
               Assign Chats
             </Button>
-            <Button onClick={signOut} variant="outline">
+            <Button onClick={signOut} variant="outline" className="bg-white/10 hover:bg-white/20 text-white border-white/20 backdrop-blur-sm">
               <LogOut className="mr-2 h-4 w-4" />
               Sign Out
             </Button>
@@ -161,32 +166,47 @@ export default function AdminDashboard() {
         </div>
 
         {totalPending > 0 && (
-          <Card className="mb-8 border-amber-500">
-            <CardHeader>
+          <Card className="mb-8 bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950 dark:to-orange-950 border-amber-300 dark:border-amber-700 shadow-lg animate-fade-in animation-delay-400">
+            <CardHeader className="bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-t-lg">
               <CardTitle className="flex items-center gap-2">
-                <Clock className="h-5 w-5 text-amber-500" />
+                <Clock className="h-6 w-6" />
                 Pending Approvals
               </CardTitle>
             </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold text-amber-500 mb-4">{totalPending}</div>
-              <div className="space-y-2">
+            <CardContent className="pt-6">
+              <div className="text-4xl font-bold text-amber-600 dark:text-amber-400 mb-4">{totalPending}</div>
+              <div className="grid gap-3 md:grid-cols-3">
                 {stats.pendingVendors > 0 && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm">Pending Vendors</span>
-                    <span className="font-semibold">{stats.pendingVendors}</span>
+                  <div className="bg-white dark:bg-slate-800 p-3 rounded-lg border border-amber-200 dark:border-amber-800">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium text-amber-900 dark:text-amber-100">Vendors</span>
+                      <span className="text-lg font-bold text-amber-600 dark:text-amber-400">{stats.pendingVendors}</span>
+                    </div>
+                    <div className="w-full bg-amber-200 dark:bg-amber-800 rounded-full h-2 mt-2">
+                      <div className="bg-amber-500 h-2 rounded-full" style={{width: `${Math.min((stats.pendingVendors / totalPending) * 100, 100)}%`}}></div>
+                    </div>
                   </div>
                 )}
                 {stats.pendingEstates > 0 && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm">Pending Estates</span>
-                    <span className="font-semibold">{stats.pendingEstates}</span>
+                  <div className="bg-white dark:bg-slate-800 p-3 rounded-lg border border-amber-200 dark:border-amber-800">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium text-amber-900 dark:text-amber-100">Estates</span>
+                      <span className="text-lg font-bold text-amber-600 dark:text-amber-400">{stats.pendingEstates}</span>
+                    </div>
+                    <div className="w-full bg-amber-200 dark:bg-amber-800 rounded-full h-2 mt-2">
+                      <div className="bg-amber-500 h-2 rounded-full" style={{width: `${Math.min((stats.pendingEstates / totalPending) * 100, 100)}%`}}></div>
+                    </div>
                   </div>
                 )}
                 {stats.pendingRiders > 0 && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm">Pending Riders</span>
-                    <span className="font-semibold">{stats.pendingRiders}</span>
+                  <div className="bg-white dark:bg-slate-800 p-3 rounded-lg border border-amber-200 dark:border-amber-800">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium text-amber-900 dark:text-amber-100">Riders</span>
+                      <span className="text-lg font-bold text-amber-600 dark:text-amber-400">{stats.pendingRiders}</span>
+                    </div>
+                    <div className="w-full bg-amber-200 dark:bg-amber-800 rounded-full h-2 mt-2">
+                      <div className="bg-amber-500 h-2 rounded-full" style={{width: `${Math.min((stats.pendingRiders / totalPending) * 100, 100)}%`}}></div>
+                    </div>
                   </div>
                 )}
               </div>
@@ -194,129 +214,143 @@ export default function AdminDashboard() {
           </Card>
         )}
 
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          <Card className="hover:shadow-lg transition-shadow cursor-pointer">
-            <Link to="/admin/users">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <UserCog className="h-5 w-5" />
-                  User Management
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <Card className="group hover:shadow-2xl hover:scale-105 transition-all duration-300 cursor-pointer bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-800 dark:to-slate-700 border-slate-200 dark:border-slate-600 animate-fade-in animation-delay-500">
+            <Link to="/admin/users" className="block h-full">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-3 text-slate-900 dark:text-slate-100">
+                  <div className="p-3 bg-slate-500 rounded-xl group-hover:bg-slate-600 transition-colors">
+                    <UserCog className="h-6 w-6 text-white" />
+                  </div>
+                  <span className="text-lg font-semibold">User Management</span>
                 </CardTitle>
               </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground">
-                  Manage user accounts and role assignments
+              <CardContent className="pt-0">
+                <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  Manage user accounts and role assignments across the platform
                 </p>
               </CardContent>
             </Link>
           </Card>
 
-          <Card className="hover:shadow-lg transition-shadow cursor-pointer">
-            <Link to="/admin/vendor-approvals">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Store className="h-5 w-5" />
-                  Vendor Approvals
+          <Card className="group hover:shadow-2xl hover:scale-105 transition-all duration-300 cursor-pointer bg-gradient-to-br from-amber-50 to-amber-100 dark:from-amber-950 dark:to-amber-900 border-amber-200 dark:border-amber-700 animate-fade-in animation-delay-600">
+            <Link to="/admin/vendor-approvals" className="block h-full">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-3 text-amber-900 dark:text-amber-100">
+                  <div className="p-3 bg-amber-500 rounded-xl group-hover:bg-amber-600 transition-colors">
+                    <Store className="h-6 w-6 text-white" />
+                  </div>
+                  <span className="text-lg font-semibold">Vendor Approvals</span>
                   {stats.pendingVendors > 0 && (
-                    <span className="ml-auto text-xs bg-amber-500 text-white px-2 py-1 rounded-full">
+                    <span className="ml-auto text-sm bg-amber-500 text-white px-3 py-1 rounded-full font-bold animate-pulse">
                       {stats.pendingVendors}
                     </span>
                   )}
                 </CardTitle>
               </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground">
-                  Review and approve vendor applications
+              <CardContent className="pt-0">
+                <p className="text-sm text-amber-700 dark:text-amber-200 leading-relaxed">
+                  Review and approve new vendor applications for the marketplace
                 </p>
               </CardContent>
             </Link>
           </Card>
 
-          <Card className="hover:shadow-lg transition-shadow cursor-pointer">
-            <Link to="/admin/estate-approvals">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Building2 className="h-5 w-5" />
-                  Estate Approvals
+          <Card className="group hover:shadow-2xl hover:scale-105 transition-all duration-300 cursor-pointer bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-950 dark:to-purple-900 border-purple-200 dark:border-purple-700 animate-fade-in animation-delay-700">
+            <Link to="/admin/estate-approvals" className="block h-full">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-3 text-purple-900 dark:text-purple-100">
+                  <div className="p-3 bg-purple-500 rounded-xl group-hover:bg-purple-600 transition-colors">
+                    <Building2 className="h-6 w-6 text-white" />
+                  </div>
+                  <span className="text-lg font-semibold">Estate Approvals</span>
                   {stats.pendingEstates > 0 && (
-                    <span className="ml-auto text-xs bg-amber-500 text-white px-2 py-1 rounded-full">
+                    <span className="ml-auto text-sm bg-purple-500 text-white px-3 py-1 rounded-full font-bold animate-pulse">
                       {stats.pendingEstates}
                     </span>
                   )}
                 </CardTitle>
               </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground">
-                  Review and approve estate registrations
+              <CardContent className="pt-0">
+                <p className="text-sm text-purple-700 dark:text-purple-200 leading-relaxed">
+                  Review and approve estate registrations and location data
                 </p>
               </CardContent>
             </Link>
           </Card>
 
-          <Card className="hover:shadow-lg transition-shadow cursor-pointer">
-            <Link to="/admin/estates">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Building2 className="h-5 w-5" />
-                  Estate Management
+          <Card className="group hover:shadow-2xl hover:scale-105 transition-all duration-300 cursor-pointer bg-gradient-to-br from-indigo-50 to-indigo-100 dark:from-indigo-950 dark:to-indigo-900 border-indigo-200 dark:border-indigo-700 animate-fade-in animation-delay-800">
+            <Link to="/admin/estates" className="block h-full">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-3 text-indigo-900 dark:text-indigo-100">
+                  <div className="p-3 bg-indigo-500 rounded-xl group-hover:bg-indigo-600 transition-colors">
+                    <Building2 className="h-6 w-6 text-white" />
+                  </div>
+                  <span className="text-lg font-semibold">Estate Management</span>
                 </CardTitle>
               </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground">
-                  Manage approved estates and their settings
+              <CardContent className="pt-0">
+                <p className="text-sm text-indigo-700 dark:text-indigo-200 leading-relaxed">
+                  Manage approved estates and their operational settings
                 </p>
               </CardContent>
             </Link>
           </Card>
 
-          <Card className="hover:shadow-lg transition-shadow cursor-pointer">
-            <Link to="/admin/rider-approvals">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Bike className="h-5 w-5" />
-                  Rider Approvals
+          <Card className="group hover:shadow-2xl hover:scale-105 transition-all duration-300 cursor-pointer bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-950 dark:to-orange-900 border-orange-200 dark:border-orange-700 animate-fade-in animation-delay-900">
+            <Link to="/admin/rider-approvals" className="block h-full">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-3 text-orange-900 dark:text-orange-100">
+                  <div className="p-3 bg-orange-500 rounded-xl group-hover:bg-orange-600 transition-colors">
+                    <Bike className="h-6 w-6 text-white" />
+                  </div>
+                  <span className="text-lg font-semibold">Rider Approvals</span>
                   {stats.pendingRiders > 0 && (
-                    <span className="ml-auto text-xs bg-amber-500 text-white px-2 py-1 rounded-full">
+                    <span className="ml-auto text-sm bg-orange-500 text-white px-3 py-1 rounded-full font-bold animate-pulse">
                       {stats.pendingRiders}
                     </span>
                   )}
                 </CardTitle>
               </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground">
-                  Review and approve rider applications
+              <CardContent className="pt-0">
+                <p className="text-sm text-orange-700 dark:text-orange-200 leading-relaxed">
+                  Review and approve rider applications for delivery services
                 </p>
               </CardContent>
             </Link>
           </Card>
 
-          <Card className="hover:shadow-lg transition-shadow cursor-pointer">
-            <Link to="/admin/live-chat-assign">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <MessageSquare className="h-5 w-5" />
-                  Chat Assignment
+          <Card className="group hover:shadow-2xl hover:scale-105 transition-all duration-300 cursor-pointer bg-gradient-to-br from-cyan-50 to-cyan-100 dark:from-cyan-950 dark:to-cyan-900 border-cyan-200 dark:border-cyan-700 animate-fade-in animation-delay-1000">
+            <Link to="/admin/live-chat-assign" className="block h-full">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-3 text-cyan-900 dark:text-cyan-100">
+                  <div className="p-3 bg-cyan-500 rounded-xl group-hover:bg-cyan-600 transition-colors">
+                    <MessageSquare className="h-6 w-6 text-white" />
+                  </div>
+                  <span className="text-lg font-semibold">Chat Assignment</span>
                 </CardTitle>
               </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground">
-                  Assign unassigned support chats to admins
+              <CardContent className="pt-0">
+                <p className="text-sm text-cyan-700 dark:text-cyan-200 leading-relaxed">
+                  Assign unassigned support chats to available administrators
                 </p>
               </CardContent>
             </Link>
           </Card>
 
-          <Card className="hover:shadow-lg transition-shadow cursor-pointer">
-            <Link to="/admin/manage-mtaaloop-mart">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <ShoppingCart className="h-5 w-5" />
-                  MtaaLoop Mart
+          <Card className="group hover:shadow-2xl hover:scale-105 transition-all duration-300 cursor-pointer bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-950 dark:to-emerald-900 border-emerald-200 dark:border-emerald-700 animate-fade-in animation-delay-1100">
+            <Link to="/admin/manage-mtaaloop-mart" className="block h-full">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-3 text-emerald-900 dark:text-emerald-100">
+                  <div className="p-3 bg-emerald-500 rounded-xl group-hover:bg-emerald-600 transition-colors">
+                    <ShoppingCart className="h-6 w-6 text-white" />
+                  </div>
+                  <span className="text-lg font-semibold">MtaaLoop Mart</span>
                 </CardTitle>
               </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground">
-                  Manage products in the MtaaLoop Mart
+              <CardContent className="pt-0">
+                <p className="text-sm text-emerald-700 dark:text-emerald-200 leading-relaxed">
+                  Manage products and inventory in the MtaaLoop marketplace
                 </p>
               </CardContent>
             </Link>
