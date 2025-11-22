@@ -106,42 +106,43 @@ const EstateSettings: React.FC = () => {
   if (isLoading) return <div>Loading settings...</div>;
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="grid gap-4 md:grid-cols-2">
-        {/* Operating Hours */}
-        <div className="p-4 border rounded-lg">
-          <h3 className="text-lg font-semibold mb-4">Operating Hours</h3>
-          <div className="space-y-4">
-            <div>
-              <Label>Opening Time</Label>
-              <Input
-                type="time"
-                value={settings.operating_hours.start}
-                onChange={(e) => setSettings(prev => ({
-                  ...prev,
-                  operating_hours: {
-                    ...prev.operating_hours,
-                    start: e.target.value
-                  }
-                }))}
-              />
-            </div>
-            <div>
-              <Label>Closing Time</Label>
-              <Input
-                type="time"
-                value={settings.operating_hours.end}
-                onChange={(e) => setSettings(prev => ({
-                  ...prev,
-                  operating_hours: {
-                    ...prev.operating_hours,
-                    end: e.target.value
-                  }
-                }))}
-              />
-            </div>
-          </div>
+<form onSubmit={handleSubmit} className="space-y-6">
+  {/* Ensure grid stacks well on mobile with proper gap and single column */}
+  <div className="grid gap-6 sm:gap-4 md:grid-cols-2">
+    {/* Operating Hours */}
+    <div className="p-4 border rounded-lg">
+      <h3 className="text-lg font-semibold mb-4">Operating Hours</h3>
+      <div className="space-y-4">
+        <div>
+          <Label>Opening Time</Label>
+          <Input
+            type="time"
+            value={settings.operating_hours.start}
+            onChange={(e) => setSettings(prev => ({
+              ...prev,
+              operating_hours: {
+                ...prev.operating_hours,
+                start: e.target.value
+              }
+            }))}
+          />
         </div>
+        <div>
+          <Label>Closing Time</Label>
+          <Input
+            type="time"
+            value={settings.operating_hours.end}
+            onChange={(e) => setSettings(prev => ({
+              ...prev,
+              operating_hours: {
+                ...prev.operating_hours,
+                end: e.target.value
+              }
+            }))}
+          />
+        </div>
+      </div>
+    </div>
 
         {/* Delivery Settings */}
         <div className="p-4 border rounded-lg">

@@ -173,13 +173,14 @@ export const EstateDetail: React.FC = () => {
       </div>
 
       <Tabs defaultValue="overview" className="w-full">
-        <TabsList>
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="residents">Residents</TabsTrigger>
-          <TabsTrigger value="vendors">Vendors</TabsTrigger>
-          <TabsTrigger value="analytics">Analytics</TabsTrigger>
-          <TabsTrigger value="settings">Settings</TabsTrigger>
-        </TabsList>
+{/* Make tablist horizontally scrollable on small screens */}
+<TabsList className="overflow-x-auto no-scrollbar flex gap-2 border-b border-gray-200 dark:border-gray-700">
+  <TabsTrigger value="overview" className="whitespace-nowrap">Overview</TabsTrigger>
+  <TabsTrigger value="residents" className="whitespace-nowrap">Residents</TabsTrigger>
+  <TabsTrigger value="vendors" className="whitespace-nowrap">Vendors</TabsTrigger>
+  <TabsTrigger value="analytics" className="whitespace-nowrap">Analytics</TabsTrigger>
+  <TabsTrigger value="settings" className="whitespace-nowrap">Settings</TabsTrigger>
+</TabsList>
 
         <TabsContent value="overview">
           <div className="space-y-6">

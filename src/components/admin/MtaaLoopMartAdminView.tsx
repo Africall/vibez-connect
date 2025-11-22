@@ -71,12 +71,12 @@ const MtaaLoopMartAdminView = () => {
       item.product_name.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
-  return (
-    <div className="container mx-auto px-4 py-8">
-      <header className="mb-8 text-center">
-        <div className="bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 dark:from-blue-800 dark:via-purple-800 dark:to-indigo-800 p-8 rounded-2xl shadow-2xl">
-          <h1 className="text-5xl font-bold text-white mb-4 drop-shadow-lg">MtaaLoop Mart Management</h1>
-          <p className="text-xl text-blue-100 max-w-2xl mx-auto leading-relaxed">
+return (
+    <div className="container mx-auto px-4 py-8 max-w-full">
+      <header className="mb-8 text-center px-2 sm:px-4">
+        <div className="bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 dark:from-blue-800 dark:via-purple-800 dark:to-indigo-800 p-6 sm:p-8 rounded-2xl shadow-2xl">
+          <h1 className="text-3xl sm:text-5xl font-bold text-white mb-4 drop-shadow-lg">MtaaLoop Mart Management</h1>
+          <p className="text-base sm:text-xl text-blue-100 max-w-full sm:max-w-2xl mx-auto leading-relaxed px-2 sm:px-0">
             Manage your product inventory with ease. Click on any product card to edit its details, pricing, and availability.
           </p>
         </div>
