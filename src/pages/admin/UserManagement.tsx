@@ -18,6 +18,7 @@ import { toast } from 'sonner';
 
 interface UserWithRoles {
   id: string;
+  name: string;
   email: string;
   roles: string[];
   created_at: string;
@@ -34,6 +35,12 @@ export default function UserManagement() {
 
   const fetchUsers = async () => {
     try {
+      // Get all users from the edge function
+      const { data, error: functionError } = await supabase.functions.invoke('get-users');
+      if (functionError) throw functionError;
+      
+      const authUsers = data.users;
+
       // Get all user roles
       const { data: userRolesData, error: rolesError } = await supabase
         .from('user_roles')
@@ -49,16 +56,15 @@ export default function UserManagement() {
         userRolesMap.set(ur.user_id, roles);
       });
 
-      // For now, we'll use the user_roles table to get user info
-      // In production, you'd want to join with a profiles table
-      const uniqueUsers = Array.from(userRolesMap.entries()).map(([userId, roles]) => ({
-        id: userId,
-        email: `user-${userId.substring(0, 8)}@example.com`, // Placeholder
-        roles,
-        created_at: new Date().toISOString(),
+      const combinedUsers = authUsers.map(user => ({
+        id: user.id,
+        name: user.user_metadata?.full_name || user.email,
+        email: user.email,
+        roles: userRolesMap.get(user.id) || [],
+        created_at: user.created_at,
       }));
 
-      setUsers(uniqueUsers);
+      setUsers(combinedUsers);
     } catch (error) {
       console.error('Error fetching users:', error);
       toast.error('Failed to load users');
@@ -68,6 +74,7 @@ export default function UserManagement() {
   };
 
   const filteredUsers = users.filter(user =>
+    user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
     user.roles.some(role => role.toLowerCase().includes(searchTerm.toLowerCase()))
   );
@@ -113,7 +120,7 @@ export default function UserManagement() {
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Search by email or role..."
+                  placeholder="Search by name, email, or role..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="pl-10"
@@ -130,7 +137,7 @@ export default function UserManagement() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>User ID</TableHead>
+                    <TableHead>Name</TableHead>
                     <TableHead>Email</TableHead>
                     <TableHead>Roles</TableHead>
                     <TableHead>Created At</TableHead>
@@ -146,9 +153,7 @@ export default function UserManagement() {
                   ) : (
                     filteredUsers.map((user) => (
                       <TableRow key={user.id}>
-                        <TableCell className="font-mono text-xs">
-                          {user.id.substring(0, 8)}...
-                        </TableCell>
+                        <TableCell>{user.name}</TableCell>
                         <TableCell>{user.email}</TableCell>
                         <TableCell>
                           <div className="flex gap-1 flex-wrap">
