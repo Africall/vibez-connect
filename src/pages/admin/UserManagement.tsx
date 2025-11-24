@@ -13,8 +13,16 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, Search } from 'lucide-react';
+import { ArrowLeft, Search, ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 interface UserWithRoles {
   id: string;
@@ -24,10 +32,13 @@ interface UserWithRoles {
   created_at: string;
 }
 
+const ALL_ROLES = ['admin', 'vendor', 'estate_manager', 'rider', 'customer'];
+
 export default function UserManagement() {
   const [users, setUsers] = useState<UserWithRoles[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
 
   useEffect(() => {
     fetchUsers();
@@ -73,11 +84,18 @@ export default function UserManagement() {
     }
   };
 
-  const filteredUsers = users.filter(user =>
-    user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    user.roles.some(role => role.toLowerCase().includes(searchTerm.toLowerCase()))
-  );
+  const filteredUsers = users.filter(user => {
+    const matchesSearch =
+      user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      user.roles.some(role => role.toLowerCase().includes(searchTerm.toLowerCase()));
+
+    const matchesRoles =
+      selectedRoles.length === 0 ||
+      user.roles.some(role => selectedRoles.includes(role));
+
+    return matchesSearch && matchesRoles;
+  });
 
   const getRoleBadgeVariant = (role: string) => {
     switch (role) {
@@ -126,6 +144,30 @@ export default function UserManagement() {
                   className="pl-10"
                 />
               </div>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" className="ml-auto">
+                    Roles <ChevronDown className="ml-2 h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuLabel>Filter by role</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  {ALL_ROLES.map((role) => (
+                    <DropdownMenuCheckboxItem
+                      key={role}
+                      checked={selectedRoles.includes(role)}
+                      onCheckedChange={(checked) => {
+                        setSelectedRoles(prev =>
+                          checked ? [...prev, role] : prev.filter(r => r !== role)
+                        );
+                      }}
+                    >
+                      {role}
+                    </DropdownMenuCheckboxItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </CardHeader>
           <CardContent>
