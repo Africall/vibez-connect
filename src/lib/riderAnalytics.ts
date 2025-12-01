@@ -52,11 +52,10 @@ export async function getRiderStats(riderId: string): Promise<RiderStats> {
     const tomorrow = new Date(today);
     tomorrow.setDate(tomorrow.getDate() + 1);
 
-    // Get this week's date range (Monday to Sunday)
-    const weekStart = new Date(today);
-    weekStart.setDate(today.getDate() - today.getDay() + 1);
-    const weekEnd = new Date(weekStart);
-    weekEnd.setDate(weekStart.getDate() + 6);
+    // Get this week's date range (last 7 days)
+    const weekStart = new Date();
+    weekStart.setDate(weekStart.getDate() - 7);
+    const weekEnd = new Date();
 
     // Get this month's date range
     const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
@@ -152,6 +151,45 @@ export async function getRiderStats(riderId: string): Promise<RiderStats> {
     };
   } catch (error) {
     console.error('Error fetching rider stats:', error);
+    throw error;
+  }
+}
+
+export async function getActiveCustomers(riderId: string): Promise<number> {
+  try {
+    const { data, error } = await supabase
+      .from('deliveries')
+      .select('order_id')
+      .eq('rider_id', riderId)
+      .eq('status', 'delivered');
+
+    if (error) {
+      throw error;
+    }
+
+    if (!data) {
+      return 0;
+    }
+
+    const uniqueOrderIds = [...new Set(data.map((d) => d.order_id))];
+    
+    const { data: orders, error: ordersError } = await supabase
+      .from('orders')
+      .select('customer_id')
+      .in('id', uniqueOrderIds);
+
+    if (ordersError) {
+      throw ordersError;
+    }
+
+    if (!orders) {
+      return 0;
+    }
+
+    const uniqueCustomerIds = [...new Set(orders.map((o) => o.customer_id))];
+    return uniqueCustomerIds.length;
+  } catch (error) {
+    console.error('Error fetching active customers:', error);
     throw error;
   }
 }

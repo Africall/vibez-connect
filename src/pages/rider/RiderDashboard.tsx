@@ -53,7 +53,6 @@ import RiderBusinessInsights from './RiderBusinessInsights';
 import RiderNotifications from './RiderNotifications';
 import RiderEarnings from './RiderEarnings';
 import RiderWallet from './RiderWallet';
-import { RiderOffersList } from '../../components/rider/RiderOffersList';
 import { AvailableDeliveries } from '../../components/rider/AvailableDeliveries';
 import { ActiveDeliveries } from '../../components/rider/ActiveDeliveries';
 import { useAuth } from '../../hooks/useAuth';
@@ -443,13 +442,12 @@ export default function RiderDashboard() {
           {/* Navigation Tabs */}
           <div className="mt-2 sm:mt-4">
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="grid w-full grid-cols-6 h-auto">
+              <TabsList className="grid w-full grid-cols-5 h-auto">
                 <TabsTrigger value="overview" className="text-xs sm:text-sm px-1 sm:px-3">Overview</TabsTrigger>
                 <TabsTrigger value="active-orders" className="text-xs sm:text-sm px-1 sm:px-3">Active Orders</TabsTrigger>
                 <TabsTrigger value="customers" className="text-xs sm:text-sm px-1 sm:px-3">Customers</TabsTrigger>
                 <TabsTrigger value="analytics" className="text-xs sm:text-sm px-1 sm:px-3">Analytics</TabsTrigger>
                 <TabsTrigger value="insights" className="text-xs sm:text-sm px-1 sm:px-3">Insights</TabsTrigger>
-                <TabsTrigger value="offers" className="text-xs sm:text-sm px-1 sm:px-3">Offers</TabsTrigger>
               </TabsList>
             </Tabs>
           </div>
@@ -891,10 +889,6 @@ export default function RiderDashboard() {
 
             {activeTab === 'insights' && (
               <RiderBusinessInsights />
-            )}
-
-            {activeTab === 'offers' && (
-              <RiderOffersList />
             )}
 
             {/* Earnings */}

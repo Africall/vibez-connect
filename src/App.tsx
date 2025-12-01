@@ -44,6 +44,9 @@ import VendorSubcategory from "./pages/vendor/VendorSubcategory";
 import ProductDetail from "./pages/vendor/ProductDetail";
 import Cart from "./pages/Cart";
 import Checkout from "./pages/Checkout";
+import PaystackCallback from "./pages/PaystackCallback"; // Import the new component
+import PaymentCallbackPage from "./pages/PaymentCallbackPage";
+import PaymentFailed from "./pages/PaymentFailed"; // Import the new component
 import OrderTracking from "./pages/OrderTracking";
 import Account from "./pages/Account";
 import Addresses from "./pages/account/Addresses";
@@ -190,6 +193,9 @@ const App = () => (
                 <Checkout />
               </ProtectedRoute>
             } />
+            <Route path="/payment/callback" element={<PaymentCallbackPage />} />
+            <Route path="/paystack/callback" element={<PaystackCallback />} />
+            <Route path="/payment-failed" element={<PaymentFailed />} />
             <Route path="/orders/:orderId" element={
               <ProtectedRoute>
                 <OrderTracking />

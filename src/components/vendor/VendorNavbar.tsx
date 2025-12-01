@@ -4,6 +4,7 @@ import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { useCart } from "@/contexts/CartContext";
 import { VendorWithProducts } from "@/types/database";
+import NotificationBell from "@/pages/NotificationBell";
 
 // Simplified category type for navigation - only needs id, slug, name
 interface NavCategory {
@@ -74,6 +75,7 @@ export function VendorNavbar({ vendor }: VendorNavbarProps) {
             >
               <User className="h-5 w-5 text-foreground" />
             </button>
+            <NotificationBell vendorId={vendor.id} />
           </div>
         </div>
       </div>

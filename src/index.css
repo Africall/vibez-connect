@@ -1,7 +1,7 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
+@tailwind screens;
 /* Definition of the design system. All colors, gradients, fonts, etc should be defined here.
 All colors MUST be HSL.
 */
@@ -18,15 +18,15 @@ All colors MUST be HSL.
     --popover: 0 0% 100%;
     --popover-foreground: 215 25% 15%;
 
-    /* Red-Orange - Primary Brand */
-    --primary: 15 85% 55%;
+    /* Vibrant Blue - Primary Brand */
+    --primary: 220 90% 55%;
     --primary-foreground: 0 0% 100%;
-    --primary-hover: 15 85% 50%;
-    --primary-glow: 15 85% 65%;
+    --primary-hover: 220 90% 50%;
+    --primary-glow: 220 90% 65%;
 
-    /* Warm Peach & Coral Accents */
-    --secondary: 15 75% 94%;
-    --secondary-foreground: 15 85% 25%;
+    /* Vibrant Blue Accents */
+    --secondary: 220 70% 92%;
+    --secondary-foreground: 220 90% 25%;
 
     --muted: 210 40% 96%;
     --muted-foreground: 215 16% 47%;
@@ -55,16 +55,16 @@ All colors MUST be HSL.
     --gold-foreground: 215 25% 15%;
 
     /* UI Elements */
-    --border: 15 25% 85%;
-    --input: 15 25% 85%;
-    --ring: 15 85% 55%;
+    --border: 220 25% 85%;
+    --input: 220 25% 85%;
+    --ring: 220 90% 55%;
 
     --radius: 0.75rem;
 
     /* Gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(15 85% 55%) 0%, hsl(15 85% 50%) 100%);
-    --gradient-hero: linear-gradient(135deg, hsl(15 85% 55%) 0%, hsl(25 85% 60%) 100%);
-    --gradient-card: linear-gradient(to top, hsla(15 85% 55% / 0.1) 0%, transparent 100%);
+    --gradient-primary: linear-gradient(135deg, hsl(220 90% 55%) 0%, hsl(220 90% 50%) 100%);
+    --gradient-hero: linear-gradient(135deg, hsl(220 90% 55%) 0%, hsl(210 85% 60%) 100%);
+    --gradient-card: linear-gradient(to top, hsla(220 90% 55% / 0.1) 0%, transparent 100%);
     --gradient-glass: linear-gradient(135deg, hsla(0 0% 100% / 0.1) 0%, hsla(0 0% 100% / 0.05) 100%);
 
     /* Transitions */
@@ -74,10 +74,10 @@ All colors MUST be HSL.
     --transition-bounce: 500ms cubic-bezier(0.68, -0.55, 0.265, 1.55);
 
     /* Shadows */
-    --shadow-sm: 0 2px 4px hsla(15 85% 55% / 0.05);
-    --shadow-md: 0 4px 12px hsla(15 85% 55% / 0.1);
-    --shadow-lg: 0 10px 30px hsla(15 85% 55% / 0.15);
-    --shadow-glow: 0 0 40px hsla(15 85% 55% / 0.2);
+    --shadow-sm: 0 2px 4px hsla(220 90% 55% / 0.05);
+    --shadow-md: 0 4px 12px hsla(220 90% 55% / 0.1);
+    --shadow-lg: 0 10px 30px hsla(220 90% 55% / 0.15);
+    --shadow-glow: 0 0 40px hsla(220 90% 55% / 0.2);
   }
 
   .dark {
@@ -90,12 +90,12 @@ All colors MUST be HSL.
     --popover: 15 15% 10%;
     --popover-foreground: 15 10% 95%;
 
-    --primary: 15 85% 60%;
+    --primary: 220 90% 60%;
     --primary-foreground: 15 15% 8%;
-    --primary-hover: 15 85% 65%;
+    --primary-hover: 220 90% 65%;
 
-    --secondary: 15 15% 15%;
-    --secondary-foreground: 15 85% 70%;
+    --secondary: 220 40% 15%;
+    --secondary-foreground: 220 90% 70%;
 
     --muted: 15 15% 12%;
     --muted-foreground: 15 10% 70%;
@@ -103,9 +103,9 @@ All colors MUST be HSL.
     --accent: 25 85% 65%;
     --accent-foreground: 15 15% 8%;
 
-    --border: 15 15% 15%;
-    --input: 15 15% 15%;
-    --ring: 15 85% 60%;
+    --border: 220 40% 15%;
+    --input: 220 40% 15%;
+    --ring: 220 90% 60%;
   }
 }
 
@@ -134,11 +134,11 @@ All colors MUST be HSL.
 
   @keyframes pulse-glow {
     0%, 100% {
-      box-shadow: 0 0 20px hsla(15 85% 55% / 0.3);
+      box-shadow: 0 0 20px hsla(220 90% 55% / 0.3);
       transform: scale(1);
     }
     50% {
-      box-shadow: 0 0 40px hsla(15 85% 55% / 0.5);
+      box-shadow: 0 0 40px hsla(220 90% 55% / 0.5);
       transform: scale(1.02);
     }
   }

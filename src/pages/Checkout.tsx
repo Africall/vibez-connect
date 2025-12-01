@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Plus, Edit2, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -27,7 +27,7 @@ interface TimeSlot {
 interface PromoCode {
   code: string;
   discount: number;
-  type: 'percentage' | 'fixed';
+  type: "percentage" | "fixed";
   description: string;
 }
 
@@ -38,7 +38,7 @@ interface PaymentSplit {
 
 const Checkout = () => {
   const navigate = useNavigate();
-  const { items, getTotal, clearCart, removeItem } = useCart();
+  const { items, getTotal, clearCart, removeItem, setItems } = useCart();
   const { user } = useAuth();
   const [deliveryAddress, setDeliveryAddress] = useState({
     estate_name: "",
@@ -61,13 +61,16 @@ const Checkout = () => {
   const [isEditingPhone, setIsEditingPhone] = useState(false);
   const [tempPhone, setTempPhone] = useState("");
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
-  const [paymentStatus, setPaymentStatus] = useState<'idle' | 'processing' | 'success' | 'failed'>('idle');
+  const [paymentStatus, setPaymentStatus] = useState<"idle" | "processing" | "success" | "failed">("idle");
   const [estateId, setEstateId] = useState<string | null>(null);
   const [showAnimation, setShowAnimation] = useState(false);
   const [lastOrderId, setLastOrderId] = useState<string | null>(null);
   const [lastOrderDetails, setLastOrderDetails] = useState<any>(null);
   const [fullName, setFullName] = useState<string>("");
-
+  const [searchParams] = useSearchParams();
+  const [retryOrderId, setRetryOrderId] = useState<string | null>(searchParams.get("retry_order"));
+  const [paystackError, setPaystackError] = useState<string | null>(null);
+  const [isRetrying, setIsRetrying] = useState(false);
 
   useEffect(() => {
     const fetchPreferencesAndAddress = async () => {
@@ -135,9 +138,69 @@ const Checkout = () => {
     fetchPreferencesAndAddress();
   }, []);
 
+  useEffect(() => {
+    const loadRetryOrder = async () => {
+      if (!retryOrderId || !user) return;
+
+      toast.info("Loading your previous order to retry payment...");
+
+      try {
+        // Fetch the order details
+        const { data: order, error: orderError } = await supabase
+          .from("orders")
+          .select("*, order_items(*, products(vendor_id, vendor_name))")
+          .eq("id", retryOrderId)
+          .eq("customer_id", user.id)
+          .single();
+
+        if (orderError || !order) {
+          throw new Error("Order not found or you do not have permission to view it.");
+        }
+
+        if (order.payment_status === 'paid') {
+          toast.success("This order has already been paid for.");
+          navigate(`/orders/${retryOrderId}`);
+          return;
+        }
+
+        // Repopulate cart
+        const cartItems = order.order_items.map((item: any) => ({
+          id: item.product_id,
+          name: item.product_name,
+          price: item.price,
+          quantity: item.quantity,
+          image: item.products?.image_url || '', // Assuming you can get image
+          vendorId: item.products?.vendor_id,
+          vendorName: item.products?.vendor_name,
+        }));
+        setItems(cartItems);
+
+        // Repopulate form
+        setDeliveryAddress(prev => ({ ...prev, house_number: order.house || '' }));
+        setInstructions(order.customer_notes || "");
+        setPaymentMethod("paystack"); // Default to paystack for retry
+
+        // Move user to the review step
+        setStep(3);
+        toast.success("Order details loaded. Please review and try payment again.");
+
+      } catch (error: any) {
+        toast.error(`Failed to load order for retry: ${error.message}`);
+        setRetryOrderId(null); // Clear retry state on error
+        navigate("/cart");
+      }
+    };
+
+    loadRetryOrder();
+  }, [retryOrderId, user, navigate, setItems]);
+
   const deliveryFee = 50;
   const subtotal = getTotal();
-  const discount = appliedPromo ? (appliedPromo.type === 'percentage' ? Math.round((subtotal * appliedPromo.discount) / 100) : Math.min(appliedPromo.discount, subtotal)) : 0;
+  const discount = appliedPromo
+    ? appliedPromo.type === "percentage"
+      ? Math.round((subtotal * appliedPromo.discount) / 100)
+      : Math.min(appliedPromo.discount, subtotal)
+    : 0;
   const discountedSubtotal = subtotal - discount;
   const total = discountedSubtotal + deliveryFee;
 
@@ -172,9 +235,11 @@ const Checkout = () => {
       return;
     }
 
-    const mtaaLoopMartItems = items.filter(item => item.vendorId === 'MtaaLoopMart');
-    const minimartItems = items.filter(item => item.category === 'Minimart');
-    const otherItems = items.filter(item => item.vendorId !== 'MtaaLoopMart' && item.category !== 'Minimart');
+    const mtaaLoopMartItems = items.filter((item) => item.vendorId === "MtaaLoopMart");
+    const minimartItems = items.filter((item) => item.category === "Minimart");
+    const otherItems = items.filter(
+      (item) => item.vendorId !== "MtaaLoopMart" && item.category !== "Minimart"
+    );
 
     if (mtaaLoopMartItems.length > 0) {
       await handlePremiumOrder(mtaaLoopMartItems);
@@ -189,7 +254,7 @@ const Checkout = () => {
     }
   };
 
-  const handlePremiumOrder = async (premiumItems) => {
+  const handlePremiumOrder = async (premiumItems: any[]) => {
     if (!user) {
       toast.error("You must be logged in to place a premium order.");
       return;
@@ -197,11 +262,14 @@ const Checkout = () => {
 
     const orderId = crypto.randomUUID();
     const totalAmount = premiumItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
-    const baseAmount = premiumItems.reduce((sum, item) => sum + (item.base_price || item.price) * item.quantity, 0);
+    const baseAmount = premiumItems.reduce(
+      (sum, item) => sum + (item.base_price || item.price) * item.quantity,
+      0
+    );
 
     try {
       const { data: newOrder, error: orderError } = await supabase
-        .from('premium_orders')
+        .from("premium_orders")
         .insert([
           {
             customer_id: user.id,
@@ -214,48 +282,45 @@ const Checkout = () => {
             full_name: fullName,
           },
         ])
-        .select('*')
+        .select("*")
         .single();
 
       if (orderError) throw orderError;
 
-      const orderItems = premiumItems.map(item => ({
+      const orderItems = premiumItems.map((item) => ({
         premium_order_id: newOrder.id,
         product_id: item.id,
         product_name: item.name,
-        clean_name: item.name, // Assuming clean_name is same as name for now
+        clean_name: item.name,
         base_price: item.base_price || item.price,
         markup_price: item.price,
         quantity: item.quantity,
         image_url: item.image,
       }));
 
-      const { error: itemError } = await supabase.from('premium_order_items').insert(orderItems);
+      const { error: itemError } = await supabase.from("premium_order_items").insert(orderItems);
 
       if (itemError) throw itemError;
 
-      // Create a premium delivery record
-      const { error: deliveryError } = await supabase.from('premium_deliveries').insert({
+      const { error: deliveryError } = await supabase.from("premium_deliveries").insert({
         premium_order_id: newOrder.id,
         estate_id: estateId,
-        status: 'pending',
+        status: "pending",
         rider_reimbursement: baseAmount,
       });
 
       if (deliveryError) throw deliveryError;
 
       toast.success("Premium order placed successfully!");
-      // Clear only the premium items from the cart
-      premiumItems.forEach(item => removeItem(item.id));
+      premiumItems.forEach((item) => removeItem(item.id));
       setLastOrderId(newOrder.id);
       setShowAnimation(true);
-
-    } catch (error) {
+    } catch (error: any) {
       toast.error(`Failed to place premium order: ${error.message}`);
     }
   };
 
-  const handleMinimartOrder = async (minimartItems) => {
+  const handleMinimartOrder = async (minimartItems: any[]) => {
     if (!user) {
       toast.error("You must be logged in to place a minimart order.");
       return;
@@ -263,12 +328,12 @@ const Checkout = () => {
 
     const orderId = crypto.randomUUID();
     const totalAmount = minimartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
-    const baseAmount = totalAmount; // For minimart, base_amount is the same as totalAmount
+    const baseAmount = totalAmount;
     const vendorId = minimartItems[0]?.vendorId;
 
     try {
       const { data: newOrder, error: orderError } = await supabase
-        .from('premium_orders')
+        .from("premium_orders")
         .insert([
           {
             customer_id: user.id,
@@ -282,12 +347,12 @@ const Checkout = () => {
             full_name: fullName,
           },
         ])
-        .select('*')
+        .select("*")
         .single();
 
       if (orderError) throw orderError;
 
-      const orderItems = minimartItems.map(item => ({
+      const orderItems = minimartItems.map((item) => ({
         premium_order_id: newOrder.id,
         product_id: item.id,
         product_name: item.name,
@@ -297,49 +362,47 @@ const Checkout = () => {
         image_url: item.image,
       }));
 
-      const { error: itemError } = await supabase.from('premium_order_items').insert(orderItems);
+      const { error: itemError } = await supabase.from("premium_order_items").insert(orderItems);
       if (itemError) throw itemError;
 
-      // Create a premium delivery record
-      const { error: deliveryError } = await supabase.from('premium_deliveries').insert({
+      const { error: deliveryError } = await supabase.from("premium_deliveries").insert({
         premium_order_id: newOrder.id,
         estate_id: estateId,
-        status: 'pending',
+        status: "pending",
         rider_reimbursement: baseAmount,
       });
 
       if (deliveryError) throw deliveryError;
 
       toast.success("Minimart order placed successfully!");
-      minimartItems.forEach(item => removeItem(item.id));
+      minimartItems.forEach((item) => removeItem(item.id));
       setLastOrderId(newOrder.id);
       setShowAnimation(true);
-
-    } catch (error) {
+    } catch (error: any) {
       toast.error(`Failed to place minimart order: ${error.message}`);
     }
   };
 
-  const handleRegularOrder = async (regularItems) => {
-    const orderId = crypto.randomUUID();
-    
-    let category = null;
+  const handleRegularOrder = async (regularItems: any[]) => {
+    const orderId = retryOrderId || crypto.randomUUID();
+
+    let category: string | null = null;
     if (regularItems.length > 0) {
       const firstItemId = regularItems[0].id;
       try {
         const { data: product, error } = await supabase
-          .from('products')
-          .select('category')
-          .eq('id', firstItemId)
+          .from("products")
+          .select("category")
+          .eq("id", firstItemId)
           .single();
 
         if (error) {
-          console.error('Error fetching product category:', error);
+          console.error("Error fetching product category:", error);
         } else if (product) {
           category = product.category;
         }
       } catch (error) {
-        console.error('Error in fetching product category:', error);
+        console.error("Error in fetching product category:", error);
       }
     }
 
@@ -352,7 +415,7 @@ const Checkout = () => {
       customerNotes: instructions || null,
       deliveryFee: deliveryFee,
       category: category,
-      items: regularItems.map(item => ({
+      items: regularItems.map((item) => ({
         productId: null,
         name: item.name,
         quantity: item.quantity,
@@ -360,13 +423,13 @@ const Checkout = () => {
       })),
     };
 
-    try {
-      const { data: newOrder, error: orderError } = await supabase
-        .from('orders')
-        .insert([
+    // Only create a new order if it's not a retry
+    if (!retryOrderId) {
+      try {
+        const { error: orderError } = await supabase.from("orders").insert([
           {
             id: orderId,
-            customer_id: user.id,
+            customer_id: user?.id,
             vendor_id: orderDetails.vendorId,
             estate_id: orderDetails.estateId,
             total_amount: orderDetails.totalAmount,
@@ -378,28 +441,77 @@ const Checkout = () => {
           },
         ]);
 
-      if (orderError) throw orderError;
+        if (orderError) throw orderError;
 
-      const orderItems = regularItems.map(item => ({
-        order_id: orderId,
-        product_id: item.id,
-        product_name: item.name,
-        quantity: item.quantity,
-        price: item.price,
-      }));
+        const orderItems = regularItems.map((item) => ({
+          order_id: orderId,
+          product_id: item.id,
+          product_name: item.name,
+          quantity: item.quantity,
+          price: item.price,
+        }));
 
-      const { error: itemError } = await supabase.from('order_items').insert(orderItems);
+        const { error: itemError } = await supabase.from("order_items").insert(orderItems);
 
-      if (itemError) throw itemError;
-
-    } catch (error) {
-      toast.error(`Failed to place order: ${error.message}`);
-      return;
+        if (itemError) throw itemError;
+      } catch (error: any) {
+        toast.error(`Failed to place order: ${error.message}`);
+        return;
+      }
     }
 
-    if (paymentMethod === "mpesa") {
+    if (paymentMethod === "paystack") {
+      try {
+        console.log("Starting Paystack init for order:", orderId);
+
+        const { data, error } = await supabase.functions.invoke(
+          "payments-paystack-init",
+          {
+            body: { order_id: orderId },
+          }
+        );
+
+        if (error) {
+          console.error("Paystack init error:", error);
+          toast.error("Failed to initiate Paystack payment. Please try again.");
+          return;
+        }
+
+        console.log("Paystack init data:", data);
+
+        const { authorization_url } = data as {
+          authorization_url: string;
+          reference: string;
+        };
+
+        if (!authorization_url) {
+          console.error("No authorization_url returned from function:", data);
+          toast.error("Could not start Paystack checkout. Please try again.");
+          return;
+        }
+
+        setLastOrderId(orderId);
+        setLastOrderDetails(orderDetails);
+
+        // Redirect to Paystack hosted checkout
+        // The Paystack authorization_url is the base. We need to append our internal order_id
+        // so that it's available in the callback URL for our PaystackCallback component.
+        // Paystack will add its own `reference` parameter automatically.
+        const redirectUrl = new URL(authorization_url);
+        // The order_id is now required by the Paystack init function, but we also add it
+        // to the callback URL for our own client-side verification.
+        redirectUrl.searchParams.set("order_id", orderId); 
+        window.location.href = redirectUrl.toString();
+      } catch (error) {
+        console.error("Unexpected Paystack error:", error);
+        toast.error("Failed to initiate Paystack payment. Please try again.");
+      }
+
+      // Stop here so we don't also trigger M-PESA / other flows
+      return;
+    } else if (paymentMethod === "mpesa") {
       setIsProcessingPayment(true);
-      setPaymentStatus('processing');
+      setPaymentStatus("processing");
       toast.info("Initiating M-PESA payment...");
 
       try {
@@ -411,42 +523,40 @@ const Checkout = () => {
 
         if (response.success) {
           toast.success("M-PESA STK Push sent! Please complete the payment on your phone.");
-          setPaymentStatus('success');
+          setPaymentStatus("success");
 
-          // Poll for payment status (simplified - in real app, use websockets or periodic checks)
           setTimeout(async () => {
-            const statusResponse = await checkPaymentStatus({ transactionId: response.transactionId! });
-            if (statusResponse.status === 'success') {
+            const statusResponse = await checkPaymentStatus({
+              transactionId: response.transactionId!,
+            });
+            if (statusResponse.status === "success") {
               clearCart();
               toast.success("Payment successful! Order placed.");
               setLastOrderId(orderId);
               setLastOrderDetails(orderDetails);
               setShowAnimation(true);
-            } else if (statusResponse.status === 'failed') {
+            } else if (statusResponse.status === "failed") {
               toast.error("Payment failed. Please try again.");
-              setPaymentStatus('failed');
+              setPaymentStatus("failed");
             } else {
               toast.warning("Payment is still processing. Please check your M-PESA messages.");
-              // Still navigate to order tracking even if processing
               clearCart();
               setLastOrderId(orderId);
               setLastOrderDetails(orderDetails);
               setShowAnimation(true);
             }
-          }, 30000); // Check after 30 seconds
-
+          }, 30000);
         } else {
           toast.error(response.message);
-          setPaymentStatus('failed');
+          setPaymentStatus("failed");
         }
       } catch (error) {
         toast.error("Failed to initiate payment. Please try again.");
-        setPaymentStatus('failed');
+        setPaymentStatus("failed");
       } finally {
         setIsProcessingPayment(false);
       }
     } else {
-      // Handle other payment methods
       clearCart();
       toast.success("Order placed successfully!");
       setLastOrderId(orderId);
@@ -455,10 +565,54 @@ const Checkout = () => {
     }
   };
 
+  const handleRetryPaystack = async () => {
+    if (!lastOrderId) {
+      toast.error("No order to retry.");
+      return;
+    }
+    setIsRetrying(true);
+    setPaystackError(null);
+    console.log("Retrying Paystack for order:", lastOrderId);
+
+    try {
+      const { data, error } = await supabase.functions.invoke("payments-paystack-init", {
+        body: { order_id: lastOrderId },
+      });
+
+      if (error) {
+        console.error("Paystack retry error:", error);
+        setPaystackError("Failed to retry payment. Please try again.");
+        toast.error("Failed to retry payment.");
+        return;
+      }
+
+      const { authorization_url } = data as { authorization_url: string; reference: string };
+
+      if (!authorization_url) {
+        console.error("No authorization_url on retry:", data);
+        setPaystackError("Could not restart Paystack checkout.");
+        toast.error("Could not restart Paystack checkout.");
+        return;
+      }
+
+      // Append order_id to the redirect URL for the callback page
+      const redirectUrl = new URL(authorization_url);
+      redirectUrl.searchParams.set("order_id", lastOrderId);
+      window.location.href = redirectUrl.toString();
+
+    } catch (err) {
+      console.error("Unexpected Paystack retry error:", err);
+      setPaystackError("Unexpected error while retrying payment.");
+      toast.error("Unexpected error while retrying payment.");
+    } finally {
+      setIsRetrying(false);
+    }
+  };
+
   const handleAnimationComplete = () => {
-        if (lastOrderId) {
-          navigate(`/orders/${lastOrderId}`, { state: { orderDetails: lastOrderDetails } });
-        }
+    if (lastOrderId) {
+      navigate(`/orders/${lastOrderId}`, { state: { orderDetails: lastOrderDetails } });
+    }
   };
 
   if (showAnimation) {
@@ -475,7 +629,6 @@ const Checkout = () => {
           <h1 className="text-3xl font-bold">Checkout</h1>
         </div>
 
-        {/* Progress */}
         <div className="flex items-center justify-between mb-8">
           {[1, 2, 3].map((s) => (
             <div key={s} className="flex items-center flex-1">
@@ -487,15 +640,12 @@ const Checkout = () => {
                 {s}
               </div>
               {s < 3 && (
-                <div
-                  className={`flex-1 h-1 mx-2 ${s < step ? "bg-primary" : "bg-muted"}`}
-                />
+                <div className={`flex-1 h-1 mx-2 ${s < step ? "bg-primary" : "bg-muted"}`} />
               )}
             </div>
           ))}
         </div>
 
-        {/* Step 1: Delivery */}
         {step === 1 && (
           <Card className="p-6 space-y-6">
             <h2 className="text-2xl font-bold">📍 Delivery Details</h2>
@@ -536,12 +686,15 @@ const Checkout = () => {
 
             <div className="space-y-3">
               <Label>⏰ Delivery Time</Label>
-              <RadioGroup value={deliveryType} onValueChange={(value) => {
-                setDeliveryType(value);
-                if (value === "schedule") {
-                  setShowTimeSlotPicker(true);
-                }
-              }}>
+              <RadioGroup
+                value={deliveryType}
+                onValueChange={(value) => {
+                  setDeliveryType(value);
+                  if (value === "schedule") {
+                    setShowTimeSlotPicker(true);
+                  }
+                }}
+              >
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="asap" id="asap" />
                   <Label htmlFor="asap" className="cursor-pointer">
@@ -559,11 +712,11 @@ const Checkout = () => {
               {selectedTimeSlot && (
                 <div className="p-3 bg-primary/10 rounded-lg">
                   <p className="text-sm font-medium">
-                    📅 Scheduled for: {new Date(selectedTimeSlot.date).toLocaleDateString()} at{' '}
-                    {new Date(`2000-01-01T${selectedTimeSlot.time}`).toLocaleTimeString('en-US', {
-                      hour: 'numeric',
-                      minute: '2-digit',
-                      hour12: true
+                    📅 Scheduled for: {new Date(selectedTimeSlot.date).toLocaleDateString()} at{" "}
+                    {new Date(`2000-01-01T${selectedTimeSlot.time}`).toLocaleTimeString("en-US", {
+                      hour: "numeric",
+                      minute: "2-digit",
+                      hour12: true,
                     })}
                   </p>
                 </div>
@@ -579,19 +732,21 @@ const Checkout = () => {
               />
             )}
 
-            <Button className="w-full" onClick={() => {
-              if (!deliveryAddress.house_number.trim()) {
-                toast.error("Please enter your House/Apartment Number");
-                return;
-              }
-              setStep(2);
-            }}>
+            <Button
+              className="w-full"
+              onClick={() => {
+                if (!deliveryAddress.house_number.trim()) {
+                  toast.error("Please enter your House/Apartment Number");
+                  return;
+                }
+                setStep(2);
+              }}
+            >
               Continue to Payment →
             </Button>
           </Card>
         )}
 
-        {/* Step 2: Payment */}
         {step === 2 && (
           <Card className="p-6 space-y-6">
             <h2 className="text-2xl font-bold">💳 Payment Method</h2>
@@ -684,17 +839,24 @@ const Checkout = () => {
 
                 <div
                   className={`p-4 border-2 rounded-lg cursor-pointer ${
-                    paymentMethod === "mpesa_buygoods" ? "border-primary bg-primary/5" : "border-border"
+                    paymentMethod === "mpesa_buygoods"
+                      ? "border-primary bg-primary/5"
+                      : "border-border"
                   }`}
                   onClick={() => setPaymentMethod("mpesa_buygoods")}
                 >
                   <div className="flex items-start space-x-2">
                     <RadioGroupItem value="mpesa_buygoods" id="mpesa_buygoods" />
                     <div className="flex-1">
-                      <Label htmlFor="mpesa_buygoods" className="font-semibold cursor-pointer text-base">
+                      <Label
+                        htmlFor="mpesa_buygoods"
+                        className="font-semibold cursor-pointer text-base"
+                      >
                         M-PESA Buy Goods
                       </Label>
-                      <p className="text-sm text-muted-foreground mt-1">Pay using Buy Goods option</p>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        Pay using Buy Goods option
+                      </p>
                       <p className="text-sm text-success mt-2">💚 Secure • Fast • Trusted</p>
                     </div>
                   </div>
@@ -715,10 +877,30 @@ const Checkout = () => {
                       <Label htmlFor="split" className="font-semibold cursor-pointer text-base">
                         Split Payment
                       </Label>
-                      <p className="text-sm text-muted-foreground mt-1">Use multiple payment methods</p>
-                      <p className="text-sm text-primary mt-2">💳 Combine M-PESA + Wallet</p>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        Use multiple payment methods
+                      </p>
+                      <p className="text-sm text-primary mt-2">
+                        💳 Combine M-PESA + Wallet
+                      </p>
                     </div>
                     <Plus className="h-5 w-5 text-muted-foreground" />
+                  </div>
+                </div>
+
+                <div
+                  className={`p-4 border-2 rounded-lg cursor-pointer ${
+                    paymentMethod === "paystack" ? "border-primary bg-primary/5" : "border-border"
+                  }`}
+                  onClick={() => setPaymentMethod("paystack")}
+                >
+                  <div className="flex items-start space-x-2">
+                    <RadioGroupItem value="paystack" id="paystack" />
+                    <div className="flex-1">
+                      <Label htmlFor="paystack" className="font-semibold cursor-pointer text-base">
+                        Paystack Checkout
+                      </Label>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -726,7 +908,9 @@ const Checkout = () => {
 
             {showSplitPayment && paymentMethod === "split" && (
               <Card className="p-4 border-dashed">
-                <Label className="text-base font-semibold mb-3">Split Payment Details</Label>
+                <Label className="text-base font-semibold mb-3">
+                  Split Payment Details
+                </Label>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <span>M-PESA</span>
@@ -755,7 +939,6 @@ const Checkout = () => {
           </Card>
         )}
 
-        {/* Step 3: Review */}
         {step === 3 && (
           <Card className="p-6 space-y-6">
             <h2 className="text-2xl font-bold">✅ Review Your Order</h2>
@@ -763,7 +946,9 @@ const Checkout = () => {
             <div className="space-y-4">
               <div className="p-4 bg-muted/30 rounded-lg">
                 <div className="font-semibold mb-1">FROM: {items[0]?.vendorName}</div>
-                <div className="text-sm text-muted-foreground">📍 200m away • 🕐 5-7 min delivery</div>
+                <div className="text-sm text-muted-foreground">
+                  📍 200m away • 🕐 5-7 min delivery
+                </div>
               </div>
 
               <div>
@@ -795,6 +980,7 @@ const Checkout = () => {
                   {paymentMethod === "wallet" && "MtaaLoop Wallet"}
                   {paymentMethod === "mpesa_buygoods" && "M-PESA Buy Goods"}
                   {paymentMethod === "split" && "Split Payment (M-PESA + Wallet)"}
+                  {paymentMethod === "paystack" && "Paystack Checkout"}
                 </div>
                 {appliedPromo && (
                   <div className="mt-2 p-2 bg-green-50 rounded text-sm">
@@ -807,9 +993,14 @@ const Checkout = () => {
                 <div className="font-semibold mb-2">ESTIMATED ARRIVAL:</div>
                 <div className="text-sm">
                   {selectedTimeSlot
-                    ? `📅 ${new Date(selectedTimeSlot.date).toLocaleDateString()} at ${new Date(`2000-01-01T${selectedTimeSlot.time}`).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}`
-                    : "🕐 5-7 minutes after order confirmed"
-                  }
+                    ? `📅 ${new Date(selectedTimeSlot.date).toLocaleDateString()} at ${new Date(
+                        `2000-01-01T${selectedTimeSlot.time}`
+                      ).toLocaleTimeString("en-US", {
+                        hour: "numeric",
+                        minute: "2-digit",
+                        hour12: true,
+                      })}`
+                    : "🕐 5-7 minutes after order confirmed"}
                 </div>
               </div>
             </div>
@@ -847,7 +1038,12 @@ const Checkout = () => {
             </div>
 
             <div className="flex gap-3">
-              <Button variant="outline" onClick={() => setStep(2)} className="flex-1" disabled={isProcessingPayment}>
+              <Button
+                variant="outline"
+                onClick={() => setStep(2)}
+                className="flex-1"
+                disabled={isProcessingPayment}
+              >
                 ← Back
               </Button>
               <Button
@@ -867,6 +1063,25 @@ const Checkout = () => {
               </Button>
             </div>
 
+            {paymentMethod === "paystack" && lastOrderId && (
+              <div className="mt-4 space-y-2">
+                {paystackError && (
+                  <p className="text-sm text-destructive">
+                    {paystackError}
+                  </p>
+                )}
+                <Button
+                  variant="outline"
+                  onClick={handleRetryPaystack}
+                  disabled={isRetrying}
+                  className="w-full"
+                >
+                  {isRetrying ? "Retrying..." : "Retry Paystack Payment"}
+                </Button>
+              </div>
+            )}
+
+
             {isProcessingPayment && (
               <Card className="p-6 bg-primary/5 border-primary/20">
                 <div className="text-center space-y-3">
@@ -885,8 +1100,10 @@ const Checkout = () => {
 
             <p className="text-center text-sm text-muted-foreground">
               🔒 Secure payment via M-PESA
-              {import.meta.env.VITE_DEMO_PAYMENT_MODE === 'true' && (
-                <span className="block text-warning mt-1">⚠️ Demo Mode: Payments are simulated</span>
+              {import.meta.env.VITE_DEMO_PAYMENT_MODE === "true" && (
+                <span className="block text-warning mt-1">
+                  ⚠️ Demo Mode: Payments are simulated
+                </span>
               )}
             </p>
           </Card>
