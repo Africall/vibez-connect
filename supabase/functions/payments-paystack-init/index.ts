@@ -76,7 +76,7 @@ Deno.serve(async (req) => {
         reference: payment.id, // Use our internal payment ID as the reference
         // This URL is where Paystack will redirect the user after payment is attempted.
         // It points to our frontend, which will then call the `payments-verify` function.
-        //callback_url: `${Deno.env.get("SITE_URL")}/payment/callback`,
+        callback_url: `${Deno.env.get("https://mtaa-loop-connect.vercel.app/")}/payment/callback`,
         metadata: { order_id: order_id },
       }),
     });
