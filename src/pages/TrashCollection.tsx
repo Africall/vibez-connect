@@ -23,8 +23,11 @@ const TrashCollection = () => {
   const [estateId, setEstateId] = useState<string | null>(null);
   const [houseNumber, setHouseNumber] = useState<string>("");
   const [customerNotes, setCustomerNotes] = useState<string>("");
+  const [includeTrashBag, setIncludeTrashBag] = useState(false);
   
   const trashCollectionFee = 30; // 30 shillings
+  const trashBagFee = 5; // 5 shillings
+  const totalAmount = trashCollectionFee + (includeTrashBag ? trashBagFee : 0);
 
   useEffect(() => {
     const fetchUserDetails = async () => {
@@ -110,6 +113,11 @@ const TrashCollection = () => {
     setIsProcessing(true);
 
     try {
+      // Prepare customer notes with trash bag info
+      const notesWithBagInfo = includeTrashBag 
+        ? (customerNotes ? `${customerNotes}\n\n[TRASH BAG INCLUDED - KSh ${trashBagFee}]` : `[TRASH BAG INCLUDED - KSh ${trashBagFee}]`)
+        : customerNotes || null;
+
       // Create trash collection order
       const { data: newOrder, error: orderError } = await supabase
         .from('trash_collection')
@@ -117,10 +125,10 @@ const TrashCollection = () => {
           {
             customer_id: user.id,
             estate_id: estateId,
-            amount: trashCollectionFee,
+            amount: totalAmount,
             house: houseNumber,
             full_name: fullName,
-            customer_notes: customerNotes || null,
+            customer_notes: notesWithBagInfo,
             status: 'pending',
             payment_status: 'pending',
           },
@@ -253,15 +261,41 @@ const TrashCollection = () => {
             </div>
           </div>
 
+          {/* Trash Bag Option */}
+          <div className="border-t pt-4">
+            <div className="flex items-start space-x-3 p-4 bg-emerald-50/50 rounded-lg border border-emerald-200">
+              <Checkbox
+                id="trashBag"
+                checked={includeTrashBag}
+                onCheckedChange={(checked) => setIncludeTrashBag(checked as boolean)}
+              />
+              <div className="flex-1">
+                <Label htmlFor="trashBag" className="cursor-pointer font-semibold flex items-center gap-2">
+                  🛍️ Include a Trash Bag
+                  <span className="text-emerald-600 font-bold">+ KSh {trashBagFee}</span>
+                </Label>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Get a quality trash bag delivered with the agent for convenient disposal
+                </p>
+              </div>
+            </div>
+          </div>
+
           {/* Pricing */}
           <div className="border-t pt-4">
             <div className="flex justify-between items-center mb-2">
               <span className="text-muted-foreground">Service Fee</span>
               <span className="font-semibold">KSh {trashCollectionFee}</span>
             </div>
+            {includeTrashBag && (
+              <div className="flex justify-between items-center mb-2">
+                <span className="text-muted-foreground">Trash Bag</span>
+                <span className="font-semibold">KSh {trashBagFee}</span>
+              </div>
+            )}
             <div className="flex justify-between items-center text-xl font-bold pt-2 border-t">
               <span>TOTAL</span>
-              <span className="text-emerald-600">KSh {trashCollectionFee}</span>
+              <span className="text-emerald-600">KSh {totalAmount}</span>
             </div>
             <p className="text-xs text-muted-foreground mt-2">
               One-time payment • Agent arrives in less than 10 minutes
@@ -293,7 +327,7 @@ const TrashCollection = () => {
                 Processing Request...
               </span>
             ) : (
-              `Request Trash Collection - KSh ${trashCollectionFee}`
+              `Request Trash Collection - KSh ${totalAmount}`
             )}
           </Button>
 

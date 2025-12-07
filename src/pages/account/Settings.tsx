@@ -8,7 +8,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { useTheme } from "@/components/theme-provider";
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -40,9 +39,7 @@ interface CustomerProfile {
 }
 
 const Settings = () => {
-  const { theme, setTheme } = useTheme();
   const { toast } = useToast();
-  const isDark = theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -201,9 +198,6 @@ const Settings = () => {
     }
   };
 
-  const handleThemeToggle = () => {
-    setTheme(isDark ? "light" : "dark");
-  };
 
   const toggleDietary = (item: string) => {
     setSelectedDietary(prev =>
@@ -519,31 +513,6 @@ const Settings = () => {
             </div>
           </Card>
 
-          {/* Preferences */}
-          <Card className="p-4">
-            <h3 className="font-semibold mb-4 flex items-center gap-2">
-              <Globe className="h-5 w-5" />
-              Preferences
-            </h3>
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  {isDark ? (
-                    <Moon className="h-5 w-5 text-primary" />
-                  ) : (
-                    <Sun className="h-5 w-5 text-primary" />
-                  )}
-                  <div>
-                    <p className="font-medium">Dark Mode</p>
-                    <p className="text-sm text-muted-foreground">
-                      {isDark ? "Currently using dark theme" : "Currently using light theme"}
-                    </p>
-                  </div>
-                </div>
-                <Switch checked={isDark} onCheckedChange={handleThemeToggle} />
-              </div>
-            </div>
-          </Card>
 
           {/* Danger Zone */}
           <Card className="p-4 border-destructive/20">
