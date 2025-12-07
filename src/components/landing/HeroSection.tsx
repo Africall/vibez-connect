@@ -91,8 +91,8 @@ export const HeroSection = () => {
             variants={itemVariants}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-sm font-medium text-gray-700"
           >
-            <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-            <span>🔴 Live in Royal Suburbs by Tsavo</span>
+            <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+            <span>Live</span>
           </motion.div>
 
           <motion.h1 
@@ -107,7 +107,7 @@ export const HeroSection = () => {
             variants={itemVariants}
             className="text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto"
           >
-            Every apartment complex gets its own Mtaalopp. Shop from vendors inside your building
+            Every apartment complex gets its own Mtaaloop. Shop from vendors inside your building
             and nearby businesses that serve your community. Delivered in 5-15 minutes.
           </motion.p>
 

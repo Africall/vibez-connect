@@ -1,4 +1,10 @@
 import { supabase } from '../integrations/supabase/client';
+import { 
+  fetchAvailableTrashDeliveries, 
+  fetchActiveTrashDeliveries,
+  AvailableTrashDelivery,
+  ActiveTrashDelivery
+} from './trashDeliveries';
 
 // NOTE: This rider flow uses `deliveries` (orders → deliveries).
 // Do NOT use `delivery_order` here. That is a separate workflow.
@@ -7,12 +13,15 @@ export interface AvailableDelivery {
   id: string;
   status: string;
   created_at: string;
-  type: 'normal' | 'premium';
+  type: 'normal' | 'premium' | 'trash';
   order: {
     id: string;
     order_number?: string; // Not available on premium orders
-    delivery_address: string;
+    delivery_address?: string;
+    house?: string;
     full_name: string | null;
+    customer_notes?: string | null;
+    amount?: number;
     customer: {
       first_name: string | null;
       last_name: string | null;
@@ -30,13 +39,15 @@ export interface ActiveDelivery {
   id: string;
   status: string;
   created_at: string;
-  type: 'normal' | 'premium';
+  type: 'normal' | 'premium' | 'trash';
   order: {
     id: string;
     order_number?: string;
     status: string;
-    total_amount: number;
-    delivery_address: string;
+    total_amount?: number;
+    amount?: number;
+    delivery_address?: string;
+    house?: string;
     customer_notes: string | null;
     created_at: string;
     full_name: string | null;
@@ -46,7 +57,7 @@ export interface ActiveDelivery {
       phone: string;
       email: string;
     };
-    order_items: Array<{
+    order_items?: Array<{
       product_name: string;
       quantity: number;
     }>;
@@ -176,12 +187,13 @@ export async function fetchAvailableDeliveries(): Promise<AvailableDelivery[]> {
     return [];
   }
 
-  const [normalDeliveries, premiumDeliveries] = await Promise.all([
+  const [normalDeliveries, premiumDeliveries, trashDeliveries] = await Promise.all([
     fetchNormalDeliveries(riderProfile.estate_id),
     fetchPremiumDeliveries(riderProfile.estate_id),
+    fetchAvailableTrashDeliveries(riderProfile.estate_id),
   ]);
 
-  const allDeliveries = [...normalDeliveries, ...premiumDeliveries];
+  const allDeliveries = [...normalDeliveries, ...premiumDeliveries, ...trashDeliveries as any];
 
   allDeliveries.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
@@ -290,19 +302,20 @@ async function fetchActivePremiumDeliveries(riderProfileId: string): Promise<Act
 }
 
 export async function fetchActiveDeliveries(riderProfileId: string): Promise<ActiveDelivery[]> {
-  const [normalDeliveries, premiumDeliveries] = await Promise.all([
+  const [normalDeliveries, premiumDeliveries, trashDeliveries] = await Promise.all([
     fetchActiveNormalDeliveries(riderProfileId),
     fetchActivePremiumDeliveries(riderProfileId),
+    fetchActiveTrashDeliveries(riderProfileId),
   ]);
 
-  const allDeliveries = [...normalDeliveries, ...premiumDeliveries];
+  const allDeliveries = [...normalDeliveries, ...premiumDeliveries, ...trashDeliveries as any];
 
   allDeliveries.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
   return allDeliveries;
 }
 
-export async function acceptDelivery(deliveryId: string, type: 'normal' | 'premium'): Promise<void> {
+export async function acceptDelivery(deliveryId: string, type: 'normal' | 'premium' | 'trash'): Promise<void> {
   const { data: userData, error: userErr } = await supabase.auth.getUser();
   if (userErr || !userData.user) throw new Error("Not authenticated");
 
@@ -314,7 +327,7 @@ export async function acceptDelivery(deliveryId: string, type: 'normal' | 'premi
 
   if (riderErr || !riderProfile) throw new Error("Rider profile not found");
 
-  const tableName = type === 'normal' ? 'deliveries' : 'premium_deliveries';
+  const tableName = type === 'normal' ? 'deliveries' : type === 'premium' ? 'premium_deliveries' : 'trash_deliveries';
 
   const { error: updateErr } = await supabase
     .from(tableName)
@@ -327,11 +340,23 @@ export async function acceptDelivery(deliveryId: string, type: 'normal' | 'premi
   if (updateErr) throw updateErr;
 }
 
-export async function updateDeliveryStatus(deliveryId: string, nextStatus: string, type: 'normal' | 'premium'): Promise<void> {
-  const tableName = type === 'normal' ? 'deliveries' : 'premium_deliveries';
+export async function updateDeliveryStatus(deliveryId: string, nextStatus: string, type: 'normal' | 'premium' | 'trash'): Promise<void> {
+  const tableName = type === 'normal' ? 'deliveries' : type === 'premium' ? 'premium_deliveries' : 'trash_deliveries';
+  
+  const updateData: any = { status: nextStatus };
+  
+  // Add timestamps for trash deliveries
+  if (type === 'trash') {
+    if (nextStatus === 'picked_up') {
+      updateData.pickup_time = new Date().toISOString();
+    } else if (nextStatus === 'completed') {
+      updateData.completion_time = new Date().toISOString();
+    }
+  }
+  
   const { error } = await supabase
     .from(tableName)
-    .update({ status: nextStatus })
+    .update(updateData)
     .eq("id", deliveryId);
 
   if (error) throw error;

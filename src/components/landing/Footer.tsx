@@ -74,11 +74,11 @@ export const Footer = () => {
               </li>
               <li className="flex items-center gap-2">
                 <Mail className="w-4 h-4" />
-                hello@mtaaloop.com
+                hello.mtaaloop@africall.ke
               </li>
               <li className="flex items-center gap-2">
                 <Phone className="w-4 h-4" />
-                +254 XXX XXX XXX
+                +254 730 833 399
               </li>
             </ul>
           </motion.div>

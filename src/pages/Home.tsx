@@ -465,9 +465,9 @@ const Home = () => {
     },
     {
       icon: Trash2,
-      name: "Waste & Recycling",
-      subtitle: "Garbage Collection & Recycling",
-      link: "/waste-db",
+      name: "Trash Collection",
+      subtitle: "Quick doorstep pickup - KSh 30",
+      link: "/trash-collection",
       gradient: "from-emerald-600 to-teal-700",
       image: "https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?w=500&q=80"
     },
@@ -647,6 +647,10 @@ const Home = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {categories
                 .filter(category => {
+                  // Trash Collection is always available (like MtaaLoop Mart)
+                  if (category.name === "Trash Collection") {
+                    return true;
+                  }
                   // If showing all or no specific location, show all categories
                   if (showAllCategories || !currentApartment || currentApartment.id === 'general-location') {
                     return true;
@@ -655,11 +659,16 @@ const Home = () => {
                   return availableCategories.length === 0 || availableCategories.includes(category.name);
                 })
                 .map((category) => {
-                  const isAvailable = availableCategories.includes(category.name) || 
+                  // Trash Collection is always available (like MtaaLoop Mart)
+                  const isAlwaysAvailable = category.name === "Trash Collection";
+                  
+                  const isAvailable = isAlwaysAvailable ||
+                                     availableCategories.includes(category.name) || 
                                      !currentApartment || 
                                      currentApartment.id === 'general-location' ||
                                      showAllCategories;
-                  const isUnavailable = currentApartment && 
+                  const isUnavailable = !isAlwaysAvailable &&
+                                       currentApartment && 
                                        currentApartment.id !== 'general-location' && 
                                        !showAllCategories &&
                                        availableCategories.length > 0 &&

@@ -68,7 +68,7 @@ export const FinalCTA = () => {
           </motion.div>
 
           <motion.p variants={itemVariants} className="text-sm text-gray-600 mt-8">
-            Questions? Email us at <a href="mailto:hello@mtaalopp.com" className="underline">hello@mtaalopp.com</a>
+            Questions? Email us at <a href="mailto:hello.mtaaloop@africall.ke" className="underline">hello.mtaaloop@africall.ke</a>
           </motion.p>
         </motion.div>
       </div>

@@ -42,13 +42,13 @@ export function ActiveDeliveries({ riderId }: ActiveDeliveriesProps) {
     loadDeliveries();
   }, [riderId, loadDeliveries]);
 
-  const handleStatusUpdate = async (deliveryId: string, nextStatus: string, type: 'normal' | 'premium') => {
+  const handleStatusUpdate = async (deliveryId: string, nextStatus: string, type: 'normal' | 'premium' | 'trash') => {
     if (updating) return;
     setUpdating(deliveryId);
 
     try {
       await updateDeliveryStatus(deliveryId, nextStatus, type);
-      toast.success(`Delivery status updated to ${nextStatus.replace('_', ' ').toUpperCase()}`);
+      toast.success(`${type === 'trash' ? 'Trash collection' : 'Delivery'} status updated to ${nextStatus.replace('_', ' ').toUpperCase()}`);
       // Refresh the list
       await loadDeliveries();
     } catch (error: any) {
@@ -59,10 +59,11 @@ export function ActiveDeliveries({ riderId }: ActiveDeliveriesProps) {
     }
   };
 
-  const getStatusInfo = (status: string) => {
+  const getStatusInfo = (status: string, type?: 'normal' | 'premium' | 'trash') => {
     const configs: Record<string, { icon: string; color: string; label: string }> = {
-      assigned: { icon: '📦', color: 'bg-blue-50 text-blue-700 border-blue-200', label: 'ASSIGNED' },
+      assigned: { icon: type === 'trash' ? '🚛' : '📦', color: 'bg-blue-50 text-blue-700 border-blue-200', label: 'ASSIGNED' },
       picked: { icon: '📦', color: 'bg-green-50 text-green-700 border-green-200', label: 'PICKED UP' },
+      picked_up: { icon: '🗑️', color: 'bg-emerald-50 text-emerald-700 border-emerald-200', label: 'PICKED UP' },
       shopping: { icon: '🛒', color: 'bg-yellow-50 text-yellow-700 border-yellow-200', label: 'SHOPPING' },
       purchased: { icon: '🛍️', color: 'bg-indigo-50 text-indigo-700 border-indigo-200', label: 'PURCHASED' },
       transit: { icon: '🏍️', color: 'bg-purple-50 text-purple-700 border-purple-200', label: 'IN TRANSIT' }
@@ -70,7 +71,14 @@ export function ActiveDeliveries({ riderId }: ActiveDeliveriesProps) {
     return configs[status] || configs.assigned;
   };
 
-  const getNextAction = (status: string, type: 'normal' | 'premium') => {
+  const getNextAction = (status: string, type: 'normal' | 'premium' | 'trash') => {
+    if (type === 'trash') {
+      const actions: Record<string, { label: string; nextStatus: string; icon: string }> = {
+        assigned: { label: 'Picked Up Trash', nextStatus: 'picked_up', icon: '🗑️' },
+        picked_up: { label: 'Mark as Completed', nextStatus: 'completed', icon: '✅' }
+      };
+      return actions[status];
+    }
     if (type === 'premium') {
       const actions: Record<string, { label: string; nextStatus: string; icon: string }> = {
         assigned: { label: 'Start Shopping', nextStatus: 'shopping', icon: '🛒' },
@@ -128,7 +136,7 @@ export function ActiveDeliveries({ riderId }: ActiveDeliveriesProps) {
         <div className="grid gap-4">
           {deliveries.map((delivery) => {
             const { order, type } = delivery;
-            const statusInfo = getStatusInfo(delivery.status);
+            const statusInfo = getStatusInfo(delivery.status, type);
             const nextAction = getNextAction(delivery.status, type);
             const customerName =
               order.full_name ||
@@ -138,9 +146,9 @@ export function ActiveDeliveries({ riderId }: ActiveDeliveriesProps) {
                   order.customer?.last_name ||
                   order.customer?.email) ||
               'Customer';
-            const itemsText = order.order_items.map(item =>
+            const itemsText = order.order_items?.map(item =>
               `${item.product_name} x${item.quantity}`
-            ).join(', ');
+            ).join(', ') || '';
 
             return (
               <Card key={delivery.id} className="border-2 hover:shadow-md transition-shadow">
@@ -152,7 +160,8 @@ export function ActiveDeliveries({ riderId }: ActiveDeliveriesProps) {
                           {statusInfo.icon} {statusInfo.label}
                         </Badge>
                         {type === 'premium' && <Badge variant="destructive">Premium</Badge>}
-                        <span className="text-sm font-medium">#{order.order_number}</span>
+                        {type === 'trash' && <Badge className="bg-emerald-100 text-emerald-700">Trash Collection</Badge>}
+                        {order.order_number && <span className="text-sm font-medium">#{order.order_number}</span>}
                         <span className="text-xs text-gray-500 flex items-center gap-1">
                           <Clock className="h-3 w-3" />
                           {getTimeAgo(delivery.created_at)}
@@ -172,24 +181,38 @@ export function ActiveDeliveries({ riderId }: ActiveDeliveriesProps) {
                           <div className="flex items-start gap-2">
                             <MapPin className="h-4 w-4 text-gray-400 mt-0.5" />
                             <div>
-                              <div className="text-gray-900 font-medium">Delivery Address</div>
-                              <div className="text-gray-600 text-sm">{order.delivery_address}</div>
+                              <div className="text-gray-900 font-medium">
+                                {type === 'trash' ? 'Pickup Location' : 'Delivery Address'}
+                              </div>
+                              <div className="text-gray-600 text-sm">
+                                {type === 'trash' ? `House ${order.house}` : order.delivery_address}
+                              </div>
                             </div>
                           </div>
 
-                          <div className="text-gray-600">
-                            <span className="font-medium">Vendor:</span> {order.vendor?.business_name}
-                          </div>
+                          {type !== 'trash' && order.vendor && (
+                            <div className="text-gray-600">
+                              <span className="font-medium">Vendor:</span> {order.vendor.business_name}
+                            </div>
+                          )}
                         </div>
 
                         <div className="space-y-2">
-                          <div className="text-gray-600">
-                            <span className="font-medium">Items:</span> {itemsText}
-                          </div>
+                          {type === 'trash' ? (
+                            <div className="text-gray-600">
+                              <span className="font-medium">Service Fee:</span> KSh {order.amount ?? 30}
+                            </div>
+                          ) : (
+                            <>
+                              <div className="text-gray-600">
+                                <span className="font-medium">Items:</span> {itemsText}
+                              </div>
 
-                          <div className="font-semibold text-base">
-                            Order Total: KES {Number(order.total_amount).toLocaleString()}
-                          </div>
+                              <div className="font-semibold text-base">
+                                Order Total: KES {Number(order.total_amount || order.amount).toLocaleString()}
+                              </div>
+                            </>
+                          )}
 
                           {order.customer_notes && (
                             <div className="text-gray-600">

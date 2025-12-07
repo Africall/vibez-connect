@@ -142,6 +142,8 @@ import Inbox from "./pages/Inbox";
 import VendorStaff from "./pages/vendor/VendorStaff";
 import VendorSettings from "./pages/vendor/VendorSettings";
 import SupportLiveChat from "./pages/SupportLiveChat";
+import TrashCollection from "./pages/TrashCollection";
+import TrashTracking from "./pages/TrashTracking";
 
 
 const queryClient = new QueryClient();
@@ -193,12 +195,22 @@ const App = () => (
                 <Checkout />
               </ProtectedRoute>
             } />
+            <Route path="/trash-collection" element={
+              <ProtectedRoute>
+                <TrashCollection />
+              </ProtectedRoute>
+            } />
             <Route path="/payment/callback" element={<PaymentCallbackPage />} />
             <Route path="/paystack/callback" element={<PaystackCallback />} />
             <Route path="/payment-failed" element={<PaymentFailed />} />
             <Route path="/orders/:orderId" element={
               <ProtectedRoute>
                 <OrderTracking />
+              </ProtectedRoute>
+            } />
+            <Route path="/trash-tracking/:orderId" element={
+              <ProtectedRoute>
+                <TrashTracking />
               </ProtectedRoute>
             } />
             <Route path="/account" element={

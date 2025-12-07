@@ -63,7 +63,7 @@ export const ProblemSection = () => {
               leftPageContent={
                 <div className="text-center p-4 flex flex-col justify-between h-full">
                   <div>
-                    <h3 className="font-bold text-2xl mb-2 text-green-900" style={{ fontFamily: "'Comic Sans MS', cursive, sans-serif" }}>Mtaalopp</h3>
+                    <h3 className="font-bold text-2xl mb-2 text-green-900" style={{ fontFamily: "'Comic Sans MS', cursive, sans-serif" }}>Mtaaloop</h3>
                     <div className="flex justify-center items-center my-4">
                       <Clock className="w-12 h-12 text-green-700" />
                     </div>
@@ -94,7 +94,7 @@ export const ProblemSection = () => {
               leftPageContent={
                 <div className="text-center p-4 flex flex-col justify-between h-full">
                   <div>
-                    <h3 className="font-bold text-2xl mb-2 text-green-900" style={{ fontFamily: "'Comic Sans MS', cursive, sans-serif" }}>Mtaalopp</h3>
+                    <h3 className="font-bold text-2xl mb-2 text-green-900" style={{ fontFamily: "'Comic Sans MS', cursive, sans-serif" }}>Mtaaloop</h3>
                     <div className="flex justify-center items-center my-4">
                       <MapPin className="w-12 h-12 text-green-700" />
                     </div>

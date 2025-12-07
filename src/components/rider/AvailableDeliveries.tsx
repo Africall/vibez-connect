@@ -40,13 +40,13 @@ export function AvailableDeliveries({ onDeliveryAccepted, isOnline = true }: Ava
     }
   }, [isOnline, loadDeliveries]);
 
-  const handleAccept = async (deliveryId: string, type: 'normal' | 'premium') => {
+  const handleAccept = async (deliveryId: string, type: 'normal' | 'premium' | 'trash') => {
     if (accepting) return;
     setAccepting(deliveryId);
 
     try {
       await acceptDelivery(deliveryId, type);
-      toast.success('Delivery accepted successfully!');
+      toast.success(type === 'trash' ? 'Trash collection accepted successfully!' : 'Delivery accepted successfully!');
       await loadDeliveries();
       onDeliveryAccepted?.();
     } catch (error) {
@@ -136,8 +136,17 @@ export function AvailableDeliveries({ onDeliveryAccepted, isOnline = true }: Ava
                   <div className="flex items-start justify-between mb-3">
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-2">
-                        <Badge variant={type === 'premium' ? 'destructive' : 'outline'} className={type === 'premium' ? "bg-red-50 text-red-700 border-red-200" : "bg-blue-50 text-blue-700 border-blue-200"}>
-                          {type === 'premium' ? 'Premium' : `#${order?.order_number ?? 'N/A'}`}
+                        <Badge 
+                          variant={type === 'premium' ? 'destructive' : type === 'trash' ? 'default' : 'outline'} 
+                          className={
+                            type === 'premium' 
+                              ? "bg-red-50 text-red-700 border-red-200" 
+                              : type === 'trash'
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                              : "bg-blue-50 text-blue-700 border-blue-200"
+                          }
+                        >
+                          {type === 'premium' ? 'Premium' : type === 'trash' ? '🗑️ Trash Collection' : `#${order?.order_number ?? 'N/A'}`}
                         </Badge>
                         <span className="text-xs text-gray-500 flex items-center gap-1">
                           <Clock className="h-3 w-3" />
@@ -154,19 +163,37 @@ export function AvailableDeliveries({ onDeliveryAccepted, isOnline = true }: Ava
                         <div className="flex items-start gap-2">
                           <MapPin className="h-4 w-4 text-gray-400 mt-0.5 flex-shrink-0" />
                           <div>
-                            <div className="text-gray-900 font-medium">Delivery Address</div>
+                            <div className="text-gray-900 font-medium">
+                              {type === 'trash' ? 'Pickup Location' : 'Delivery Address'}
+                            </div>
                             <div className="text-gray-600 text-sm">
-                              {order?.delivery_address ?? 'Hidden by RLS'}
+                              {type === 'trash' 
+                                ? `House ${order?.house ?? 'N/A'}` 
+                                : (order?.delivery_address ?? 'Hidden by RLS')
+                              }
                             </div>
                           </div>
                         </div>
 
-                        <div className="text-gray-600">
-                          <span className="font-medium">
-                            {type === 'premium' ? 'Pickup:' : 'Vendor:'}
-                          </span>{' '}
-                          {type === 'premium' ? 'MtaaLoop Mart' : (vendor?.business_name ?? 'N/A')}
-                        </div>
+                        {type === 'trash' ? (
+                          <>
+                            <div className="text-gray-600">
+                              <span className="font-medium">Service Fee:</span> KSh {order?.amount ?? 30}
+                            </div>
+                            {order?.customer_notes && (
+                              <div className="text-gray-600 text-sm">
+                                <span className="font-medium">Notes:</span> {order.customer_notes}
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <div className="text-gray-600">
+                            <span className="font-medium">
+                              {type === 'premium' ? 'Pickup:' : 'Vendor:'}
+                            </span>{' '}
+                            {type === 'premium' ? 'MtaaLoop Mart' : (vendor?.business_name ?? 'N/A')}
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -185,7 +212,7 @@ export function AvailableDeliveries({ onDeliveryAccepted, isOnline = true }: Ava
                       ) : (
                         <>
                           <Package className="h-4 w-4" />
-                          Accept Delivery
+                          {type === 'trash' ? 'Accept Pickup' : 'Accept Delivery'}
                         </>
                       )}
                     </Button>
