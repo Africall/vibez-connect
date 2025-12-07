@@ -472,6 +472,9 @@ const OrderTracking = () => {
         if (orderData?.category === 'Liquor Store') {
           return "Preparing your drinks";
         }
+        if (orderData?.category === 'Pharmacy') {
+          return "Preparing your medication";
+        }
         return "Preparing your food";
       case "ready": return "Ready for pickup";
       case "in_transit": return "Out for delivery";
@@ -1042,7 +1045,11 @@ const OrderTracking = () => {
                     {orderStatus === "pending"
                       ? "⏰"
                       : orderStatus === "accepted" || orderStatus === "preparing"
-                      ? orderData?.category === 'Liquor Store' ? "🍷" : "👨‍🍳"
+                      ? orderData?.category === 'Liquor Store' 
+                        ? "🍷" 
+                        : orderData?.category === 'Pharmacy'
+                        ? "💊"
+                        : "👨‍🍳"
                       : "🚴"}
                   </span>
                 </div>
@@ -1050,7 +1057,13 @@ const OrderTracking = () => {
                 <p className="text-muted-foreground mb-2">
                   {orderStatus === "pending" && "Your order will be confirmed shortly"}
                   {orderStatus === "accepted" && "The vendor is preparing your order"}
-                  {orderStatus === "preparing" && (orderData?.category === 'Liquor Store' ? "Your drinks are being prepared" : "Your food is being prepared with care")}
+                  {orderStatus === "preparing" && (
+                    orderData?.category === 'Liquor Store' 
+                      ? "Your drinks are being prepared" 
+                      : orderData?.category === 'Pharmacy'
+                      ? "Your medication is being carefully prepared"
+                      : "Your food is being prepared with care"
+                  )}
                   {orderStatus === "ready" && "Your order is ready for pickup"}
                   {orderStatus === "in_transit" && "Arriving soon"}
                 </p>
@@ -1102,7 +1115,25 @@ const OrderTracking = () => {
                     ] : [
                       { label: "Order Placed", status: "pending", done: true, icon: "📝", description: "Your order has been received" },
                       { label: "Vendor Confirmed", status: "accepted", done: ["accepted", "preparing", "ready", "in_transit", "delivered"].includes(orderStatus), icon: "✅", description: "Vendor accepted your order" },
-                      { label: orderData?.category === 'Liquor Store' ? "Preparing Your Drinks" : "Preparing Your Food", status: "preparing", done: ["preparing", "ready", "in_transit", "delivered"].includes(orderStatus), icon: orderData?.category === 'Liquor Store' ? "🍷" : "👨‍🍳", description: orderData?.category === 'Liquor Store' ? "Your drinks are being prepared" : "Your delicious meal is being prepared" },
+                      { 
+                        label: orderData?.category === 'Liquor Store' 
+                          ? "Preparing Your Drinks" 
+                          : orderData?.category === 'Pharmacy'
+                          ? "Preparing Your Medication"
+                          : "Preparing Your Food", 
+                        status: "preparing", 
+                        done: ["preparing", "ready", "in_transit", "delivered"].includes(orderStatus), 
+                        icon: orderData?.category === 'Liquor Store' 
+                          ? "🍷" 
+                          : orderData?.category === 'Pharmacy'
+                          ? "💊"
+                          : "👨‍🍳", 
+                        description: orderData?.category === 'Liquor Store' 
+                          ? "Your drinks are being prepared" 
+                          : orderData?.category === 'Pharmacy'
+                          ? "Your medication is being carefully prepared"
+                          : "Your delicious meal is being prepared" 
+                      },
                       { label: "Ready for Pickup", status: "ready", done: ["ready", "in_transit", "delivered"].includes(orderStatus), icon: "📦", description: "Order is ready, waiting for rider" },
                       { label: "Out for Delivery", status: "in_transit", done: ["in_transit", "delivered"].includes(orderStatus), icon: "🏍️", description: "Rider is on the way to you" },
                       { label: "Delivered", status: "delivered", done: orderStatus === "delivered", icon: "🎉", description: "Enjoy!" },
