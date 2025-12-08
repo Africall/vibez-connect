@@ -28,6 +28,7 @@ import EstateManagement from "./pages/admin/EstateManagement";
 import RiderApprovals from "./pages/admin/RiderApprovals";
 import AdminLiveChatAssign from "./pages/AdminLiveChatAssign";
 import ManageMtaaLoopMart from "./pages/admin/ManageMtaaLoopMart";
+import AdminVendorPayouts from "./pages/admin/AdminVendorPayouts";
 
 // Role-specific dashboards
 import RiderDashboard from "./pages/rider/RiderDashboard";
@@ -140,6 +141,7 @@ import AnalyticsDashboard from "./pages/vendor/AnalyticsDashboard";
 import Inbox from "./pages/Inbox";
 import VendorStaff from "./pages/vendor/VendorStaff";
 import VendorSettings from "./pages/vendor/VendorSettings";
+import VendorPayoutsPage from "./pages/vendor/VendorPayoutsPage";
 import SupportLiveChat from "./pages/SupportLiveChat";
 import TrashCollection from "./pages/TrashCollection";
 import TrashTracking from "./pages/TrashTracking";
@@ -410,6 +412,12 @@ const App = () => (
               </ProtectedRoute>
             } />
 
+            <Route path="/admin/payouts" element={
+              <ProtectedRoute requiredRole="admin">
+                <AdminVendorPayouts />
+              </ProtectedRoute>
+            } />
+
             {/* Admin live chat assignment route */}
             <Route path="/admin/live-chat-assign" element={
               <ProtectedRoute requiredRole="admin">
@@ -506,6 +514,12 @@ const App = () => (
             <Route path="/vendor/settings" element={
               <ProtectedRoute requiredRole="vendor" requireApproval>
                 <VendorSettings />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/vendor/payouts" element={
+              <ProtectedRoute requiredRole="vendor" requireApproval>
+                <VendorPayoutsPage />
               </ProtectedRoute>
             } />
 

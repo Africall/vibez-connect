@@ -16,7 +16,8 @@ import {
   XCircle,
   MessageSquare,
   ShoppingCart,
-  Activity
+  Activity,
+  DollarSign
 } from 'lucide-react';
 
 export default function AdminDashboard() {
@@ -351,6 +352,24 @@ export default function AdminDashboard() {
               <CardContent className="pt-0">
                 <p className="text-sm text-emerald-700 dark:text-emerald-200 leading-relaxed">
                   Manage products and inventory in the MtaaLoop marketplace
+                </p>
+              </CardContent>
+            </Link>
+          </Card>
+
+          <Card className="group hover:shadow-2xl hover:scale-105 transition-all duration-300 cursor-pointer bg-gradient-to-br from-green-50 to-green-100 dark:from-green-950 dark:to-green-900 border-green-200 dark:border-green-700 animate-fade-in animation-delay-1200">
+            <Link to="/admin/payouts" className="block h-full">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-3 text-green-900 dark:text-green-100">
+                  <div className="p-3 bg-green-500 rounded-xl group-hover:bg-green-600 transition-colors">
+                    <DollarSign className="h-6 w-6 text-white" />
+                  </div>
+                  <span className="text-lg font-semibold">Vendor Payouts</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-0">
+                <p className="text-sm text-green-700 dark:text-green-200 leading-relaxed">
+                  Simulate and record vendor payouts that are pending settlement.
                 </p>
               </CardContent>
             </Link>
