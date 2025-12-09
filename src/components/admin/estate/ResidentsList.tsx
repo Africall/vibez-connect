@@ -12,23 +12,26 @@ interface Resident {
   created_at?: string;
 }
 
-const ResidentsList: React.FC = () => {
-  const { id } = useParams<{ id: string }>();
+interface ResidentsListProps {
+  estateId: string | undefined;
+}
+
+const ResidentsList: React.FC<ResidentsListProps> = ({ estateId }) => {
   const queryClient = useQueryClient();
 
   const { data: residents, isLoading } = useQuery({
-    queryKey: ['residents', id],
+    queryKey: ['residents', estateId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('residents')
         .select('*')
-        .eq('estate_id', id)
+        .eq('estate_id', estateId)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
       return data as Resident[];
     },
-    enabled: !!id,
+    enabled: !!estateId,
   });
 
   const removeMutation = useMutation<void, Error, string>(
@@ -41,8 +44,8 @@ const ResidentsList: React.FC = () => {
     },
     {
       onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ['residents', id] });
-        queryClient.invalidateQueries({ queryKey: ['estate', id] });
+        queryClient.invalidateQueries({ queryKey: ['residents', estateId] });
+        queryClient.invalidateQueries({ queryKey: ['estate', estateId] });
       },
     }
   );

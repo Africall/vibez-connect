@@ -346,11 +346,11 @@ export const EstateDetail: React.FC = () => {
         </TabsContent>
 
         <TabsContent value="residents">
-          <ResidentsList />
+          <ResidentsList estateId={id} />
         </TabsContent>
 
         <TabsContent value="vendors">
-          <VendorsList />
+          <VendorsList estateId={id} />
         </TabsContent>
 
         <TabsContent value="analytics">
@@ -358,7 +358,7 @@ export const EstateDetail: React.FC = () => {
         </TabsContent>
 
         <TabsContent value="settings">
-          <EstateSettings />
+          <EstateSettings estateId={id} />
         </TabsContent>
       </Tabs>
     </div>

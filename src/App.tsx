@@ -7,6 +7,7 @@ import { GlobalLayout } from "@/components/GlobalLayout";
 import { CartProvider } from "./contexts/CartContext";
 import { ApartmentProvider } from "./contexts/ApartmentContext";
 import { AddressProvider } from "./contexts/AddressContext";
+import { GamificationProvider } from "./contexts/GamificationContext";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { RoleRouter } from "./components/RoleRouter";
 import Index from "./pages/Index";
@@ -146,15 +147,36 @@ import SupportLiveChat from "./pages/SupportLiveChat";
 import TrashCollection from "./pages/TrashCollection";
 import TrashTracking from "./pages/TrashTracking";
 
+// Vibez Connect Pages
+import VibezIndex from "./pages/vibez/Index";
+import VibezAbout from "./pages/vibez/About";
+import VibezContact from "./pages/vibez/Contact";
+import VibezEvents from "./pages/vibez/Events";
+import VibezGallery from "./pages/vibez/Gallery";
+import VibezTalkConnect from "./pages/vibez/TalkConnect";
+import VibezMovieExperiences from "./pages/vibez/MovieExperiences";
+import VibezMovieNights from "./pages/vibez/MovieNights";
+import VibezMusicChill from "./pages/vibez/MusicChill";
+import VibezCorporateEvents from "./pages/vibez/CorporateEvents";
+import VibezOutdoorAdventures from "./pages/vibez/OutdoorAdventures";
+import VibezOtakuAfterHours from "./pages/vibez/OtakuAfterHours";
+import VibezSquidGameRegistration from "./pages/vibez/SquidGameRegistration";
+import VibezMtaaLoop from "./pages/vibez/MtaaLoop";
+import VibezMtaaLoopRegister from "./pages/vibez/MtaaLoopRegister";
+import VibezMtaaLoopLogin from "./pages/vibez/MtaaLoopLogin";
+import VibezMtaaLoopDashboard from "./pages/vibez/MtaaLoopDashboard";
+import VibezMtaaLoopChat from "./pages/vibez/MtaaLoopChat";
+import RandomVideo from "./pages/vibez/RandomVideo";
 
 const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <ApartmentProvider>
-      <CartProvider>
-        <AddressProvider>
-          <TooltipProvider>
+    <GamificationProvider>
+      <ApartmentProvider>
+        <CartProvider>
+          <AddressProvider>
+            <TooltipProvider>
             <Toaster />
             <Sonner />
             <BrowserRouter>
@@ -365,6 +387,7 @@ const App = () => (
             <Route path="/subcategory/photography" element={<Photography />} />
             <Route path="/subcategory/entertainment" element={<Entertainment />} />
             <Route path="/support-live-chat" element={<SupportLiveChat />} />
+            <Route path="/vibez/random" element={<RandomVideo />} />
             
             {/* Admin routes */}
             <Route path="/admin/dashboard" element={
@@ -544,15 +567,36 @@ const App = () => (
             <Route path="/vendor/:vendorSlug/product/:productSlug" element={<ProductDetail />} />
             <Route path="/minimart/:vendorId" element={<MinimartPage />} />
             
+            {/* Vibez Connect Routes */}
+            <Route path="/vibez" element={<VibezIndex />} />
+            <Route path="/vibez/about" element={<VibezAbout />} />
+            <Route path="/vibez/contact" element={<VibezContact />} />
+            <Route path="/vibez/events" element={<VibezEvents />} />
+            <Route path="/vibez/gallery" element={<VibezGallery />} />
+            <Route path="/vibez/talk-connect" element={<VibezTalkConnect />} />
+            <Route path="/vibez/movie-experiences" element={<VibezMovieExperiences />} />
+            <Route path="/vibez/movie-nights" element={<VibezMovieNights />} />
+            <Route path="/vibez/music-chill" element={<VibezMusicChill />} />
+            <Route path="/vibez/corporate-events" element={<VibezCorporateEvents />} />
+            <Route path="/vibez/outdoor" element={<VibezOutdoorAdventures />} />
+            <Route path="/vibez/otaku-after-hours" element={<VibezOtakuAfterHours />} />
+            <Route path="/vibez/squid-game-registration" element={<VibezSquidGameRegistration />} />
+            <Route path="/vibez/mtaaloop" element={<VibezMtaaLoop />} />
+            <Route path="/vibez/mtaaloop/register" element={<VibezMtaaLoopRegister />} />
+            <Route path="/vibez/mtaaloop/login" element={<VibezMtaaLoopLogin />} />
+            <Route path="/vibez/mtaaloop/dashboard" element={<VibezMtaaLoopDashboard />} />
+            <Route path="/vibez/mtaaloop/chat" element={<VibezMtaaLoopChat />} />
+            
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
         </GlobalLayout>
         </BrowserRouter>
-      </TooltipProvider>
-        </AddressProvider>
-    </CartProvider>
-    </ApartmentProvider>
+            </TooltipProvider>
+          </AddressProvider>
+        </CartProvider>
+      </ApartmentProvider>
+    </GamificationProvider>
   </QueryClientProvider>
 );
 

@@ -1,0 +1,507 @@
+import React, { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Progress } from '@/components/ui/progress';
+import { Upload, MapPin, Eye, EyeOff, Lock } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+
+interface RegistrationStepsProps {
+  onComplete: () => void;
+}
+
+const RegistrationSteps = ({ onComplete }: { onComplete: () => void }) => {
+  const [currentStep, setCurrentStep] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    password: '',
+    phone: '',
+    estate: '',
+    neighborhood: '',
+    unitNumber: '',
+    age: '',
+    gender: '',
+    bio: '',
+    interests: [] as string[],
+    profilePhoto: null as File | null,
+    videoEnabled: true,
+    textOnly: false,
+    termsAccepted: false,
+  });
+
+  const interests = [
+    'Sports', 'Business', 'Parents', 'Students', 
+    'Fitness', 'Tech', 'Food', 'Music', 
+    'Travel', 'Books', 'Movies', 'Gaming'
+  ];
+
+  const totalSteps = 4;
+  const progress = (currentStep / totalSteps) * 100;
+
+  const validateStep = (step: number): boolean => {
+    switch (step) {
+      case 1:
+        if (!formData.name.trim()) {
+          toast.error('Please enter your name');
+          return false;
+        }
+        if (!formData.email.trim() || !formData.email.includes('@')) {
+          toast.error('Please enter a valid email');
+          return false;
+        }
+        if (!formData.password || formData.password.length < 6) {
+          toast.error('Password must be at least 6 characters');
+          return false;
+        }
+        if (!formData.age || parseInt(formData.age) < 18) {
+          toast.error('You must be 18+ to use MtaaLoop');
+          return false;
+        }
+        return true;
+      case 2:
+        if (!formData.estate.trim()) {
+          toast.error('Please enter your estate/apartment name');
+          return false;
+        }
+        return true;
+      case 3:
+        if (formData.interests.length < 3) {
+          toast.error('Please select at least 3 interests');
+          return false;
+        }
+        return true;
+      case 4:
+        if (!formData.termsAccepted) {
+          toast.error('Please accept the terms and conditions');
+          return false;
+        }
+        return true;
+      default:
+        return true;
+    }
+  };
+
+  const handleNext = async () => {
+    if (!validateStep(currentStep)) return;
+
+    if (currentStep < totalSteps) {
+      setCurrentStep(currentStep + 1);
+    } else {
+      await handleRegistration();
+    }
+  };
+
+  const handleRegistration = async () => {
+    setLoading(true);
+    
+    try {
+      // 1. Sign up the user
+      const { data: authData, error: authError } = await supabase.auth.signUp({
+        email: formData.email.trim(),
+        password: formData.password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/mtaaloop/dashboard`
+        }
+      });
+
+      if (authError) {
+        if (authError.message.includes('already registered')) {
+          toast.error('This email is already registered. Please log in instead.');
+        } else {
+          toast.error(authError.message);
+        }
+        return;
+      }
+
+      if (!authData.user) {
+        toast.error('Registration failed. Please try again.');
+        return;
+      }
+
+      // 2. Create the profile
+      const { error: profileError } = await supabase
+        .from('mtaaloop_profiles')
+        .insert({
+          user_id: authData.user.id,
+          name: formData.name.trim(),
+          email: formData.email.trim(),
+          phone: formData.phone.trim() || null,
+          estate: formData.estate.trim(),
+          neighborhood: formData.neighborhood.trim() || null,
+          unit_number: formData.unitNumber.trim() || null,
+          age: parseInt(formData.age),
+          gender: formData.gender || null,
+          bio: formData.bio.trim() || null,
+          interests: formData.interests,
+          video_enabled: formData.videoEnabled,
+          text_only: formData.textOnly,
+          is_online: true,
+          last_seen_at: new Date().toISOString()
+        });
+
+      if (profileError) {
+        console.error('Profile creation error:', profileError);
+        toast.error('Failed to create profile. Please try again.');
+        return;
+      }
+
+      toast.success('Welcome to MtaaLoop! 🎉');
+      onComplete();
+    } catch (error) {
+      console.error('Registration error:', error);
+      toast.error('An error occurred. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleBack = () => {
+    if (currentStep > 1) {
+      setCurrentStep(currentStep - 1);
+    }
+  };
+
+  const toggleInterest = (interest: string) => {
+    setFormData(prev => ({
+      ...prev,
+      interests: prev.interests.includes(interest)
+        ? prev.interests.filter(i => i !== interest)
+        : [...prev.interests, interest]
+    }));
+  };
+
+  return (
+    <div className="bg-card border border-border rounded-2xl p-8">
+      {/* Progress Bar */}
+      <div className="mb-8">
+        <div className="flex justify-between text-sm text-muted-foreground mb-2">
+          <span>Step {currentStep} of {totalSteps}</span>
+          <span>{Math.round(progress)}% complete</span>
+        </div>
+        <Progress value={progress} className="h-2" />
+      </div>
+
+      {/* Step 1: Basic Info */}
+      {currentStep === 1 && (
+        <div className="space-y-6">
+          <h2 className="text-2xl font-bold text-card-foreground">Basic Information</h2>
+          
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="name">Full Name *</Label>
+              <Input
+                id="name"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                placeholder="John Doe"
+                className="mt-1"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="email">Email *</Label>
+              <Input
+                id="email"
+                type="email"
+                value={formData.email}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                placeholder="john@example.com"
+                className="mt-1"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="password">Password *</Label>
+              <div className="relative mt-1">
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <Input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  value={formData.password}
+                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                  placeholder="At least 6 characters"
+                  className="pl-10 pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                </button>
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">Minimum 6 characters</p>
+            </div>
+
+            <div>
+              <Label htmlFor="phone">Phone Number</Label>
+              <Input
+                id="phone"
+                type="tel"
+                value={formData.phone}
+                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                placeholder="+254 700 000 000"
+                className="mt-1"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="age">Age *</Label>
+              <Input
+                id="age"
+                type="number"
+                min="18"
+                value={formData.age}
+                onChange={(e) => setFormData({ ...formData, age: e.target.value })}
+                placeholder="18"
+                className="mt-1"
+              />
+              <p className="text-xs text-muted-foreground mt-1">Must be 18+ for video chat</p>
+            </div>
+
+            <div>
+              <Label htmlFor="gender">Gender</Label>
+              <select
+                id="gender"
+                value={formData.gender}
+                onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
+                className="mt-1 w-full px-3 py-2 bg-background border border-input rounded-md"
+              >
+                <option value="">Select gender</option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+                <option value="other">Other</option>
+                <option value="prefer-not-to-say">Prefer not to say</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Step 2: Location */}
+      {currentStep === 2 && (
+        <div className="space-y-6">
+          <h2 className="text-2xl font-bold text-card-foreground">Location Verification</h2>
+          
+          <div className="bg-mtaaloop-teal/10 border border-mtaaloop-teal/20 rounded-lg p-4 flex items-start gap-3">
+            <MapPin className="w-5 h-5 text-mtaaloop-teal flex-shrink-0 mt-0.5" />
+            <div className="text-sm">
+              <p className="font-medium text-card-foreground">Why location?</p>
+              <p className="text-muted-foreground">We only connect you with verified neighbors in your area for safety and community building.</p>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="estate">Estate/Apartment Name *</Label>
+              <Input
+                id="estate"
+                value={formData.estate}
+                onChange={(e) => setFormData({ ...formData, estate: e.target.value })}
+                placeholder="e.g., Tsavo Apartments"
+                className="mt-1"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="neighborhood">Neighborhood/Area</Label>
+              <Input
+                id="neighborhood"
+                value={formData.neighborhood}
+                onChange={(e) => setFormData({ ...formData, neighborhood: e.target.value })}
+                placeholder="e.g., Roysambu"
+                className="mt-1"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="unitNumber">Unit Number (Optional)</Label>
+              <Input
+                id="unitNumber"
+                value={formData.unitNumber}
+                onChange={(e) => setFormData({ ...formData, unitNumber: e.target.value })}
+                placeholder="e.g., A12"
+                className="mt-1"
+              />
+              <p className="text-xs text-muted-foreground mt-1">This won't be shown to others</p>
+            </div>
+
+            <Button variant="outline" className="w-full">
+              <MapPin className="w-4 h-4 mr-2" />
+              Use Current Location
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Step 3: Profile Setup */}
+      {currentStep === 3 && (
+        <div className="space-y-6">
+          <h2 className="text-2xl font-bold text-card-foreground">Create Your Profile</h2>
+          
+          <div className="space-y-4">
+            <div>
+              <Label>Profile Photo</Label>
+              <div className="mt-2 flex items-center gap-4">
+                <div className="w-24 h-24 bg-muted rounded-full flex items-center justify-center border-2 border-dashed border-border">
+                  {formData.profilePhoto ? (
+                    <img 
+                      src={URL.createObjectURL(formData.profilePhoto)} 
+                      alt="Profile" 
+                      className="w-full h-full rounded-full object-cover"
+                    />
+                  ) : (
+                    <Upload className="w-8 h-8 text-muted-foreground" />
+                  )}
+                </div>
+                <Button variant="outline" onClick={() => document.getElementById('photo-upload')?.click()}>
+                  Upload Photo
+                </Button>
+                <input
+                  id="photo-upload"
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    if (e.target.files?.[0]) {
+                      setFormData({ ...formData, profilePhoto: e.target.files[0] });
+                    }
+                  }}
+                />
+              </div>
+            </div>
+
+            <div>
+              <Label htmlFor="bio">Bio (Max 150 characters)</Label>
+              <Textarea
+                id="bio"
+                value={formData.bio}
+                onChange={(e) => setFormData({ ...formData, bio: e.target.value.slice(0, 150) })}
+                placeholder="Tell your neighbors a bit about yourself..."
+                className="mt-1 resize-none"
+                rows={3}
+                maxLength={150}
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                {formData.bio.length}/150 characters
+              </p>
+            </div>
+
+            <div>
+              <Label>Interests (Select at least 3) *</Label>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {interests.map((interest) => (
+                  <button
+                    key={interest}
+                    onClick={() => toggleInterest(interest)}
+                    className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
+                      formData.interests.includes(interest)
+                        ? 'bg-mtaaloop-coral text-mtaaloop-coral-foreground'
+                        : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                    }`}
+                  >
+                    {interest}
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground mt-2">
+                Selected: {formData.interests.length}/3 minimum
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Step 4: Preferences */}
+      {currentStep === 4 && (
+        <div className="space-y-6">
+          <h2 className="text-2xl font-bold text-card-foreground">Chat Preferences</h2>
+          
+          <div className="space-y-4">
+            <div className="flex items-start gap-3 p-4 bg-muted/50 rounded-lg">
+              <Checkbox
+                id="videoEnabled"
+                checked={formData.videoEnabled}
+                onCheckedChange={(checked) => setFormData({ ...formData, videoEnabled: checked as boolean })}
+              />
+              <div className="flex-1">
+                <Label htmlFor="videoEnabled" className="cursor-pointer">
+                  Enable Video Chat
+                </Label>
+                <p className="text-sm text-muted-foreground">
+                  Allow video calls with neighbors (recommended for better connections)
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3 p-4 bg-muted/50 rounded-lg">
+              <Checkbox
+                id="textOnly"
+                checked={formData.textOnly}
+                onCheckedChange={(checked) => setFormData({ ...formData, textOnly: checked as boolean })}
+              />
+              <div className="flex-1">
+                <Label htmlFor="textOnly" className="cursor-pointer">
+                  Text Only Mode
+                </Label>
+                <p className="text-sm text-muted-foreground">
+                  Prefer text chat only (no video/audio)
+                </p>
+              </div>
+            </div>
+
+            <div className="bg-mtaaloop-coral/10 border border-mtaaloop-coral/20 rounded-lg p-4">
+              <h3 className="font-semibold text-card-foreground mb-2">Community Guidelines</h3>
+              <ul className="text-sm text-muted-foreground space-y-1">
+                <li>✓ Be respectful and kind to all neighbors</li>
+                <li>✓ Keep conversations appropriate</li>
+                <li>✓ Report any inappropriate behavior</li>
+                <li>✓ Maintain your neighbor's privacy</li>
+              </ul>
+            </div>
+
+            <div className="flex items-start gap-3">
+              <Checkbox 
+                id="terms" 
+                checked={formData.termsAccepted}
+                onCheckedChange={(checked) => setFormData({ ...formData, termsAccepted: checked as boolean })}
+              />
+              <Label htmlFor="terms" className="text-sm cursor-pointer">
+                I agree to the Terms of Service and Privacy Policy *
+              </Label>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Navigation Buttons */}
+      <div className="mt-8 flex gap-4">
+        {currentStep > 1 && (
+          <Button
+            variant="outline"
+            onClick={handleBack}
+            className="flex-1"
+            disabled={loading}
+          >
+            Back
+          </Button>
+        )}
+        <Button
+          onClick={handleNext}
+          className="flex-1 bg-mtaaloop-coral text-mtaaloop-coral-foreground hover:bg-mtaaloop-coral/90"
+          disabled={loading}
+        >
+          {loading ? 'Creating account...' : currentStep === totalSteps ? 'Complete Registration' : 'Next'}
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+export default RegistrationSteps;
