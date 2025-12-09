@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
-import { Building2, LogIn, ChevronDown } from "lucide-react";
+import { Building2, LogIn, ChevronDown, Sparkles, Video } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
 import { FloatingIcons } from "./FloatingIcons";
 import {
   DropdownMenu,
@@ -11,9 +12,23 @@ import {
 import { motion } from "framer-motion";
 import { CartoonIllustrations } from "./CartoonIllustrations";
 import { SectionSeparator } from "./SectionSeparator";
+import { supabase } from "@/integrations/supabase/client";
 
 export const HeroSection = () => {
   const navigate = useNavigate();
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+
+  useEffect(() => {
+    const checkAuth = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      setIsLoggedIn(!!user);
+    };
+    checkAuth();
+  }, []);
+
+  const handleTryConnect = () => {
+    navigate('/mtaaloop');
+  };
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -38,6 +53,26 @@ export const HeroSection = () => {
 
   return (
     <section className="relative min-h-screen flex flex-col justify-center overflow-hidden bg-gradient-to-br from-yellow-100 via-blue-100 to-pink-100">
+      {/* Announcement Bar */}
+      <div className="absolute top-16 left-0 right-0 z-30 bg-gradient-to-r from-blue-600 to-purple-600 text-white py-3 px-4 mx-6 rounded-lg shadow-lg border border-white/20">
+        <div className="container mx-auto flex items-center justify-between max-w-6xl">
+          <div className="flex items-center gap-3">
+            <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center">
+              <Sparkles className="w-4 h-4" />
+            </div>
+            <span className="font-semibold">New: MtaaLoop Connect is Live!</span>
+            <span className="hidden sm:inline text-white/90">Meet your neighbors through random video chats</span>
+          </div>
+          <Button
+            size="sm"
+            onClick={handleTryConnect}
+            className="bg-white text-blue-600 hover:bg-gray-100 font-semibold border border-white/30"
+          >
+            Try Connect
+          </Button>
+        </div>
+      </div>
+
       <CartoonIllustrations />
       <FloatingIcons />
 
@@ -53,6 +88,10 @@ export const HeroSection = () => {
           <span className="text-2xl font-bold text-gray-900">Mtaaloop</span>
         </div>
         <div className="flex gap-3">
+          <Button variant="ghost" onClick={handleTryConnect} className="gap-1">
+            <Video className="h-4 w-4" />
+            Connect
+          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="gap-1">

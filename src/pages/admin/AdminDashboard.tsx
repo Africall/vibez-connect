@@ -124,43 +124,55 @@ export default function AdminDashboard() {
 
       <main className="container mx-auto px-4 py-8">
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 mb-8">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Users</CardTitle>
-              <Users className="h-4 w-4 text-muted-foreground" />
+          <Card className="group hover:shadow-xl hover:scale-105 transition-all duration-300 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900 border-blue-200 dark:border-blue-700 animate-fade-in">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-sm font-medium text-blue-900 dark:text-blue-100">Total Users</CardTitle>
+              <div className="p-3 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg group-hover:shadow-xl transition-all duration-300">
+                <Users className="h-6 w-6 text-white" />
+              </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stats.totalUsers}</div>
+              <div className="text-3xl font-bold text-blue-600 dark:text-blue-400 mb-2">{stats.totalUsers.toLocaleString()}</div>
+              <div className="text-xs text-blue-600 dark:text-blue-300 font-medium">Registered accounts</div>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Active Vendors</CardTitle>
-              <Store className="h-4 w-4 text-muted-foreground" />
+          <Card className="group hover:shadow-xl hover:scale-105 transition-all duration-300 bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-950 dark:to-emerald-900 border-emerald-200 dark:border-emerald-700 animate-fade-in animation-delay-100">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-sm font-medium text-emerald-900 dark:text-emerald-100">Active Vendors</CardTitle>
+              <div className="p-3 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-xl shadow-lg group-hover:shadow-xl transition-all duration-300">
+                <Store className="h-6 w-6 text-white" />
+              </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stats.activeVendors}</div>
+              <div className="text-3xl font-bold text-emerald-600 dark:text-emerald-400 mb-2">{stats.activeVendors.toLocaleString()}</div>
+              <div className="text-xs text-emerald-600 dark:text-emerald-300 font-medium">Approved & active</div>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Approved Estates</CardTitle>
-              <Building2 className="h-4 w-4 text-muted-foreground" />
+          <Card className="group hover:shadow-xl hover:scale-105 transition-all duration-300 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-950 dark:to-purple-900 border-purple-200 dark:border-purple-700 animate-fade-in animation-delay-200">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-sm font-medium text-purple-900 dark:text-purple-100">Approved Estates</CardTitle>
+              <div className="p-3 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl shadow-lg group-hover:shadow-xl transition-all duration-300">
+                <Building2 className="h-6 w-6 text-white" />
+              </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stats.approvedEstates}</div>
+              <div className="text-3xl font-bold text-purple-600 dark:text-purple-400 mb-2">{stats.approvedEstates.toLocaleString()}</div>
+              <div className="text-xs text-purple-600 dark:text-purple-300 font-medium">Verified locations</div>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Active Riders</CardTitle>
-              <Bike className="h-4 w-4 text-muted-foreground" />
+          <Card className="group hover:shadow-xl hover:scale-105 transition-all duration-300 bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-950 dark:to-orange-900 border-orange-200 dark:border-orange-700 animate-fade-in animation-delay-300">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-sm font-medium text-orange-900 dark:text-orange-100">Active Riders</CardTitle>
+              <div className="p-3 bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl shadow-lg group-hover:shadow-xl transition-all duration-300">
+                <Bike className="h-6 w-6 text-white" />
+              </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stats.activeRiders}</div>
+              <div className="text-3xl font-bold text-orange-600 dark:text-orange-400 mb-2">{stats.activeRiders.toLocaleString()}</div>
+              <div className="text-xs text-orange-600 dark:text-orange-300 font-medium">Available for delivery</div>
             </CardContent>
           </Card>
         </div>

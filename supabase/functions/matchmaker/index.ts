@@ -17,21 +17,28 @@ Deno.serve(async (req) => {
     const estateId = body.estateId
     const preferences = body.preferences ?? {}
 
-    if (!userId || !estateId) {
-      return new Response(JSON.stringify({ error: 'Missing userId or estateId' }), {
+    if (!userId) {
+      return new Response(JSON.stringify({ error: 'Missing userId' }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 400,
       })
     }
 
-    // Try to find a pending match from another user in the same estate
-    const { data: pendingMatches, error: pendingError } = await supabaseAdmin
+    // Try to find a pending match from another user
+    // If estateId is provided, match within the same estate; otherwise, match globally
+    let query = supabaseAdmin
       .from('matches')
       .select('*')
-      .eq('estate_id', estateId)
       .eq('status', 'pending')
       .neq('initiator_user_id', userId)
-      .limit(1)
+
+    if (estateId) {
+      // Estate-specific matching
+      query = query.eq('estate_id', estateId)
+    }
+    // If no estateId, match globally (no estate filter)
+
+    const { data: pendingMatches, error: pendingError } = await query.limit(1)
 
     if (pendingError) throw pendingError
 

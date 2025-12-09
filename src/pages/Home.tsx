@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { Search, ShoppingBag, UtensilsCrossed, Pill, Sparkles, Home as HomeIcon, Car, Droplet, Gift, Building2, MapPin, Star, Clock, TrendingUp, Wine, Wrench, Shirt, Laptop, Dumbbell, GraduationCap, Music, Briefcase, PawPrint, Flower2, BookOpen, Baby, Truck, Hotel, Package, Shield, Church, Palette, HardHat, Sprout, Trash2, Heart } from "lucide-react";
+import { Search, ShoppingBag, UtensilsCrossed, Pill, Sparkles, Home as HomeIcon, Car, Droplet, Gift, Building2, MapPin, Star, Clock, TrendingUp, Wine, Wrench, Shirt, Laptop, Dumbbell, GraduationCap, Music, Briefcase, PawPrint, Flower2, BookOpen, Baby, Truck, Hotel, Package, Shield, Church, Palette, HardHat, Sprout, Trash2, Heart, Video, Users } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,7 @@ const Home = () => {
   const [availableCategories, setAvailableCategories] = useState<string[]>([]);
   const [loadingCategories, setLoadingCategories] = useState(true);
   const [showAllCategories, setShowAllCategories] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
 
   // fetch user's apartment from DB on mount
   useEffect(() => {
@@ -35,9 +36,12 @@ const Home = () => {
 
         if (!user) {
           // not logged in → keep localStorage apartment
+          setIsLoggedIn(false);
           setLoadingPref(false);
           return;
         }
+
+        setIsLoggedIn(true);
 
         // get their preference
         const { data: pref, error } = await supabase
@@ -514,7 +518,7 @@ const Home = () => {
                       ? `${currentApartment.name}${currentApartment.phase ? ` Phase ${currentApartment.phase}` : ""}`
                       : "Select Apartment"}
                   </span>
-                  <button 
+                  <button
                     onClick={() => {
                       console.log("🔘 Change button clicked");
                       setApartmentModalOpen(true);
@@ -527,6 +531,15 @@ const Home = () => {
               </div>
             </div>
             <div className="flex items-center gap-2">
+              <Button
+                variant="ghost"
+                className="flex items-center gap-2"
+                onClick={() => navigate('/mtaaloop')}
+              >
+                <Users className="h-5 w-5" />
+                <Video className="h-5 w-5" />
+                <span className="hidden md:inline">Connect</span>
+              </Button>
               <Link to="/cart">
                 <Button variant="ghost" size="icon" className="relative">
                   <ShoppingBag className="h-5 w-5" />
@@ -967,24 +980,26 @@ const Home = () => {
       )}
 
       {/* Quick Access Features */}
-      <div className="grid md:grid-cols-3 gap-4">
+      <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="p-6 text-center hover:shadow-lg transition-shadow cursor-pointer">
           <div className="text-4xl mb-3">⚡</div>
             <h3 className="font-bold mb-1">5-15 Min Delivery</h3>
             <p className="text-sm text-muted-foreground">Lightning fast from your building</p>
           </Card>
-          
+
           <Card className="p-6 text-center hover:shadow-lg transition-shadow cursor-pointer">
             <div className="text-4xl mb-3">🏢</div>
             <h3 className="font-bold mb-1">Building Vendors</h3>
             <p className="text-sm text-muted-foreground">Support your community</p>
           </Card>
-          
+
           <Card className="p-6 text-center hover:shadow-lg transition-shadow cursor-pointer">
             <div className="text-4xl mb-3">💚</div>
             <h3 className="font-bold mb-1">Hyperlocal</h3>
             <p className="text-sm text-muted-foreground">Only what's within 500m</p>
           </Card>
+
+
         </div>
       </div>
 
