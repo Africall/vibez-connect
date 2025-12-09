@@ -164,6 +164,7 @@ import VibezMtaaLoopRegister from "./pages/vibez/MtaaLoopRegister";
 import VibezMtaaLoopLogin from "./pages/vibez/MtaaLoopLogin";
 import VibezMtaaLoopDashboard from "./pages/vibez/MtaaLoopDashboard";
 import VibezMtaaLoopChat from "./pages/vibez/MtaaLoopChat";
+import RandomVideo from "./pages/vibez/RandomVideo";
 
 const queryClient = new QueryClient();
 
@@ -384,6 +385,7 @@ const App = () => (
             <Route path="/subcategory/photography" element={<Photography />} />
             <Route path="/subcategory/entertainment" element={<Entertainment />} />
             <Route path="/support-live-chat" element={<SupportLiveChat />} />
+            <Route path="/vibez/random" element={<RandomVideo />} />
             
             {/* Admin routes */}
             <Route path="/admin/dashboard" element={

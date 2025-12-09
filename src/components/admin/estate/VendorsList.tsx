@@ -13,23 +13,26 @@ interface Vendor {
   created_at?: string;
 }
 
-const VendorsList: React.FC = () => {
-  const { id } = useParams<{ id: string }>();
+interface VendorsListProps {
+  estateId: string | undefined;
+}
+
+const VendorsList: React.FC<VendorsListProps> = ({ estateId }) => {
   const queryClient = useQueryClient();
 
   const { data: vendors, isLoading } = useQuery({
-    queryKey: ['vendors', id],
+    queryKey: ['vendors', estateId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('vendor_profiles')
         .select('*')
-        .eq('estate_id', id)
+        .eq('estate_id', estateId)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
       return data as Vendor[];
     },
-    enabled: !!id,
+    enabled: !!estateId,
   });
 
   const toggleMutation = useMutation<void, Error, { vendorId: string; active: boolean }>(
@@ -43,8 +46,8 @@ const VendorsList: React.FC = () => {
     },
     {
       onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ['vendors', id] });
-        queryClient.invalidateQueries({ queryKey: ['estate', id] });
+        queryClient.invalidateQueries({ queryKey: ['vendors', estateId] });
+        queryClient.invalidateQueries({ queryKey: ['estate', estateId] });
       },
     }
   );

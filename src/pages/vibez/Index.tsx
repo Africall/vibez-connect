@@ -6,6 +6,7 @@ import Header from '@/components/vibez/Header';
 import Footer from '@/components/vibez/Footer';
 import ServiceCard from '@/components/vibez/ServiceCard';
 import EventCard from '@/components/vibez/EventCard';
+import { useAuth } from '@/hooks/useAuth';
 
 const Index = () => {
   const [email, setEmail] = useState('');
@@ -137,6 +138,21 @@ const Index = () => {
               </div>
             ))}
           </div>
+
+          {/* Quick access to Random Video Chat for signed-in users */}
+          {(() => {
+            const { user } = useAuth();
+            if (!user) return null;
+            return (
+              <div className="mt-12 text-center">
+                <h3 className="text-2xl font-semibold mb-4">Feeling social right now?</h3>
+                <p className="text-gray-600 mb-4">Jump into a quick one-to-one video chat with someone nearby.</p>
+                <Link to="/vibez/random" className="inline-block bg-purple-600 text-white px-6 py-3 rounded-full font-semibold hover:bg-purple-700 transition">
+                  Open Random Video Chat
+                </Link>
+              </div>
+            );
+          })()}
         </div>
       </section>
 
