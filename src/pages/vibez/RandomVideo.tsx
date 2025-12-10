@@ -221,34 +221,34 @@ const RandomVideoPage: React.FC = () => {
   }, [demoStream]);
 
   return (
-    <div className="min-h-screen bg-background flex">
+    <div className="h-screen bg-background flex overflow-hidden">
       {/* Main Chat Area */}
-      <div className={`flex-1 flex flex-col ${showChat ? 'lg:w-2/3' : 'w-full'}`}>
+      <div className={`flex-1 flex flex-col ${showChat ? 'lg:w-2/3' : 'w-full'} max-h-screen`}>
         {/* Header */}
-        <div className="bg-card border-b border-border px-4 py-3 flex items-center justify-between">
-          <div>
-            <h1 className="text-xl font-bold">Vibez Random Chat</h1>
-            {isMatching ? (
-              <p className="text-sm text-muted-foreground">Finding a neighbor...</p>
-            ) : isDemoMode ? (
-              <p className="text-sm text-muted-foreground">Demo Mode - Preview your video</p>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                {matchedUser?.name}, {matchedUser?.age} • {matchedUser?.estate}
-              </p>
+        <div className="bg-card border-b border-border px-3 py-2 flex items-center justify-between flex-shrink-0">
+          <div className="flex items-center gap-3">
+            <h1 className="text-lg font-bold">Vibez Random Chat</h1>
+            {!isMatching && currentMatchId && (
+              <div className="text-lg font-bold text-mtaaloop-coral">{formatTime(timeRemaining)}</div>
             )}
           </div>
-          <div className="flex items-center gap-4">
-            {!isMatching && currentMatchId && (
-              <div className="text-2xl font-bold text-mtaaloop-coral">{formatTime(timeRemaining)}</div>
-            )}
-            {isDemoMode && (
-              <button
-                onClick={exitDemo}
-                className="px-4 py-2 bg-muted hover:bg-muted/80 rounded-lg text-sm font-medium"
-              >
-                Exit Demo
-              </button>
+          <div className="flex items-center gap-2">
+            {isMatching ? (
+              <p className="text-xs text-muted-foreground">Finding neighbor...</p>
+            ) : isDemoMode ? (
+              <div className="flex items-center gap-2">
+                <p className="text-xs text-muted-foreground">Demo Mode</p>
+                <button
+                  onClick={exitDemo}
+                  className="px-3 py-1 bg-muted hover:bg-muted/80 rounded text-xs font-medium"
+                >
+                  Exit Demo
+                </button>
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                {matchedUser?.name}, {matchedUser?.age}
+              </p>
             )}
           </div>
         </div>
@@ -292,57 +292,57 @@ const RandomVideoPage: React.FC = () => {
             </div>
 
             {/* Control Bar */}
-            <div className="bg-card border-t border-border px-4 py-4 flex items-center justify-center gap-3 flex-wrap">
+            <div className="bg-card border-t border-border px-3 py-2 flex items-center justify-center gap-2 flex-wrap flex-shrink-0">
               <button
                 onClick={toggleMute}
-                className={`p-3 rounded-full transition-colors ${
+                className={`p-2 rounded-full transition-colors ${
                   isMuted ? 'bg-destructive text-white' : 'bg-muted hover:bg-muted/80'
                 }`}
                 title={isMuted ? 'Unmute' : 'Mute'}
               >
-                {isMuted ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+                {isMuted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
               </button>
 
               <button
                 onClick={toggleVideo}
-                className={`p-3 rounded-full transition-colors ${
+                className={`p-2 rounded-full transition-colors ${
                   isVideoOff ? 'bg-destructive text-white' : 'bg-muted hover:bg-muted/80'
                 }`}
                 title={isVideoOff ? 'Turn Camera On' : 'Turn Camera Off'}
               >
-                {isVideoOff ? <VideoOff className="w-5 h-5" /> : <Video className="w-5 h-5" />}
+                {isVideoOff ? <VideoOff className="w-4 h-4" /> : <Video className="w-4 h-4" />}
               </button>
 
               <button
                 onClick={() => setShowChat(!showChat)}
-                className="p-3 rounded-full bg-muted hover:bg-muted/80 transition-colors"
+                className="p-2 rounded-full bg-muted hover:bg-muted/80 transition-colors"
                 title="Toggle Chat"
               >
-                <MessageSquare className="w-5 h-5" />
+                <MessageSquare className="w-4 h-4" />
               </button>
 
               <button
                 onClick={handleNext}
-                className="p-3 rounded-full bg-muted hover:bg-muted/80 transition-colors"
+                className="p-2 rounded-full bg-muted hover:bg-muted/80 transition-colors"
                 title="Next"
               >
-                <SkipForward className="w-5 h-5" />
+                <SkipForward className="w-4 h-4" />
               </button>
 
               <button
                 onClick={() => setShowReport(true)}
-                className="p-3 rounded-full bg-muted hover:bg-muted/80 transition-colors"
+                className="p-2 rounded-full bg-muted hover:bg-muted/80 transition-colors"
                 title="Report"
               >
-                <AlertTriangle className="w-5 h-5" />
+                <AlertTriangle className="w-4 h-4" />
               </button>
 
               <button
                 onClick={handleEnd}
-                className="p-3 rounded-full bg-destructive text-white hover:bg-destructive/90 transition-colors"
+                className="p-2 rounded-full bg-destructive text-white hover:bg-destructive/90 transition-colors"
                 title="End Call"
               >
-                <Phone className="w-5 h-5" />
+                <Phone className="w-4 h-4" />
               </button>
             </div>
           </>

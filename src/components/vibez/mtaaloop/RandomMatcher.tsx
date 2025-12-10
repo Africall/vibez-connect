@@ -28,7 +28,20 @@ const RandomMatcher = forwardRef(function RandomMatcher({ onMatched }: RandomMat
     setStatus('searching');
 
     try {
-      const body = { userId: user.id, estateId: null, preferences: {} };
+      // Fetch user's estate from preferences
+      const { data: preferences, error: prefError } = await supabase
+        .from('user_preferences')
+        .select('estate_id')
+        .eq('user_id', user.id)
+        .single();
+
+      if (prefError) {
+        console.warn('Could not fetch user preferences:', prefError);
+        // Continue with null estateId for global matching
+      }
+
+      const estateId = preferences?.estate_id || null;
+      const body = { userId: user.id, estateId, preferences: {} };
       const res = await supabase.functions.invoke('matchmaker', { body: JSON.stringify(body) });
 
       if (!res || !('status' in res)) {
