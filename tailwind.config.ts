@@ -72,6 +72,14 @@ export default {
           DEFAULT: "hsl(var(--gold))",
           foreground: "hsl(var(--gold-foreground))",
         },
+        mtaaloop: {
+          coral: "hsl(var(--mtaaloop-coral))",
+          "coral-foreground": "hsl(var(--mtaaloop-coral-foreground))",
+          teal: "hsl(var(--mtaaloop-teal))",
+          "teal-foreground": "hsl(var(--mtaaloop-teal-foreground))",
+          online: "hsl(var(--mtaaloop-online))",
+          notification: "hsl(var(--mtaaloop-notification))",
+        },
       },
       borderRadius: {
         lg: "var(--radius)",

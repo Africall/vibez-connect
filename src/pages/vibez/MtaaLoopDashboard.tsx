@@ -1,13 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import Header from '@/components/vibez/Header';
+import MtaaLoopHeader from '../../components/vibez/mtaaloop/MtaaLoopHeader';
 import { Button } from '@/components/ui/button';
-import { Bell, User, LogOut } from 'lucide-react';
-import MatchPreferences from '@/components/vibez/mtaaloop/MatchPreferences';
-import NeighborGrid from '@/components/vibez/mtaaloop/NeighborGrid';
-import EventCard from '@/components/vibez/EventCard';
+import MatchPreferences from '../../components/vibez/mtaaloop/MatchPreferences';
+import NeighborGrid from '../../components/vibez/mtaaloop/NeighborGrid';
+import EventCard from '../../components/vibez/EventCard';
 import { supabase } from '@/integrations/supabase/client';
-import { toast } from 'sonner';
+import { useToast } from '@/hooks/use-toast';
 
 interface Profile {
   id: string;
@@ -18,6 +17,7 @@ interface Profile {
 
 const MtaaLoopDashboard = () => {
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [neighborsOnline, setNeighborsOnline] = useState(0);
@@ -69,7 +69,7 @@ const MtaaLoopDashboard = () => {
       const { data: { session } } = await supabase.auth.getSession();
       
       if (!session) {
-        navigate('/mtaaloop/login');
+        navigate('/vibez/mtaaloop/login');
         return;
       }
 
@@ -82,7 +82,7 @@ const MtaaLoopDashboard = () => {
       if (error) throw error;
 
       if (!profileData) {
-        navigate('/mtaaloop/register');
+        navigate('/vibez/mtaaloop/register');
         return;
       }
 
@@ -98,7 +98,10 @@ const MtaaLoopDashboard = () => {
       setNeighborsOnline(count || 0);
     } catch (error) {
       console.error('Error fetching profile:', error);
-      toast.error('Failed to load profile');
+      toast({
+        title: "Error",
+        description: "Failed to load profile"
+      });
     } finally {
       setLoading(false);
     }
@@ -114,14 +117,6 @@ const MtaaLoopDashboard = () => {
     }
   };
 
-  const handleSignOut = async () => {
-    await updateOnlineStatus(false);
-    const { error } = await supabase.auth.signOut();
-    if (!error) {
-      toast.success('Signed out successfully');
-      navigate('/mtaaloop');
-    }
-  };
 
   const upcomingEvents = [
     {
@@ -152,7 +147,7 @@ const MtaaLoopDashboard = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <Header />
+      <MtaaLoopHeader />
       
       <div className="pt-20">
         {/* Top Bar */}
@@ -167,24 +162,6 @@ const MtaaLoopDashboard = () => {
                   <span className="w-2 h-2 bg-mtaaloop-online rounded-full animate-pulse"></span>
                   {neighborsOnline} neighbors online in {profile?.estate || 'your estate'}
                 </p>
-              </div>
-              <div className="flex items-center gap-4">
-                <button className="relative p-2 hover:bg-muted rounded-full transition-colors">
-                  <Bell className="w-5 h-5 text-foreground" />
-                  <span className="absolute top-1 right-1 w-2 h-2 bg-mtaaloop-notification rounded-full"></span>
-                </button>
-                <Link to="/mtaaloop/profile">
-                  <button className="p-2 hover:bg-muted rounded-full transition-colors">
-                    <User className="w-5 h-5 text-foreground" />
-                  </button>
-                </Link>
-                <button 
-                  onClick={handleSignOut}
-                  className="p-2 hover:bg-muted rounded-full transition-colors text-destructive"
-                  title="Sign out"
-                >
-                  <LogOut className="w-5 h-5" />
-                </button>
               </div>
             </div>
           </div>
@@ -202,7 +179,7 @@ const MtaaLoopDashboard = () => {
                 <p className="text-white/90 mb-6 text-lg">
                   Random video chat with someone nearby who shares your interests
                 </p>
-                <Link to="/mtaaloop/chat">
+                <Link to="/vibez/mtaaloop/chat">
                   <Button 
                     size="lg" 
                     className="bg-white text-mtaaloop-coral hover:bg-white/90 text-xl px-12 py-7 rounded-full font-bold shadow-xl animate-pulse-slow"
