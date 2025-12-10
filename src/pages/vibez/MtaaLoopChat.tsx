@@ -2,13 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Mic, MicOff, Video, VideoOff, MessageSquare, SkipForward, X, AlertTriangle, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import VideoChat from '@/components/vibez/mtaaloop/VideoChat';
-import ChatSidebar from '@/components/vibez/mtaaloop/ChatSidebar';
-import ReportModal from '@/components/vibez/mtaaloop/ReportModal';
-import { toast } from 'sonner';
+import VideoChat from '../../components/vibez/mtaaloop/VideoChat';
+import ChatSidebar from '../../components/vibez/mtaaloop/ChatSidebar';
+import ReportModal from '../../components/vibez/mtaaloop/ReportModal';
+import { useToast } from '@/hooks/use-toast';
 
 const MtaaLoopChat = () => {
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [isMatching, setIsMatching] = useState(true);
   const [isMuted, setIsMuted] = useState(false);
   const [isVideoOff, setIsVideoOff] = useState(false);
@@ -27,7 +28,10 @@ const MtaaLoopChat = () => {
         interests: ["Sports", "Music"],
         estate: "Tsavo Apartments"
       });
-      toast.success("Match found! Say hi to your neighbor 👋");
+      toast({
+        title: "Match found!",
+        description: "Say hi to your neighbor 👋"
+      });
     }, 3000);
 
     return () => clearTimeout(matchTimeout);
@@ -50,7 +54,10 @@ const MtaaLoopChat = () => {
   };
 
   const handleNext = () => {
-    toast.info("Finding another neighbor...");
+    toast({
+      title: "Finding another neighbor...",
+      description: "Next match coming soon"
+    });
     setIsMatching(true);
     setTimeRemaining(600);
     // Simulate next match
@@ -66,12 +73,15 @@ const MtaaLoopChat = () => {
   };
 
   const handleEnd = () => {
-    navigate('/mtaaloop/dashboard');
+    navigate('/vibez/mtaaloop/dashboard');
   };
 
   const handleReport = (reason: string, details: string) => {
     console.log('Report submitted:', reason, details);
-    toast.success("Report submitted. Thank you for keeping our community safe.");
+    toast({
+      title: "Report submitted",
+      description: "Thank you for keeping our community safe."
+    });
     setShowReport(false);
     handleEnd();
   };
@@ -83,10 +93,10 @@ const MtaaLoopChat = () => {
           <div className="w-24 h-24 bg-gradient-to-br from-mtaaloop-coral to-mtaaloop-teal rounded-full animate-pulse mx-auto mb-6"></div>
           <h2 className="text-3xl font-bold text-foreground mb-2">Finding a neighbor...</h2>
           <p className="text-muted-foreground text-lg">Looking for someone nearby who matches your preferences</p>
-          <Button 
-            variant="ghost" 
+          <Button
+            variant="ghost"
             className="mt-6"
-            onClick={() => navigate('/mtaaloop/dashboard')}
+            onClick={() => navigate('/vibez/mtaaloop/dashboard')}
           >
             Cancel
           </Button>

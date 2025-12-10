@@ -87,6 +87,12 @@ const Header = () => {
             >
               Contact
             </Link>
+            <Link 
+              to="/mtaaloop" 
+              className={`font-medium transition-colors px-3 py-1.5 rounded-full bg-gradient-to-r from-orange-500 to-purple-600 text-white hover:opacity-90`}
+            >
+              MtaaLoop
+            </Link>
           </nav>
 
           {/* Mobile Menu Button */}

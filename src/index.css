@@ -54,6 +54,14 @@ All colors MUST be HSL.
     --gold: 38 92% 50%;
     --gold-foreground: 215 25% 15%;
 
+    /* EXACT MtaaLoop Colors from External Project */
+    --mtaaloop-coral: 5 78% 70%;
+    --mtaaloop-coral-foreground: 0 0% 100%;
+    --mtaaloop-teal: 177 45% 55%;
+    --mtaaloop-teal-foreground: 0 0% 100%;
+    --mtaaloop-online: 142 76% 36%;
+    --mtaaloop-notification: 221 83% 53%;
+
     /* UI Elements */
     --border: 220 25% 85%;
     --input: 220 25% 85%;

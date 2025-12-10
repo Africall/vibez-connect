@@ -1,15 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import Header from '@/components/vibez/Header';
+import MtaaLoopHeader from '../../components/vibez/mtaaloop/MtaaLoopHeader';
 import { ArrowLeft, Mail, Lock, Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
-import { toast } from 'sonner';
+import { useToast } from '@/hooks/use-toast';
 
 const MtaaLoopLogin = () => {
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -28,9 +29,9 @@ const MtaaLoopLogin = () => {
           .maybeSingle()
           .then(({ data: profile }) => {
             if (profile) {
-              navigate('/mtaaloop/dashboard');
+              navigate('/vibez/mtaaloop/dashboard');
             } else {
-              navigate('/mtaaloop/register');
+              navigate('/vibez/mtaaloop/register');
             }
           });
       } else {
@@ -43,7 +44,10 @@ const MtaaLoopLogin = () => {
     e.preventDefault();
     
     if (!email.trim() || !password.trim()) {
-      toast.error('Please enter both email and password');
+      toast({
+        title: "Error",
+        description: "Please enter both email and password"
+      });
       return;
     }
 
@@ -57,9 +61,15 @@ const MtaaLoopLogin = () => {
 
       if (error) {
         if (error.message.includes('Invalid login credentials')) {
-          toast.error('Invalid email or password');
+          toast({
+            title: "Login Failed",
+            description: "Invalid email or password"
+          });
         } else {
-          toast.error(error.message);
+          toast({
+            title: "Error",
+            description: error.message
+          });
         }
         return;
       }
@@ -79,14 +89,20 @@ const MtaaLoopLogin = () => {
             .update({ is_online: true, last_seen_at: new Date().toISOString() })
             .eq('user_id', data.user.id);
           
-          toast.success('Welcome back!');
-          navigate('/mtaaloop/dashboard');
+          toast({
+            title: "Success",
+            description: "Welcome back!"
+          });
+          navigate('/vibez/mtaaloop/dashboard');
         } else {
-          navigate('/mtaaloop/register');
+          navigate('/vibez/mtaaloop/register');
         }
       }
     } catch (error) {
-      toast.error('An error occurred. Please try again.');
+      toast({
+        title: "Error",
+        description: "An error occurred. Please try again."
+      });
     } finally {
       setLoading(false);
     }
@@ -102,17 +118,10 @@ const MtaaLoopLogin = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <Header />
+      <MtaaLoopHeader />
       
       <div className="pt-20 pb-16">
         <div className="container mx-auto px-4">
-          <Link 
-            to="/mtaaloop" 
-            className="inline-flex items-center text-muted-foreground hover:text-foreground mb-8 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to MtaaLoop
-          </Link>
 
           <div className="max-w-md mx-auto">
             <div className="text-center mb-8">
@@ -177,8 +186,8 @@ const MtaaLoopLogin = () => {
               <div className="mt-6 text-center">
                 <p className="text-muted-foreground">
                   Don't have an account?{' '}
-                  <Link 
-                    to="/mtaaloop/register" 
+                  <Link
+                    to="/vibez/mtaaloop/register"
                     className="text-mtaaloop-coral hover:underline font-medium"
                   >
                     Register

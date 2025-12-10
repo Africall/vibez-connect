@@ -5,9 +5,9 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Progress } from '@/components/ui/progress';
-import { Upload, MapPin, Eye, EyeOff, Lock } from 'lucide-react';
+import { Upload, MapPin, Eye, EyeOff, Lock, Loader2, CheckCircle2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { toast } from 'sonner';
+import { useToast } from '@/hooks/use-toast';
 
 interface RegistrationStepsProps {
   onComplete: () => void;
@@ -17,6 +17,9 @@ const RegistrationSteps = ({ onComplete }: { onComplete: () => void }) => {
   const [currentStep, setCurrentStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [locationDetecting, setLocationDetecting] = useState(false);
+  const [locationDetected, setLocationDetected] = useState(false);
+  const geolocation = useGeolocation();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -332,10 +335,67 @@ const RegistrationSteps = ({ onComplete }: { onComplete: () => void }) => {
               <p className="text-xs text-muted-foreground mt-1">This won't be shown to others</p>
             </div>
 
-            <Button variant="outline" className="w-full">
-              <MapPin className="w-4 h-4 mr-2" />
-              Use Current Location
+            {/* Location Detection Button */}
+            <Button 
+              variant="outline" 
+              className={`w-full transition-all ${
+                locationDetected 
+                  ? 'bg-mtaaloop-online/10 border-mtaaloop-online text-mtaaloop-online' 
+                  : 'hover:bg-mtaaloop-teal/10 hover:border-mtaaloop-teal'
+              }`}
+              onClick={async () => {
+                setLocationDetecting(true);
+                setLocationDetected(false);
+                try {
+                  const coords = await geolocation.getCurrentPosition();
+                  toast.info('🛰️ Pinging satellites...', { duration: 2000 });
+                  
+                  const location = await detectLocation(coords.latitude, coords.longitude);
+                  
+                  setFormData(prev => ({
+                    ...prev,
+                    estate: location.estate,
+                    neighborhood: location.neighborhood,
+                  }));
+                  
+                  setLocationDetected(true);
+                  toast.success(`📍 Found you at ${location.estate}! ${location.confidence === 'high' ? '🎯' : '📌'}`);
+                } catch (error: any) {
+                  toast.error(error.message || 'Could not detect location 😢');
+                } finally {
+                  setLocationDetecting(false);
+                }
+              }}
+              disabled={locationDetecting}
+            >
+              {locationDetecting ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Finding your hood... 📍
+                </>
+              ) : locationDetected ? (
+                <>
+                  <CheckCircle2 className="w-4 h-4 mr-2" />
+                  Location Found! ✨
+                </>
+              ) : (
+                <>
+                  <MapPin className="w-4 h-4 mr-2" />
+                  Use Current Location 🎯
+                </>
+              )}
             </Button>
+            
+            {locationDetected && (
+              <div className="p-3 bg-mtaaloop-online/10 border border-mtaaloop-online/30 rounded-lg text-center">
+                <p className="text-sm text-mtaaloop-online font-medium">
+                  📍 We found you in {formData.estate}!
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  You can edit above if this isn't quite right
+                </p>
+              </div>
+            )}
           </div>
         </div>
       )}
