@@ -4,109 +4,95 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
-import { ArrowLeft, Eye, EyeOff } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { ArrowLeft, Eye, EyeOff, Terminal } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/supabaseClient";
 
 const Login = () => {
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({ email: "", password: "" });
-  const [submitting, setSubmitting] = useState(false);
+  
+  // New state management as per instructions
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [showResend, setShowResend] = useState(false);
 
-  // we add `staffMapping` here so we can route staff too
-  const routeByRole = async (
-    roles: string[] | null | undefined,
-    userId: string,
-    staffMapping?: { vendor_id: string } | null
-  ) => {
-    // 0. staff wins before customer flow
-    if (staffMapping?.vendor_id) {
-      // store which vendor they belong to
-      localStorage.setItem("ml_vendor_profile_id", staffMapping.vendor_id);
-      localStorage.setItem("ml_vendor_staff", "true");
-      return navigate("/vendor/dashboard");
-    }
-
-    // 1. role-based routes
-    if (roles?.includes("vendor")) return navigate("/vendor/dashboard");
-    if (roles?.includes("rider")) return navigate("/rider/dashboard");
-    if (roles?.includes("estate") || roles?.includes("estate_manager"))
-      return navigate("/estate/dashboard");
-
-    // 2. no role -> check if user has already picked estate/apartment
-    const { data: prefs, error: prefsErr } = await supabase
-      .from("user_preferences")
-      .select("estate_id")
-      .eq("user_id", userId)
-      .maybeSingle();
-
-    if (!prefsErr && prefs?.estate_id) {
-      return navigate("/home");
-    }
-
-    // 3. first time → force select
-    return navigate("/apartment-selection");
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitting(true);
+    setLoading(true);
+    setError(null);
+    setShowResend(false);
 
-    try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: formData.email,
-        password: formData.password,
-      });
+    const email = formData.email.trim().toLowerCase();
+    const password = formData.password; // Do not trim password
 
-      if (error) {
-        toast.error(error.message);
-        return;
+    if (!email || !password) {
+      setError("Please enter your email and password.");
+      setLoading(false);
+      return;
+    }
+
+    const { data, error: signInError } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+
+    if (signInError) {
+      // In development, log the raw error for debugging
+      if (process.env.NODE_ENV === 'development') {
+        console.debug("Supabase signIn error:", signInError);
       }
 
-      if (data.user) {
-        // 1) fetch roles (your old code)
-        const { data: rolesRows, error: rolesErr } = await supabase
-          .from("user_roles")
-          .select("role")
-          .eq("user_id", data.user.id);
+      const msg = (signInError.message || '').toLowerCase();
+      if (msg.includes('invalid login credentials')) {
+        setError('Invalid email or password. Please try again.');
+      } else if (msg.includes('email not confirmed')) {
+        setError('Your email is not confirmed. Please check your inbox.');
+        setShowResend(true); // Show the resend confirmation UI
+      } else {
+        setError('Sign-in failed. Please try again later.');
+      }
+      setLoading(false);
+      return;
+    }
 
-        const roles = (rolesRows || []).map((r) => r.role);
-
-        // 2) check if this user is STAFF of a vendor (new part)
-        // this table is the one we created for accepted invites
-        const { data: staffMap, error: staffErr } = await supabase
-          .from("vendor_user_map")
-          .select("vendor_id, role")
-          .eq("user_id", data.user.id)
-          .maybeSingle();
-
-        // 3) if user is real vendor, keep your old vendor-profile fetch
-        if (roles.includes("vendor")) {
-          const { data: vp, error: vpErr } = await supabase
-            .from("vendor_profiles")
-            .select("id")
-            .eq("user_id", data.user.id)
-            .single();
-
-          if (vpErr) {
-            console.error("Vendor profile fetch error:", vpErr.message);
-            toast.error("Your vendor profile was not found. Contact admin.");
-          } else {
-            localStorage.setItem("ml_vendor_profile_id", vp.id);
-            localStorage.removeItem("ml_vendor_staff");
-          }
-        }
-
-        // 4) toast + route
+    // On successful login, redirect to a safe page.
+    // Complex role-based routing should be handled by a dedicated component or layout after login.
+    if (data.user) {
         toast.success("Welcome back!");
-        await routeByRole(roles, data.user.id, staffMap);
+        // The old code had complex, brittle routing here. The instructions are to navigate to a safe
+        // default page and let the main app handle routing based on the user's session.
+        navigate("/home"); 
+    }
+    
+    setLoading(false);
+  };
+  
+  const handleResend = async () => {
+    const email = formData.email.trim().toLowerCase();
+    if (!email) {
+      setError("Please enter your email above to resend the confirmation link.");
+      return;
+    }
+
+    setLoading(true);
+    const { error: resendError } = await supabase.auth.resend({
+      type: 'signup',
+      email: email,
+    });
+    setLoading(false);
+
+    if (resendError) {
+      setError(resendError.message);
+      if (process.env.NODE_ENV === 'development') {
+        console.debug("Supabase resend error:", resendError);
       }
-    } catch (err) {
-      console.error("Login error:", err);
-      toast.error("An error occurred during login");
-    } finally {
-      setSubmitting(false);
+    } else {
+      setShowResend(false);
+      setError(null);
+      toast.success("A new confirmation link has been sent to your email.");
     }
   };
 
@@ -126,16 +112,37 @@ const Login = () => {
           <p className="text-muted-foreground">Login to your MtaaLoop account</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        {error && (
+          <Alert variant="destructive" className="mb-4">
+            <Terminal className="h-4 w-4" />
+            <AlertTitle>Login Failed</AlertTitle>
+            <AlertDescription>
+              {error}
+              {showResend && (
+                <Button 
+                  variant="link" 
+                  className="p-0 h-auto mt-2 text-white font-bold"
+                  onClick={handleResend}
+                  disabled={loading}
+                >
+                  {loading ? "Sending..." : "Need a new confirmation link?"}
+                </Button>
+              )}
+            </AlertDescription>
+          </Alert>
+        )}
+
+        <form onSubmit={handleLogin} className="space-y-4">
           <div>
-            <Label htmlFor="email">Email or Phone</Label>
+            <Label htmlFor="email">Email</Label>
             <Input
               id="email"
-              type="text"
-              placeholder="john@example.com or +254712345678"
+              type="email"
+              placeholder="you@example.com"
               value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
               required
+              autoComplete="email"
             />
           </div>
 
@@ -149,6 +156,7 @@ const Login = () => {
                 value={formData.password}
                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                 required
+                autoComplete="current-password"
               />
               <button
                 type="button"
@@ -167,8 +175,8 @@ const Login = () => {
             </Link>
           </div>
 
-          <Button type="submit" className="w-full" size="lg" disabled={submitting}>
-            {submitting ? "Logging in..." : "Login"}
+          <Button type="submit" className="w-full" size="lg" disabled={loading}>
+            {loading ? "Logging in..." : "Login"}
           </Button>
         </form>
 

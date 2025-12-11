@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/supabaseClient";
 
 export async function retryPaystackPayment(orderId: string) {
   const { data, error } = await supabase.functions.invoke("payments-paystack-init", {
