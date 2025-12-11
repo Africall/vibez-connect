@@ -39,6 +39,10 @@ import ApartmentSelection from "./pages/ApartmentSelection";
 import Home from "./pages/Home";
 import MtaaLoop from "./pages/MtaaLoop";
 import MtaaLoopMart from "./pages/MtaaLoopMart";
+import MtaaLoopLaundromat from "./pages/MtaaLoopLaundromat";
+import MtaaLoopLiquorStore from "./pages/MtaaLoopLiquorStore";
+import MtaaLoopPharmacy from "./pages/MtaaLoopPharmacy";
+import MtaaLoopRestaurant from "./pages/MtaaLoopRestaurant";
 import VendorDetail from "./pages/VendorDetail";
 import VendorHome from "./pages/vendor/VendorHome";
 import VendorCategory from "./pages/vendor/VendorCategory";
@@ -147,6 +151,7 @@ import VendorPayoutsPage from "./pages/vendor/VendorPayoutsPage";
 import SupportLiveChat from "./pages/SupportLiveChat";
 import TrashCollection from "./pages/TrashCollection";
 import TrashTracking from "./pages/TrashTracking";
+import ComplianceDashboard from "./pages/ComplianceDashboard";
 
 // Vibez Connect Pages - MtaaLoop Only
 import VibezMtaaLoop from "./pages/vibez/MtaaLoop";
@@ -195,6 +200,10 @@ const App = () => (
                 <MtaaLoopMart />
               </ProtectedRoute>
             } />
+            <Route path="/mtaaloop-laundromat" element={<MtaaLoopLaundromat />} />
+            <Route path="/mtaaloop-liquor-store" element={<MtaaLoopLiquorStore />} />
+            <Route path="/mtaaloop-pharmacy" element={<MtaaLoopPharmacy />} />
+            <Route path="/mtaaloop-restaurant" element={<MtaaLoopRestaurant />} />
             <Route path="/cart" element={
               <ProtectedRoute>
                 <Cart />
@@ -269,6 +278,7 @@ const App = () => (
               </ProtectedRoute>
             } />
             <Route path="/help" element={<Help />} />
+            <Route path="/compliance" element={<ComplianceDashboard />} />
             <Route path="/food-drinks" element={<FoodDrinks />} />
             <Route path="/food-drinks-db" element={
               <ProtectedRoute>
