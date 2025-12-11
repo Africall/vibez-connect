@@ -30,7 +30,8 @@ const Index = () => {
             <p className="text-xl md:text-2xl text-white/90 mb-8 leading-relaxed">
               Experience unforgettable events, speed dating, movie nights, and adventure escapes curated for modern Kenya!
             </p>
-            <Link to="/mtaaloop">
+
+            <Link to="/vibez/mtaaloop">
               <button className="bg-white text-purple-600 px-12 py-5 rounded-full font-bold text-xl hover:shadow-2xl transition-all duration-300 transform hover:scale-110 hover:bg-yellow-300">
                 Connect with Neighbors →
               </button>

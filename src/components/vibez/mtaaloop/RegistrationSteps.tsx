@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,6 +9,87 @@ import { Progress } from '@/components/ui/progress';
 import { Upload, MapPin, Eye, EyeOff, Lock, Loader2, CheckCircle2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+
+// Custom geolocation hook
+const useGeolocation = () => {
+  const getCurrentPosition = (): Promise<{ latitude: number; longitude: number }> => {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) {
+        reject(new Error('Geolocation is not supported by this browser'));
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          resolve({
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude
+          });
+        },
+        (error) => {
+          reject(new Error(error.message || 'Failed to get location'));
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 10000,
+          maximumAge: 300000 // 5 minutes
+        }
+      );
+    });
+  };
+
+  return { getCurrentPosition };
+};
+
+// Location detection function
+const detectLocation = async (latitude: number, longitude: number): Promise<{
+  estate: string;
+  neighborhood: string;
+  confidence: 'high' | 'medium' | 'low';
+}> => {
+  // Simulate location detection with predefined estates in Nairobi
+  // In a real app, you'd use a geocoding service like Google Maps or Mapbox
+  
+  const estates = [
+    { name: 'Tsavo Apartments', lat: -1.2921, lng: 36.8219, neighborhood: 'Westlands' },
+    { name: 'Garden City', lat: -1.2691, lng: 36.8083, neighborhood: 'Kilimani' },
+    { name: 'Summit Apartments', lat: -1.3194, lng: 36.8317, neighborhood: 'Kasarani' },
+    { name: 'Two Rivers Mall Residences', lat: -1.2361, lng: 36.8097, neighborhood: 'Riverside' },
+    { name: 'Hurlingham Heights', lat: -1.3089, lng: 36.8131, neighborhood: 'Hurlingham' },
+    { name: 'Karen Heights', lat: -1.3194, lng: 36.7089, neighborhood: 'Karen' },
+    { name: 'Loresho Ridge', lat: -1.2089, lng: 36.7569, neighborhood: 'Loresho' },
+    { name: 'Kilimani Grove', lat: -1.2944, lng: 36.8389, neighborhood: 'Kilimani' },
+    { name: 'Westlands Plaza', lat: -1.2639, lng: 36.8089, neighborhood: 'Westlands' },
+    { name: 'Riverside Estate', lat: -1.2389, lng: 36.8119, neighborhood: 'Riverside' }
+  ];
+
+  // Find the closest estate
+  let closestEstate = estates[0];
+  let minDistance = Infinity;
+
+  for (const estate of estates) {
+    const distance = Math.sqrt(
+      Math.pow(estate.lat - latitude, 2) + Math.pow(estate.lng - longitude, 2)
+    );
+    
+    if (distance < minDistance) {
+      minDistance = distance;
+      closestEstate = estate;
+    }
+  }
+
+  // Determine confidence based on distance
+  let confidence: 'high' | 'medium' | 'low';
+  if (minDistance < 0.01) confidence = 'high';
+  else if (minDistance < 0.05) confidence = 'medium';
+  else confidence = 'low';
+
+  return {
+    estate: closestEstate.name,
+    neighborhood: closestEstate.neighborhood,
+    confidence
+  };
+};
 
 interface RegistrationStepsProps {
   onComplete: () => void;

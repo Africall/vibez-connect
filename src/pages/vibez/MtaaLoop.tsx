@@ -203,7 +203,8 @@ const MtaaLoop = () => {
             <p className="text-xl text-white/90 mb-8">
               Join MtaaLoop Connect today. Free forever for residents.
             </p>
-            <Link to="/mtaaloop/register">
+
+            <Link to="/vibez/mtaaloop/register">
               <Button size="lg" className="bg-white text-mtaaloop-coral hover:bg-white/90 text-xl px-12 py-7 rounded-full font-bold shadow-xl hover:scale-105 transition-transform">
                 Create Your Profile
               </Button>
