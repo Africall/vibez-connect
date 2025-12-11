@@ -65,10 +65,12 @@ const ComplianceDashboard = () => {
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
         >
           {businesses.map((business, index) => {
-            const isLaundromat = business.name === "Mtaaloop Laundromat";
-            const isLiquorStore = business.name === "Mtaaloop Liquor Store";
-            const isPharmacy = business.name === "Mtaaloop Pharmacy";
-            const isRestaurant = business.name === "Mtaaloop Restaurant";
+            // Convert business name to management route path
+            const routePath = "/management/" + business.name
+              .toLowerCase()
+              .replace("mtaaloop ", "")
+              .replace(/ /g, "-")
+              .replace(/é/g, "e");
 
             return (
               <motion.div
@@ -77,44 +79,13 @@ const ComplianceDashboard = () => {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: index * 0.05 }}
               >
-                {isLaundromat ? (
-                  <Link
-                    to="/mtaaloop-laundromat"
-                    className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow duration-300 block"
-                  >
-                    <h3 className="text-xl font-semibold text-gray-900 mb-2">{business.name}</h3>
-                    <p className="text-gray-600 text-sm">{business.description}</p>
-                  </Link>
-                ) : isLiquorStore ? (
-                  <Link
-                    to="/mtaaloop-liquor-store"
-                    className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow duration-300 block"
-                  >
-                    <h3 className="text-xl font-semibold text-gray-900 mb-2">{business.name}</h3>
-                    <p className="text-gray-600 text-sm">{business.description}</p>
-                  </Link>
-                ) : isPharmacy ? (
-                  <Link
-                    to="/mtaaloop-pharmacy"
-                    className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow duration-300 block"
-                  >
-                    <h3 className="text-xl font-semibold text-gray-900 mb-2">{business.name}</h3>
-                    <p className="text-gray-600 text-sm">{business.description}</p>
-                  </Link>
-                ) : isRestaurant ? (
-                  <Link
-                    to="/mtaaloop-restaurant"
-                    className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow duration-300 block"
-                  >
-                    <h3 className="text-xl font-semibold text-gray-900 mb-2">{business.name}</h3>
-                    <p className="text-gray-600 text-sm">{business.description}</p>
-                  </Link>
-                ) : (
-                  <div className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow duration-300">
-                    <h3 className="text-xl font-semibold text-gray-900 mb-2">{business.name}</h3>
-                    <p className="text-gray-600 text-sm">{business.description}</p>
-                  </div>
-                )}
+                <Link
+                  to={routePath}
+                  className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow duration-300 block"
+                >
+                  <h3 className="text-xl font-semibold text-gray-900 mb-2">{business.name}</h3>
+                  <p className="text-gray-600 text-sm">{business.description}</p>
+                </Link>
               </motion.div>
             );
           })}

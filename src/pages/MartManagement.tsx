@@ -28,62 +28,60 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-// Mock data for laundromat services
 const mockServices = [
   {
     id: 1,
-    name: "Wash & Fold",
-    description: "Professional washing and folding service",
-    price: 200,
+    name: "Fresh Vegetables",
+    description: "Farm-fresh vegetables delivered daily",
+    price: 150,
     unit: "per kg",
-    category: "Washing",
+    category: "Produce",
     status: "active",
-    orders: 45,
-    revenue: 9000
+    orders: 125,
+    revenue: 18750
   },
   {
     id: 2,
-    name: "Dry Cleaning",
-    description: "Premium dry cleaning for delicate fabrics",
-    price: 500,
-    unit: "per item",
-    category: "Cleaning",
+    name: "Dairy Products",
+    description: "Milk, yogurt, cheese and more",
+    price: 120,
+    unit: "per unit",
+    category: "Dairy",
     status: "active",
-    orders: 23,
-    revenue: 11500
+    orders: 98,
+    revenue: 11760
   },
   {
     id: 3,
-    name: "Ironing Service",
-    description: "Professional pressing and ironing",
-    price: 150,
+    name: "Household Items",
+    description: "Cleaning supplies and essentials",
+    price: 350,
     unit: "per item",
-    category: "Pressing",
+    category: "Household",
     status: "active",
     orders: 67,
-    revenue: 10050
+    revenue: 23450
   },
   {
     id: 4,
-    name: "Express Service",
-    description: "Same-day service with rush fee",
-    price: 350,
-    unit: "per kg",
-    category: "Express",
+    name: "Beverages",
+    description: "Soft drinks, juices and water",
+    price: 80,
+    unit: "per unit",
+    category: "Drinks",
     status: "active",
-    orders: 12,
-    revenue: 4200
+    orders: 156,
+    revenue: 12480
   }
 ];
 
-// Mock data for orders
 const mockOrders = [
   {
     id: "ORD-001",
     customer: "John Doe",
-    service: "Wash & Fold",
-    quantity: 5,
-    amount: 1000,
+    service: "Groceries Bundle",
+    quantity: 15,
+    amount: 2250,
     status: "processing",
     pickupTime: "2025-01-15 10:00",
     deliveryTime: "2025-01-15 16:00",
@@ -92,9 +90,9 @@ const mockOrders = [
   {
     id: "ORD-002",
     customer: "Jane Smith",
-    service: "Dry Cleaning",
-    quantity: 3,
-    amount: 1500,
+    service: "Household Essentials",
+    quantity: 8,
+    amount: 2800,
     status: "ready",
     pickupTime: "2025-01-14 14:00",
     deliveryTime: "2025-01-15 10:00",
@@ -103,9 +101,9 @@ const mockOrders = [
   {
     id: "ORD-003",
     customer: "Mike Johnson",
-    service: "Ironing Service",
-    quantity: 8,
-    amount: 1200,
+    service: "Fresh Produce",
+    quantity: 10,
+    amount: 1500,
     status: "delivered",
     pickupTime: "2025-01-13 09:00",
     deliveryTime: "2025-01-13 15:00",
@@ -113,17 +111,16 @@ const mockOrders = [
   }
 ];
 
-// Mock data for financial tracking
 const mockFinancials = {
-  todayRevenue: 4500,
-  weekRevenue: 28500,
-  monthRevenue: 120000,
-  pendingPayments: 3200,
-  expenses: 15000,
-  profit: 105000
+  todayRevenue: 8500,
+  weekRevenue: 52000,
+  monthRevenue: 210000,
+  pendingPayments: 4200,
+  expenses: 85000,
+  profit: 125000
 };
 
-const MtaaLoopLaundromat = () => {
+const MartManagement = () => {
   const [services, setServices] = useState(mockServices);
   const [orders] = useState(mockOrders);
   const [financials] = useState(mockFinancials);
@@ -157,7 +154,7 @@ const MtaaLoopLaundromat = () => {
     setServices([...services, service]);
     setNewService({ name: "", description: "", price: "", unit: "", category: "" });
     setIsAddServiceOpen(false);
-    toast.success("Service added successfully!");
+    toast.success("Product added successfully!");
   };
 
   const getStatusColor = (status: string) => {
@@ -181,8 +178,7 @@ const MtaaLoopLaundromat = () => {
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="container mx-auto px-4 py-8">
-        {/* Header */}
-        <header className="bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg p-6 mb-8">
+        <header className="bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-lg p-6 mb-8">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               <Link to="/home">
@@ -191,16 +187,16 @@ const MtaaLoopLaundromat = () => {
                 </Button>
               </Link>
               <div>
-                <h1 className="text-3xl font-bold">MtaaLoop Laundromat</h1>
-                <p className="text-blue-100">Professional laundry services at your doorstep</p>
+                <h1 className="text-3xl font-bold">MtaaLoop Mart</h1>
+                <p className="text-green-100">Your neighborhood grocery store</p>
               </div>
             </div>
             <div className="flex items-center gap-4">
               <div className="text-right">
                 <div className="text-2xl font-bold">KSh {financials.todayRevenue.toLocaleString()}</div>
-                <div className="text-sm text-blue-100">Today's Revenue</div>
+                <div className="text-sm text-green-100">Today's Revenue</div>
               </div>
-              <Button className="bg-white text-blue-600 hover:bg-blue-50">
+              <Button className="bg-white text-green-600 hover:bg-green-50">
                 <Phone className="w-4 h-4 mr-2" />
                 Call Support
               </Button>
@@ -208,38 +204,36 @@ const MtaaLoopLaundromat = () => {
           </div>
         </header>
 
-        {/* Main Content */}
         <Tabs defaultValue="services" className="space-y-6">
           <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="services">Services</TabsTrigger>
+            <TabsTrigger value="services">Products</TabsTrigger>
             <TabsTrigger value="orders">Orders</TabsTrigger>
             <TabsTrigger value="delivery">Delivery</TabsTrigger>
             <TabsTrigger value="finance">Finance</TabsTrigger>
           </TabsList>
 
-          {/* Services Tab */}
           <TabsContent value="services" className="space-y-6">
             <div className="flex justify-between items-center">
-              <h2 className="text-2xl font-bold">Laundry Services</h2>
+              <h2 className="text-2xl font-bold">Product Catalog</h2>
               <Dialog open={isAddServiceOpen} onOpenChange={setIsAddServiceOpen}>
                 <DialogTrigger asChild>
                   <Button>
                     <Plus className="w-4 h-4 mr-2" />
-                    Add Service
+                    Add Product
                   </Button>
                 </DialogTrigger>
                 <DialogContent>
                   <DialogHeader>
-                    <DialogTitle>Add New Service</DialogTitle>
+                    <DialogTitle>Add New Product</DialogTitle>
                   </DialogHeader>
                   <div className="space-y-4">
                     <div>
-                      <Label htmlFor="name">Service Name</Label>
+                      <Label htmlFor="name">Product Name</Label>
                       <Input
                         id="name"
                         value={newService.name}
                         onChange={(e) => setNewService({...newService, name: e.target.value})}
-                        placeholder="e.g., Wash & Fold"
+                        placeholder="e.g., Fresh Milk"
                       />
                     </div>
                     <div>
@@ -248,7 +242,7 @@ const MtaaLoopLaundromat = () => {
                         id="description"
                         value={newService.description}
                         onChange={(e) => setNewService({...newService, description: e.target.value})}
-                        placeholder="Describe the service"
+                        placeholder="Describe the product"
                       />
                     </div>
                     <div className="grid grid-cols-2 gap-4">
@@ -259,19 +253,19 @@ const MtaaLoopLaundromat = () => {
                           type="number"
                           value={newService.price}
                           onChange={(e) => setNewService({...newService, price: e.target.value})}
-                          placeholder="200"
+                          placeholder="150"
                         />
                       </div>
                       <div>
                         <Label htmlFor="unit">Unit</Label>
                         <Select value={newService.unit} onValueChange={(value) => setNewService({...newService, unit: value})}>
                           <SelectTrigger>
-                            <SelectValue placeholder="per kg/item" />
+                            <SelectValue placeholder="per kg/unit" />
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="per kg">per kg</SelectItem>
-                            <SelectItem value="per item">per item</SelectItem>
-                            <SelectItem value="per load">per load</SelectItem>
+                            <SelectItem value="per unit">per unit</SelectItem>
+                            <SelectItem value="per pack">per pack</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
@@ -283,15 +277,15 @@ const MtaaLoopLaundromat = () => {
                           <SelectValue placeholder="Select category" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="Washing">Washing</SelectItem>
-                          <SelectItem value="Cleaning">Cleaning</SelectItem>
-                          <SelectItem value="Pressing">Pressing</SelectItem>
-                          <SelectItem value="Express">Express</SelectItem>
+                          <SelectItem value="Produce">Produce</SelectItem>
+                          <SelectItem value="Dairy">Dairy</SelectItem>
+                          <SelectItem value="Household">Household</SelectItem>
+                          <SelectItem value="Drinks">Drinks</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
                     <Button onClick={handleAddService} className="w-full">
-                      Add Service
+                      Add Product
                     </Button>
                   </div>
                 </DialogContent>
@@ -343,7 +337,6 @@ const MtaaLoopLaundromat = () => {
             </div>
           </TabsContent>
 
-          {/* Orders Tab */}
           <TabsContent value="orders" className="space-y-6">
             <h2 className="text-2xl font-bold">Order Management</h2>
             <div className="grid gap-4">
@@ -368,15 +361,15 @@ const MtaaLoopLaundromat = () => {
                     </div>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                       <div>
-                        <div className="font-medium">Service</div>
+                        <div className="font-medium">Items</div>
                         <div className="text-muted-foreground">{order.service}</div>
                       </div>
                       <div>
                         <div className="font-medium">Quantity</div>
-                        <div className="text-muted-foreground">{order.quantity} {order.service === 'Wash & Fold' ? 'kg' : 'items'}</div>
+                        <div className="text-muted-foreground">{order.quantity} items</div>
                       </div>
                       <div>
-                        <div className="font-medium">Pickup</div>
+                        <div className="font-medium">Order Time</div>
                         <div className="text-muted-foreground">{order.pickupTime}</div>
                       </div>
                       <div>
@@ -396,7 +389,6 @@ const MtaaLoopLaundromat = () => {
             </div>
           </TabsContent>
 
-          {/* Delivery Tab */}
           <TabsContent value="delivery" className="space-y-6">
             <h2 className="text-2xl font-bold">Delivery Management</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -408,7 +400,7 @@ const MtaaLoopLaundromat = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-3xl font-bold text-blue-600">12</div>
+                  <div className="text-3xl font-bold text-blue-600">18</div>
                   <p className="text-sm text-muted-foreground">Orders in transit</p>
                 </CardContent>
               </Card>
@@ -420,7 +412,7 @@ const MtaaLoopLaundromat = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-3xl font-bold text-green-600">8</div>
+                  <div className="text-3xl font-bold text-green-600">12</div>
                   <p className="text-sm text-muted-foreground">Ready for pickup</p>
                 </CardContent>
               </Card>
@@ -432,54 +424,13 @@ const MtaaLoopLaundromat = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-3xl font-bold text-purple-600">45min</div>
+                  <div className="text-3xl font-bold text-purple-600">35min</div>
                   <p className="text-sm text-muted-foreground">Door to door</p>
                 </CardContent>
               </Card>
             </div>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Delivery Zones</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div className="flex justify-between items-center p-4 border rounded-lg">
-                    <div>
-                      <h4 className="font-medium">Zone A - Central Nairobi</h4>
-                      <p className="text-sm text-muted-foreground">CBD, Westlands, Kilimani</p>
-                    </div>
-                    <div className="text-right">
-                      <div className="font-bold">KSh 150</div>
-                      <div className="text-sm text-muted-foreground">Delivery fee</div>
-                    </div>
-                  </div>
-                  <div className="flex justify-between items-center p-4 border rounded-lg">
-                    <div>
-                      <h4 className="font-medium">Zone B - Suburbs</h4>
-                      <p className="text-sm text-muted-foreground">Karen, Langata, Kileleshwa</p>
-                    </div>
-                    <div className="text-right">
-                      <div className="font-bold">KSh 250</div>
-                      <div className="text-sm text-muted-foreground">Delivery fee</div>
-                    </div>
-                  </div>
-                  <div className="flex justify-between items-center p-4 border rounded-lg">
-                    <div>
-                      <h4 className="font-medium">Zone C - Outer Areas</h4>
-                      <p className="text-sm text-muted-foreground">Ruiru, Thika, Satellite towns</p>
-                    </div>
-                    <div className="text-right">
-                      <div className="font-bold">KSh 350</div>
-                      <div className="text-sm text-muted-foreground">Delivery fee</div>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
           </TabsContent>
 
-          {/* Finance Tab */}
           <TabsContent value="finance" className="space-y-6">
             <h2 className="text-2xl font-bold">Financial Overview</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -489,7 +440,7 @@ const MtaaLoopLaundromat = () => {
                 </CardHeader>
                 <CardContent>
                   <div className="text-2xl font-bold text-green-600">KSh {financials.todayRevenue.toLocaleString()}</div>
-                  <p className="text-xs text-muted-foreground">+12% from yesterday</p>
+                  <p className="text-xs text-muted-foreground">+15% from yesterday</p>
                 </CardContent>
               </Card>
               <Card>
@@ -498,7 +449,7 @@ const MtaaLoopLaundromat = () => {
                 </CardHeader>
                 <CardContent>
                   <div className="text-2xl font-bold text-blue-600">KSh {financials.weekRevenue.toLocaleString()}</div>
-                  <p className="text-xs text-muted-foreground">+8% from last week</p>
+                  <p className="text-xs text-muted-foreground">+10% from last week</p>
                 </CardContent>
               </Card>
               <Card>
@@ -507,7 +458,7 @@ const MtaaLoopLaundromat = () => {
                 </CardHeader>
                 <CardContent>
                   <div className="text-2xl font-bold text-purple-600">KSh {financials.monthRevenue.toLocaleString()}</div>
-                  <p className="text-xs text-muted-foreground">+15% from last month</p>
+                  <p className="text-xs text-muted-foreground">+18% from last month</p>
                 </CardContent>
               </Card>
               <Card>
@@ -520,68 +471,6 @@ const MtaaLoopLaundromat = () => {
                 </CardContent>
               </Card>
             </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <DollarSign className="w-5 h-5" />
-                    Revenue Breakdown
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    {services.map((service) => (
-                      <div key={service.id} className="flex justify-between items-center">
-                        <div>
-                          <div className="font-medium">{service.name}</div>
-                          <div className="text-sm text-muted-foreground">{service.orders} orders</div>
-                        </div>
-                        <div className="text-right">
-                          <div className="font-bold">KSh {service.revenue.toLocaleString()}</div>
-                          <div className="text-sm text-muted-foreground">
-                            {((service.revenue / financials.monthRevenue) * 100).toFixed(1)}% of total
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <BarChart3 className="w-5 h-5" />
-                    Key Metrics
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    <div className="flex justify-between">
-                      <span>Total Orders</span>
-                      <span className="font-bold">147</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Average Order Value</span>
-                      <span className="font-bold">KSh 816</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Customer Satisfaction</span>
-                      <span className="font-bold text-green-600">4.8/5</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Repeat Customers</span>
-                      <span className="font-bold">68%</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Pending Payments</span>
-                      <span className="font-bold text-orange-600">KSh {financials.pendingPayments}</span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
           </TabsContent>
         </Tabs>
       </div>
@@ -589,4 +478,4 @@ const MtaaLoopLaundromat = () => {
   );
 };
 
-export default MtaaLoopLaundromat;
+export default MartManagement;

@@ -849,6 +849,1176 @@ const Home = () => {
                 </div>
               </Card>
 
+              {/* MtaaLoop Laundromat Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-laundromat')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-blue-500/20 to-cyan-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    🧺
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Laundromat
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Self-service and full-service laundry
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Laundry Services
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Liquor Store Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-liquor-store')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-purple-500/20 to-pink-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    🍷
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Liquor Store
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Beer, wine, spirits delivery
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Liquor & Beverages
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Pharmacy Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-pharmacy')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-green-500/20 to-emerald-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    💊
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Pharmacy
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Medicines, prescriptions, health products
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Health & Wellness
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Restaurant Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-restaurant')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-orange-500/20 to-red-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    🍽️
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Restaurant
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Hot meals, food delivery
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Restaurant
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Butchery Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-butchery')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-red-500/20 to-rose-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    🥩
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Butchery
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Fresh meat, chicken, fish
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Butchery
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Hardware Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-hardware')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-orange-500/20 to-amber-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    🔨
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Hardware
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Tools, paint, construction materials
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Hardware
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Salon Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-salon')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-pink-500/20 to-purple-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    💇
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Salon
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Hair styling, beauty treatments
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Beauty & Salon
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Gym Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-gym')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-blue-500/20 to-indigo-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    💪
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Gym
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Fitness center, workout classes
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Fitness
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Car Wash Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-car-wash')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-cyan-500/20 to-blue-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    🚗
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Car Wash
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Vehicle cleaning and detailing
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Car Wash
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Electronics Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-electronics')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-slate-500/20 to-gray-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    📱
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Electronics
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Phones, laptops, accessories
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Electronics
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Stationery Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-stationery')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-indigo-500/20 to-blue-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    ✏️
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Stationery
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    School supplies, office items
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Stationery
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Gas Station Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-gas-station')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-orange-500/20 to-red-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    ⛽
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Gas Station
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    LPG refills, cooking gas delivery
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Gas Station
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Pet Store Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-pet-store')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-amber-500/20 to-yellow-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    🐾
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Pet Store
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Pet food, toys, grooming supplies
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Pet Store
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Bakery Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-bakery')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-amber-500/20 to-orange-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    🍞
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Bakery
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Fresh bread, cakes, pastries
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Bakery
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Greengrocery Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-greengrocery')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-green-500/20 to-lime-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    🥬
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Greengrocery
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Fresh fruits and vegetables
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Greengrocery
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Tailor Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-tailor')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-violet-500/20 to-purple-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    🧵
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Tailor
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Clothing alterations, repairs
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Tailor
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Dry Cleaner Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-dry-cleaner')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-sky-500/20 to-blue-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    👔
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Dry Cleaner
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Professional garment cleaning
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Dry Cleaning
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Cybercafé Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-cybercafe')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-slate-500/20 to-gray-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    💻
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Cybercafé
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Internet, printing, photocopying
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Cybercafé
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Mobile Money Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-mobile-money')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-green-500/20 to-emerald-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    💰
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Mobile Money
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    M-Pesa, Airtel Money services
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Mobile Money
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Water Station Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-water-station')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-cyan-500/20 to-blue-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    💧
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Water Station
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Clean drinking water refills
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Water Station
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Barbershop Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-barbershop')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-red-500/20 to-orange-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    ✂️
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Barbershop
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Men's grooming, haircuts, shaves
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Barbershop
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Spa Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-spa')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-purple-500/20 to-pink-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    🧖
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Spa
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Massage, facials, wellness
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Spa & Wellness
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Dental Clinic Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-dental-clinic')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-teal-500/20 to-cyan-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    🦷
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Dental Clinic
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Dental care, checkups, emergencies
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Dental Care
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Optical Shop Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-optical-shop')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-blue-500/20 to-indigo-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    👓
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Optical Shop
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Eyeglasses, contact lenses, exams
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Optical
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Baby Shop Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-baby-shop')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-pink-500/20 to-rose-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    👶
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Baby Shop
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Diapers, baby food, clothing, toys
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Baby Products
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Boutique Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-boutique')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-rose-500/20 to-pink-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    👗
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Boutique
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Fashion, clothing, accessories
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Fashion
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Furniture Store Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-furniture-store')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-amber-500/20 to-orange-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    🛋️
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Furniture Store
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Home furniture, mattresses, decor
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Furniture
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Plumber Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-plumber')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-blue-500/20 to-cyan-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    🔧
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Plumber
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Emergency plumbing, installations
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Plumbing
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Electrician Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-electrician')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-yellow-500/20 to-orange-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    ⚡
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Electrician
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Electrical repairs, installations
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Electrical
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Mechanic Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-mechanic')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-slate-500/20 to-gray-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    🔩
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Mechanic
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Car repairs, servicing, diagnostics
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Auto Repair
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Tutor Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-tutor')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-blue-500/20 to-indigo-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    📚
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Tutor
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Private lessons, homework help
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Education
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Daycare Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-daycare')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-pink-500/20 to-rose-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    🏫
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Daycare
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Childcare for working parents
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Daycare
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Caterer Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-caterer')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-amber-500/20 to-orange-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    🍴
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Caterer
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Event catering, party food
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Catering
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Florist Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-florist')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-pink-500/20 to-fuchsia-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    🌸
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Florist
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Fresh flowers, bouquets, events
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Florist
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Courier Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-courier')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-blue-500/20 to-cyan-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    📦
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Courier
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Package delivery, document transport
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Courier
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Locksmith Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-locksmith')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-slate-500/20 to-gray-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    🔑
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Locksmith
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Key cutting, lock repairs, emergency
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Locksmith
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Pest Control Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-pest-control')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-green-500/20 to-emerald-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    🪲
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Pest Control
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Fumigation, rodent control, bedbugs
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Pest Control
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Cleaning Service Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-cleaning-service')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-cyan-500/20 to-blue-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    🧹
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Cleaning Service
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    House cleaning, office cleaning
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Cleaning
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
+              {/* MtaaLoop Event Planner Card */}
+              <Card
+                className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                onClick={() => navigate('/mtaaloop-event-planner')}
+              >
+                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-purple-500/20 to-pink-500/20">
+                  <div className="w-full h-full flex items-center justify-center text-6xl">
+                    🎉
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-600 hover:bg-green-700">
+                      🟢 Open
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-bold text-lg mb-1 group-hover:text-primary transition-colors">
+                    MtaaLoop Event Planner
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-1">
+                    Weddings, parties, corporate events
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Event Planning
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+
               {vendors.slice(0, 5).map((vendor) => (
                 <Card
                   key={vendor.id}

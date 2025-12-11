@@ -39,10 +39,89 @@ import ApartmentSelection from "./pages/ApartmentSelection";
 import Home from "./pages/Home";
 import MtaaLoop from "./pages/MtaaLoop";
 import MtaaLoopMart from "./pages/MtaaLoopMart";
-import MtaaLoopLaundromat from "./pages/MtaaLoopLaundromat";
+import MtaaLoopLaundromatCustomer from "./pages/MtaaLoopLaundromatCustomer";
+import LaundryManagement from "./pages/LaundryManagement";
+
+// Management Pages for all businesses
+import MartManagement from "./pages/MartManagement";
+import LiquorStoreManagement from "./pages/LiquorStoreManagement";
+import PharmacyManagement from "./pages/PharmacyManagement";
+import RestaurantManagement from "./pages/RestaurantManagement";
+import ButcheryManagement from "./pages/ButcheryManagement";
+import HardwareManagement from "./pages/HardwareManagement";
+import SalonManagement from "./pages/SalonManagement";
+import GymManagement from "./pages/GymManagement";
+import CarWashManagement from "./pages/CarWashManagement";
+import ElectronicsManagement from "./pages/ElectronicsManagement";
+import StationeryManagement from "./pages/StationeryManagement";
+import GasStationManagement from "./pages/GasStationManagement";
+import PetStoreManagement from "./pages/PetStoreManagement";
+import BakeryManagement from "./pages/BakeryManagement";
+import GreengroceryManagement from "./pages/GreengroceryManagement";
+import TailorManagement from "./pages/TailorManagement";
+import DryCleanManagement from "./pages/DryCleanManagement";
+import CybercafeManagement from "./pages/CybercafeManagement";
+import MobileMoneyManagement from "./pages/MobileMoneyManagement";
+import WaterStationManagement from "./pages/WaterStationManagement";
+import BarbershopManagement from "./pages/BarbershopManagement";
+import SpaManagement from "./pages/SpaManagement";
+import DentalClinicManagement from "./pages/DentalClinicManagement";
+import OpticalShopManagement from "./pages/OpticalShopManagement";
+import BabyShopManagement from "./pages/BabyShopManagement";
+import BoutiqueManagement from "./pages/BoutiqueManagement";
+import FurnitureStoreManagement from "./pages/FurnitureStoreManagement";
+import PlumberManagement from "./pages/PlumberManagement";
+import ElectricianManagement from "./pages/ElectricianManagement";
+import MechanicManagement from "./pages/MechanicManagement";
+import TutorManagement from "./pages/TutorManagement";
+import DaycareManagement from "./pages/DaycareManagement";
+import CatererManagement from "./pages/CatererManagement";
+import FloristManagement from "./pages/FloristManagement";
+import CourierManagement from "./pages/CourierManagement";
+import LocksmithManagement from "./pages/LocksmithManagement";
+import PestControlManagement from "./pages/PestControlManagement";
+import CleaningServiceManagement from "./pages/CleaningServiceManagement";
+import EventPlannerManagement from "./pages/EventPlannerManagement";
+
 import MtaaLoopLiquorStore from "./pages/MtaaLoopLiquorStore";
 import MtaaLoopPharmacy from "./pages/MtaaLoopPharmacy";
 import MtaaLoopRestaurant from "./pages/MtaaLoopRestaurant";
+import MtaaLoopMinimart from "./pages/MtaaLoopMinimart";
+import MtaaLoopButchery from "./pages/MtaaLoopButchery";
+import MtaaLoopHardware from "./pages/MtaaLoopHardware";
+import MtaaLoopSalon from "./pages/MtaaLoopSalon";
+import MtaaLoopGym from "./pages/MtaaLoopGym";
+import MtaaLoopCarWash from "./pages/MtaaLoopCarWash";
+import MtaaLoopElectronics from "./pages/MtaaLoopElectronics";
+import MtaaLoopStationery from "./pages/MtaaLoopStationery";
+import MtaaLoopGasStation from "./pages/MtaaLoopGasStation";
+import MtaaLoopPetStore from "./pages/MtaaLoopPetStore";
+import MtaaLoopBakery from "./pages/MtaaLoopBakery";
+import MtaaLoopGreengrocery from "./pages/MtaaLoopGreengrocery";
+import MtaaLoopTailor from "./pages/MtaaLoopTailor";
+import MtaaLoopDryCleaner from "./pages/MtaaLoopDryCleaner";
+import MtaaLoopCybercafe from "./pages/MtaaLoopCybercafe";
+import MtaaLoopMobileMoney from "./pages/MtaaLoopMobileMoney";
+import MtaaLoopWaterStation from "./pages/MtaaLoopWaterStation";
+import MtaaLoopBarbershop from "./pages/MtaaLoopBarbershop";
+import MtaaLoopSpa from "./pages/MtaaLoopSpa";
+import MtaaLoopDentalClinic from "./pages/MtaaLoopDentalClinic";
+import MtaaLoopOpticalShop from "./pages/MtaaLoopOpticalShop";
+import MtaaLoopBabyShop from "./pages/MtaaLoopBabyShop";
+import MtaaLoopBoutique from "./pages/MtaaLoopBoutique";
+import MtaaLoopFurnitureStore from "./pages/MtaaLoopFurnitureStore";
+import MtaaLoopPlumber from "./pages/MtaaLoopPlumber";
+import MtaaLoopElectrician from "./pages/MtaaLoopElectrician";
+import MtaaLoopMechanic from "./pages/MtaaLoopMechanic";
+import MtaaLoopTutor from "./pages/MtaaLoopTutor";
+import MtaaLoopDaycare from "./pages/MtaaLoopDaycare";
+import MtaaLoopCaterer from "./pages/MtaaLoopCaterer";
+import MtaaLoopFlorist from "./pages/MtaaLoopFlorist";
+import MtaaLoopCourier from "./pages/MtaaLoopCourier";
+import MtaaLoopLocksmith from "./pages/MtaaLoopLocksmith";
+import MtaaLoopPestControl from "./pages/MtaaLoopPestControl";
+import MtaaLoopCleaningService from "./pages/MtaaLoopCleaningService";
+import MtaaLoopEventPlanner from "./pages/MtaaLoopEventPlanner";
 import VendorDetail from "./pages/VendorDetail";
 import VendorHome from "./pages/vendor/VendorHome";
 import VendorCategory from "./pages/vendor/VendorCategory";
@@ -201,10 +280,89 @@ const App = () => (
                 <MtaaLoopMart />
               </ProtectedRoute>
             } />
-            <Route path="/mtaaloop-laundromat" element={<MtaaLoopLaundromat />} />
+            <Route path="/mtaaloop-laundromat" element={<MtaaLoopLaundromatCustomer />} />
+            
+            {/* Management Routes for all businesses */}
+            <Route path="/management/laundry" element={<LaundryManagement />} />
+            <Route path="/management/mart" element={<MartManagement />} />
+            <Route path="/management/liquor-store" element={<LiquorStoreManagement />} />
+            <Route path="/management/pharmacy" element={<PharmacyManagement />} />
+            <Route path="/management/restaurant" element={<RestaurantManagement />} />
+            <Route path="/management/butchery" element={<ButcheryManagement />} />
+            <Route path="/management/hardware" element={<HardwareManagement />} />
+            <Route path="/management/salon" element={<SalonManagement />} />
+            <Route path="/management/gym" element={<GymManagement />} />
+            <Route path="/management/car-wash" element={<CarWashManagement />} />
+            <Route path="/management/electronics" element={<ElectronicsManagement />} />
+            <Route path="/management/stationery" element={<StationeryManagement />} />
+            <Route path="/management/gas-station" element={<GasStationManagement />} />
+            <Route path="/management/pet-store" element={<PetStoreManagement />} />
+            <Route path="/management/bakery" element={<BakeryManagement />} />
+            <Route path="/management/greengrocery" element={<GreengroceryManagement />} />
+            <Route path="/management/tailor" element={<TailorManagement />} />
+            <Route path="/management/dry-cleaner" element={<DryCleanManagement />} />
+            <Route path="/management/cybercafe" element={<CybercafeManagement />} />
+            <Route path="/management/mobile-money" element={<MobileMoneyManagement />} />
+            <Route path="/management/water-station" element={<WaterStationManagement />} />
+            <Route path="/management/barbershop" element={<BarbershopManagement />} />
+            <Route path="/management/spa" element={<SpaManagement />} />
+            <Route path="/management/dental-clinic" element={<DentalClinicManagement />} />
+            <Route path="/management/optical-shop" element={<OpticalShopManagement />} />
+            <Route path="/management/baby-shop" element={<BabyShopManagement />} />
+            <Route path="/management/boutique" element={<BoutiqueManagement />} />
+            <Route path="/management/furniture-store" element={<FurnitureStoreManagement />} />
+            <Route path="/management/plumber" element={<PlumberManagement />} />
+            <Route path="/management/electrician" element={<ElectricianManagement />} />
+            <Route path="/management/mechanic" element={<MechanicManagement />} />
+            <Route path="/management/tutor" element={<TutorManagement />} />
+            <Route path="/management/daycare" element={<DaycareManagement />} />
+            <Route path="/management/caterer" element={<CatererManagement />} />
+            <Route path="/management/florist" element={<FloristManagement />} />
+            <Route path="/management/courier" element={<CourierManagement />} />
+            <Route path="/management/locksmith" element={<LocksmithManagement />} />
+            <Route path="/management/pest-control" element={<PestControlManagement />} />
+            <Route path="/management/cleaning-service" element={<CleaningServiceManagement />} />
+            <Route path="/management/event-planner" element={<EventPlannerManagement />} />
+            
             <Route path="/mtaaloop-liquor-store" element={<MtaaLoopLiquorStore />} />
             <Route path="/mtaaloop-pharmacy" element={<MtaaLoopPharmacy />} />
             <Route path="/mtaaloop-restaurant" element={<MtaaLoopRestaurant />} />
+            <Route path="/mtaaloop-minimart" element={<MtaaLoopMinimart />} />
+            <Route path="/mtaaloop-butchery" element={<MtaaLoopButchery />} />
+            <Route path="/mtaaloop-hardware" element={<MtaaLoopHardware />} />
+            <Route path="/mtaaloop-salon" element={<MtaaLoopSalon />} />
+            <Route path="/mtaaloop-gym" element={<MtaaLoopGym />} />
+            <Route path="/mtaaloop-car-wash" element={<MtaaLoopCarWash />} />
+            <Route path="/mtaaloop-electronics" element={<MtaaLoopElectronics />} />
+            <Route path="/mtaaloop-stationery" element={<MtaaLoopStationery />} />
+            <Route path="/mtaaloop-gas-station" element={<MtaaLoopGasStation />} />
+            <Route path="/mtaaloop-pet-store" element={<MtaaLoopPetStore />} />
+            <Route path="/mtaaloop-bakery" element={<MtaaLoopBakery />} />
+            <Route path="/mtaaloop-greengrocery" element={<MtaaLoopGreengrocery />} />
+            <Route path="/mtaaloop-tailor" element={<MtaaLoopTailor />} />
+            <Route path="/mtaaloop-dry-cleaner" element={<MtaaLoopDryCleaner />} />
+            <Route path="/mtaaloop-cybercafe" element={<MtaaLoopCybercafe />} />
+            <Route path="/mtaaloop-mobile-money" element={<MtaaLoopMobileMoney />} />
+            <Route path="/mtaaloop-water-station" element={<MtaaLoopWaterStation />} />
+            <Route path="/mtaaloop-barbershop" element={<MtaaLoopBarbershop />} />
+            <Route path="/mtaaloop-spa" element={<MtaaLoopSpa />} />
+            <Route path="/mtaaloop-dental-clinic" element={<MtaaLoopDentalClinic />} />
+            <Route path="/mtaaloop-optical-shop" element={<MtaaLoopOpticalShop />} />
+            <Route path="/mtaaloop-baby-shop" element={<MtaaLoopBabyShop />} />
+            <Route path="/mtaaloop-boutique" element={<MtaaLoopBoutique />} />
+            <Route path="/mtaaloop-furniture-store" element={<MtaaLoopFurnitureStore />} />
+            <Route path="/mtaaloop-plumber" element={<MtaaLoopPlumber />} />
+            <Route path="/mtaaloop-electrician" element={<MtaaLoopElectrician />} />
+            <Route path="/mtaaloop-mechanic" element={<MtaaLoopMechanic />} />
+            <Route path="/mtaaloop-tutor" element={<MtaaLoopTutor />} />
+            <Route path="/mtaaloop-daycare" element={<MtaaLoopDaycare />} />
+            <Route path="/mtaaloop-caterer" element={<MtaaLoopCaterer />} />
+            <Route path="/mtaaloop-florist" element={<MtaaLoopFlorist />} />
+            <Route path="/mtaaloop-courier" element={<MtaaLoopCourier />} />
+            <Route path="/mtaaloop-locksmith" element={<MtaaLoopLocksmith />} />
+            <Route path="/mtaaloop-pest-control" element={<MtaaLoopPestControl />} />
+            <Route path="/mtaaloop-cleaning-service" element={<MtaaLoopCleaningService />} />
+            <Route path="/mtaaloop-event-planner" element={<MtaaLoopEventPlanner />} />
             <Route path="/cart" element={
               <ProtectedRoute>
                 <Cart />

@@ -1,0 +1,207 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ArrowLeft, ShoppingCart, Search, Plus, Minus, Star, Monitor, Wifi, Clock } from "lucide-react";
+import { toast } from "sonner";
+
+const mockServices = [
+  { id: 1, name: "Internet Browsing (1hr)", description: "High-speed fiber internet", price: 50, category: "Internet", brand: "Standard", stock: 20, image: "🌐", rating: 4.7, reviews: 567 },
+  { id: 2, name: "Gaming Session (1hr)", description: "Gaming PC with latest games", price: 150, category: "Gaming", brand: "Premium", stock: 10, image: "🎮", rating: 4.8, reviews: 456 },
+  { id: 3, name: "Printing B&W (per page)", description: "Black & white document printing", price: 10, category: "Printing", brand: "Standard", stock: 1000, image: "🖨️", rating: 4.5, reviews: 789 },
+  { id: 4, name: "Printing Color (per page)", description: "Full color document printing", price: 30, category: "Printing", brand: "Standard", stock: 500, image: "🖨️", rating: 4.6, reviews: 567 },
+  { id: 5, name: "Photocopy B&W (per page)", description: "Quick document copying", price: 5, category: "Printing", brand: "Standard", stock: 2000, image: "📄", rating: 4.5, reviews: 890 },
+  { id: 6, name: "Scanning (per page)", description: "High-res document scanning", price: 20, category: "Services", brand: "Standard", stock: 500, image: "📑", rating: 4.6, reviews: 345 },
+  { id: 7, name: "CV/Resume Typing", description: "Professional CV formatting", price: 500, category: "Typing", brand: "Premium", stock: 50, image: "📝", rating: 4.8, reviews: 234 },
+  { id: 8, name: "Document Typing (per page)", description: "General document typing", price: 100, category: "Typing", brand: "Standard", stock: 100, image: "⌨️", rating: 4.6, reviews: 345 },
+  { id: 9, name: "Passport Photo (4 pcs)", description: "Digital passport photos", price: 200, category: "Photography", brand: "Standard", stock: 200, image: "📷", rating: 4.7, reviews: 456 },
+  { id: 10, name: "Lamination A4", description: "Document lamination", price: 50, category: "Services", brand: "Standard", stock: 300, image: "📃", rating: 4.5, reviews: 234 },
+  { id: 11, name: "Binding (Spiral)", description: "Document spiral binding", price: 100, category: "Services", brand: "Standard", stock: 200, image: "📚", rating: 4.6, reviews: 178 },
+  { id: 12, name: "USB Flash Drive 8GB", description: "Brand new flash drive", price: 500, category: "Accessories", brand: "Kingston", stock: 30, image: "💾", rating: 4.4, reviews: 156 }
+];
+
+const MtaaLoopCybercafe = () => {
+  const [services] = useState(mockServices);
+  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [cartItems, setCartItems] = useState<any[]>([]);
+
+  const categories = ["All", "Internet", "Gaming", "Printing", "Typing", "Services", "Photography", "Accessories"];
+
+  const filteredServices = services.filter(service => {
+    const matchesCategory = selectedCategory === "All" || service.category === selectedCategory;
+    const matchesSearch = service.name.toLowerCase().includes(searchTerm.toLowerCase());
+    return matchesCategory && matchesSearch;
+  });
+
+  const addToCart = (service: any) => {
+    const existingItem = cartItems.find(item => item.id === service.id);
+    if (existingItem) {
+      setCartItems(cartItems.map(item => item.id === service.id ? { ...item, quantity: item.quantity + 1 } : item));
+    } else {
+      setCartItems([...cartItems, { ...service, quantity: 1 }]);
+    }
+    toast.success(`${service.name} added`);
+  };
+
+  const updateQuantity = (serviceId: number, newQuantity: number) => {
+    if (newQuantity === 0) {
+      setCartItems(cartItems.filter(item => item.id !== serviceId));
+    } else {
+      setCartItems(cartItems.map(item => item.id === serviceId ? { ...item, quantity: newQuantity } : item));
+    }
+  };
+
+  const getTotalItems = () => cartItems.reduce((sum, item) => sum + item.quantity, 0);
+  const getTotalPrice = () => cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <div className="container mx-auto px-4 py-8">
+        <header className="bg-gradient-to-r from-slate-700 to-gray-600 text-white rounded-lg p-6 mb-8">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <Link to="/compliance"><Button variant="ghost" size="icon" className="text-white hover:bg-white/20"><ArrowLeft className="h-6 w-6" /></Button></Link>
+              <div>
+                <h1 className="text-3xl font-bold flex items-center gap-2">MtaaLoop Cybercafé <Monitor className="w-8 h-8" /></h1>
+                <p className="text-gray-300">Internet, printing & document services</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-4">
+              <div className="text-right">
+                <div className="text-2xl font-bold">KSh {getTotalPrice().toLocaleString()}</div>
+              </div>
+              <Button className="bg-white text-slate-700 hover:bg-gray-100"><ShoppingCart className="w-4 h-4 mr-2" />Order ({getTotalItems()})</Button>
+            </div>
+          </div>
+        </header>
+
+        <Tabs defaultValue="services" className="space-y-6">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="services">Services</TabsTrigger>
+            <TabsTrigger value="cart">Order ({getTotalItems()})</TabsTrigger>
+            <TabsTrigger value="info">Facility Info</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="services" className="space-y-6">
+            <div className="flex flex-col md:flex-row gap-4">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+                <Input type="text" placeholder="Search services..." className="pl-10" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+              </div>
+              <select className="border rounded-md px-3 py-2" value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)}>
+                {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
+              </select>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              {filteredServices.map((service) => {
+                const cartItem = cartItems.find(item => item.id === service.id);
+                const quantity = cartItem?.quantity || 0;
+                return (
+                  <Card key={service.id} className="hover:shadow-lg transition-shadow">
+                    <CardHeader className="pb-3">
+                      <div className="flex justify-between items-start mb-2">
+                        <div className="text-4xl">{service.image}</div>
+                        <Badge variant="secondary" className="text-xs">{service.category}</Badge>
+                      </div>
+                      <CardTitle className="text-lg leading-tight">{service.name}</CardTitle>
+                      <p className="text-sm text-muted-foreground">{service.description}</p>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-3">
+                        <div className="flex items-center gap-1 text-sm">
+                          <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                          <span className="font-medium">{service.rating}</span>
+                          <span className="text-muted-foreground">({service.reviews})</span>
+                        </div>
+                        <div className="text-2xl font-bold text-slate-700">KSh {service.price.toLocaleString()}</div>
+                        {quantity > 0 ? (
+                          <div className="flex items-center gap-2">
+                            <Button size="sm" variant="outline" onClick={() => updateQuantity(service.id, quantity - 1)}><Minus className="w-4 h-4" /></Button>
+                            <span className="font-medium min-w-8 text-center">{quantity}</span>
+                            <Button size="sm" variant="outline" onClick={() => updateQuantity(service.id, quantity + 1)}><Plus className="w-4 h-4" /></Button>
+                          </div>
+                        ) : (
+                          <Button className="w-full bg-slate-700 hover:bg-slate-800" onClick={() => addToCart(service)}>Add to Order</Button>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </TabsContent>
+
+          <TabsContent value="cart" className="space-y-6">
+            <h2 className="text-2xl font-bold">Your Order</h2>
+            {cartItems.length === 0 ? (
+              <Card><CardContent className="p-8 text-center"><Monitor className="w-16 h-16 text-gray-400 mx-auto mb-4" /><h3 className="text-lg font-medium">No services selected</h3></CardContent></Card>
+            ) : (
+              <div className="space-y-4">
+                {cartItems.map((item) => (
+                  <Card key={item.id}><CardContent className="p-4">
+                    <div className="flex justify-between items-start">
+                      <div className="flex gap-4">
+                        <div className="text-3xl">{item.image}</div>
+                        <div><h3 className="font-semibold">{item.name}</h3><p className="text-sm font-medium">KSh {item.price.toLocaleString()} each</p></div>
+                      </div>
+                      <div className="text-right">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Button size="sm" variant="outline" onClick={() => updateQuantity(item.id, item.quantity - 1)}><Minus className="w-4 h-4" /></Button>
+                          <span className="font-medium">{item.quantity}</span>
+                          <Button size="sm" variant="outline" onClick={() => updateQuantity(item.id, item.quantity + 1)}><Plus className="w-4 h-4" /></Button>
+                        </div>
+                        <div className="font-bold">KSh {(item.price * item.quantity).toLocaleString()}</div>
+                      </div>
+                    </div>
+                  </CardContent></Card>
+                ))}
+                <Card className="bg-slate-100"><CardContent className="p-6">
+                  <div className="flex justify-between font-bold text-lg"><span>Total</span><span>KSh {getTotalPrice().toLocaleString()}</span></div>
+                  <Button className="w-full mt-4 bg-slate-700 hover:bg-slate-800" size="lg">Pay Now</Button>
+                </CardContent></Card>
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="info" className="space-y-6">
+            <h2 className="text-2xl font-bold">Facility Information</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <Card><CardHeader><CardTitle className="flex items-center gap-2"><Wifi className="w-5 h-5" />Internet Speed</CardTitle></CardHeader>
+                <CardContent><ul className="space-y-2 text-sm">
+                  <li className="flex justify-between"><span>Download Speed</span><span>100 Mbps</span></li>
+                  <li className="flex justify-between"><span>Upload Speed</span><span>50 Mbps</span></li>
+                  <li className="flex justify-between"><span>WiFi Available</span><span>Yes (Free with service)</span></li>
+                </ul></CardContent>
+              </Card>
+              <Card><CardHeader><CardTitle className="flex items-center gap-2"><Clock className="w-5 h-5" />Operating Hours</CardTitle></CardHeader>
+                <CardContent><div className="space-y-2 text-sm">
+                  <div className="flex justify-between"><span>Mon - Sat</span><span>7:00 AM - 10:00 PM</span></div>
+                  <div className="flex justify-between"><span>Sunday</span><span>9:00 AM - 8:00 PM</span></div>
+                </div></CardContent>
+              </Card>
+              <Card className="md:col-span-2"><CardHeader><CardTitle>Available Equipment</CardTitle></CardHeader>
+                <CardContent><ul className="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
+                  <li>✓ 20 Desktop PCs</li>
+                  <li>✓ 5 Gaming Stations</li>
+                  <li>✓ 2 High-speed Printers</li>
+                  <li>✓ 1 Large Format Printer</li>
+                  <li>✓ Scanner & Copier</li>
+                  <li>✓ Laminator</li>
+                  <li>✓ Binding Machine</li>
+                  <li>✓ Photo Printer</li>
+                </ul></CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+        </Tabs>
+      </div>
+    </div>
+  );
+};
+
+export default MtaaLoopCybercafe;
