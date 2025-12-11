@@ -93,9 +93,15 @@ export const Footer = () => {
             <a href="#" className="hover:text-blue-300 transition-colors">Cookie Policy</a>
           </div>
           <p>© 2025 MtaaLoop. All rights reserved.</p>
-          <div className="mt-4">
-            <Link 
-              to="/admin/login" 
+          <div className="mt-4 flex gap-4">
+            <Link
+              to="/compliance"
+              className="text-xs text-gray-400 hover:text-white transition-colors"
+            >
+              Compliance Portal →
+            </Link>
+            <Link
+              to="/admin/login"
               className="text-xs text-gray-400 hover:text-white transition-colors"
             >
               Admin Portal →
