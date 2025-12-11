@@ -102,6 +102,7 @@ const RegistrationSteps = ({ onComplete }: { onComplete: () => void }) => {
   const [locationDetecting, setLocationDetecting] = useState(false);
   const [locationDetected, setLocationDetected] = useState(false);
   const geolocation = useGeolocation();
+  const { toast } = useToast();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -133,37 +134,37 @@ const RegistrationSteps = ({ onComplete }: { onComplete: () => void }) => {
     switch (step) {
       case 1:
         if (!formData.name.trim()) {
-          toast.error('Please enter your name');
+          console.error('Please enter your name');
           return false;
         }
         if (!formData.email.trim() || !formData.email.includes('@')) {
-          toast.error('Please enter a valid email');
+          console.error('Please enter a valid email');
           return false;
         }
         if (!formData.password || formData.password.length < 6) {
-          toast.error('Password must be at least 6 characters');
+          console.error('Password must be at least 6 characters');
           return false;
         }
         if (!formData.age || parseInt(formData.age) < 18) {
-          toast.error('You must be 18+ to use MtaaLoop');
+          console.error('You must be 18+ to use MtaaLoop');
           return false;
         }
         return true;
       case 2:
         if (!formData.estate.trim()) {
-          toast.error('Please enter your estate/apartment name');
+          console.error('Please enter your estate/apartment name');
           return false;
         }
         return true;
       case 3:
         if (formData.interests.length < 3) {
-          toast.error('Please select at least 3 interests');
+          console.error('Please select at least 3 interests');
           return false;
         }
         return true;
       case 4:
         if (!formData.termsAccepted) {
-          toast.error('Please accept the terms and conditions');
+          console.error('Please accept the terms and conditions');
           return false;
         }
         return true;
@@ -197,15 +198,15 @@ const RegistrationSteps = ({ onComplete }: { onComplete: () => void }) => {
 
       if (authError) {
         if (authError.message.includes('already registered')) {
-          toast.error('This email is already registered. Please log in instead.');
+          console.error('This email is already registered. Please log in instead.');
         } else {
-          toast.error(authError.message);
+          console.error('Authentication error:', authError.message);
         }
         return;
       }
 
       if (!authData.user) {
-        toast.error('Registration failed. Please try again.');
+        console.error('Registration failed. Please try again.');
         return;
       }
 
@@ -232,15 +233,15 @@ const RegistrationSteps = ({ onComplete }: { onComplete: () => void }) => {
 
       if (profileError) {
         console.error('Profile creation error:', profileError);
-        toast.error('Failed to create profile. Please try again.');
+        console.error('Failed to create profile. Please try again.');
         return;
       }
 
-      toast.success('Welcome to MtaaLoop! 🎉');
+      console.log('Welcome to MtaaLoop! 🎉');
       onComplete();
     } catch (error) {
       console.error('Registration error:', error);
-      toast.error('An error occurred. Please try again.');
+      console.error('An error occurred. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -430,20 +431,20 @@ const RegistrationSteps = ({ onComplete }: { onComplete: () => void }) => {
                 setLocationDetected(false);
                 try {
                   const coords = await geolocation.getCurrentPosition();
-                  toast.info('🛰️ Pinging satellites...', { duration: 2000 });
-                  
+                  console.log('🛰️ Pinging satellites...');
+
                   const location = await detectLocation(coords.latitude, coords.longitude);
-                  
+
                   setFormData(prev => ({
                     ...prev,
                     estate: location.estate,
                     neighborhood: location.neighborhood,
                   }));
-                  
+
                   setLocationDetected(true);
-                  toast.success(`📍 Found you at ${location.estate}! ${location.confidence === 'high' ? '🎯' : '📌'}`);
+                  console.log(`📍 Found you at ${location.estate}! ${location.confidence === 'high' ? '🎯' : '📌'}`);
                 } catch (error: any) {
-                  toast.error(error.message || 'Could not detect location 😢');
+                  console.error(error.message || 'Could not detect location 😢');
                 } finally {
                   setLocationDetecting(false);
                 }
