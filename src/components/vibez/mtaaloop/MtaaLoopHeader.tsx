@@ -5,7 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 
-const MtaaLoopHeader = () => {
+const MtaaLoopHeader = ({ showBackArrow = true }: { showBackArrow?: boolean }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -51,8 +51,10 @@ const MtaaLoopHeader = () => {
       .eq('user_id', userId)
       .maybeSingle();
     
-    if (data) {
+    if (data && data.name) {
       setUserName(data.name.split(' ')[0]);
+    } else {
+      setUserName(null);
     }
   };
 
@@ -79,9 +81,11 @@ const MtaaLoopHeader = () => {
           {/* Left side */}
           <div className="flex items-center gap-4">
             {/* Back Arrow */}
+            {showBackArrow && (
             <Link to="/" className="flex items-center text-muted-foreground hover:text-foreground transition-colors">
               <ArrowLeft className="w-6 h-6" />
             </Link>
+          )}
 
             {/* Logo */}
             <Link to="/vibez/mtaaloop" className="flex items-center gap-2 ml-4">

@@ -1,5 +1,6 @@
 
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -96,6 +97,7 @@ interface RegistrationStepsProps {
 }
 
 const RegistrationSteps = ({ onComplete }: { onComplete: () => void }) => {
+  const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -134,37 +136,37 @@ const RegistrationSteps = ({ onComplete }: { onComplete: () => void }) => {
     switch (step) {
       case 1:
         if (!formData.name.trim()) {
-          console.error('Please enter your name');
+          toast({ title: "Error", description: "Please enter your name", variant: "destructive" });
           return false;
         }
         if (!formData.email.trim() || !formData.email.includes('@')) {
-          console.error('Please enter a valid email');
+          toast({ title: "Error", description: "Please enter a valid email", variant: "destructive" });
           return false;
         }
         if (!formData.password || formData.password.length < 6) {
-          console.error('Password must be at least 6 characters');
+          toast({ title: "Error", description: "Password must be at least 6 characters", variant: "destructive" });
           return false;
         }
         if (!formData.age || parseInt(formData.age) < 18) {
-          console.error('You must be 18+ to use MtaaLoop');
+          toast({ title: "Error", description: "You must be 18+ to use MtaaLoop", variant: "destructive" });
           return false;
         }
         return true;
       case 2:
         if (!formData.estate.trim()) {
-          console.error('Please enter your estate/apartment name');
+          toast({ title: "Error", description: "Please enter your estate/apartment name", variant: "destructive" });
           return false;
         }
         return true;
       case 3:
         if (formData.interests.length < 3) {
-          console.error('Please select at least 3 interests');
+          toast({ title: "Error", description: "Please select at least 3 interests", variant: "destructive" });
           return false;
         }
         return true;
       case 4:
         if (!formData.termsAccepted) {
-          console.error('Please accept the terms and conditions');
+          toast({ title: "Error", description: "Please accept the terms and conditions", variant: "destructive" });
           return false;
         }
         return true;
@@ -198,15 +200,27 @@ const RegistrationSteps = ({ onComplete }: { onComplete: () => void }) => {
 
       if (authError) {
         if (authError.message.includes('already registered')) {
-          console.error('This email is already registered. Please log in instead.');
+          toast({ 
+            title: "Email Already Registered", 
+            description: "This email is already registered. Please log in instead.", 
+            variant: "destructive" 
+          });
         } else {
-          console.error('Authentication error:', authError.message);
+          toast({ 
+            title: "Authentication Error", 
+            description: authError.message, 
+            variant: "destructive" 
+          });
         }
         return;
       }
 
       if (!authData.user) {
-        console.error('Registration failed. Please try again.');
+        toast({ 
+          title: "Registration Failed", 
+          description: "Registration failed. Please try again.", 
+          variant: "destructive" 
+        });
         return;
       }
 
@@ -215,7 +229,7 @@ const RegistrationSteps = ({ onComplete }: { onComplete: () => void }) => {
         .from('mtaaloop_profiles')
         .insert({
           user_id: authData.user.id,
-          name: formData.name.trim(),
+          full_name: formData.name.trim(),
           email: formData.email.trim(),
           phone: formData.phone.trim() || null,
           estate: formData.estate.trim(),
@@ -226,22 +240,36 @@ const RegistrationSteps = ({ onComplete }: { onComplete: () => void }) => {
           bio: formData.bio.trim() || null,
           interests: formData.interests,
           video_enabled: formData.videoEnabled,
-          text_only: formData.textOnly,
-          is_online: true,
-          last_seen_at: new Date().toISOString()
+          text_only: formData.textOnly
+          // is_online and last_seen_at have default values in the database
         });
 
       if (profileError) {
         console.error('Profile creation error:', profileError);
-        console.error('Failed to create profile. Please try again.');
+        toast({ 
+          title: "Profile Creation Failed", 
+          description: "Failed to create profile. Please try again.", 
+          variant: "destructive" 
+        });
         return;
       }
 
-      console.log('Welcome to MtaaLoop! 🎉');
-      onComplete();
+      toast({ 
+        title: "Welcome to MtaaLoop! 🎉", 
+        description: "Your account has been created successfully. Redirecting to dashboard...",
+      });
+      
+      // Give the user time to see the success message before redirecting
+      setTimeout(() => {
+        onComplete();
+      }, 1500);
     } catch (error) {
       console.error('Registration error:', error);
-      console.error('An error occurred. Please try again.');
+      toast({ 
+        title: "Registration Error", 
+        description: "An error occurred. Please try again.", 
+        variant: "destructive" 
+      });
     } finally {
       setLoading(false);
     }
@@ -250,6 +278,8 @@ const RegistrationSteps = ({ onComplete }: { onComplete: () => void }) => {
   const handleBack = () => {
     if (currentStep > 1) {
       setCurrentStep(currentStep - 1);
+    } else {
+      navigate(-1);
     }
   };
 
@@ -625,16 +655,14 @@ const RegistrationSteps = ({ onComplete }: { onComplete: () => void }) => {
 
       {/* Navigation Buttons */}
       <div className="mt-8 flex gap-4">
-        {currentStep > 1 && (
-          <Button
-            variant="outline"
-            onClick={handleBack}
-            className="flex-1"
-            disabled={loading}
-          >
-            Back
-          </Button>
-        )}
+        <Button
+          variant="outline"
+          onClick={handleBack}
+          className="flex-1"
+          disabled={loading}
+        >
+          Back
+        </Button>
         <Button
           onClick={handleNext}
           className="flex-1 bg-mtaaloop-coral text-mtaaloop-coral-foreground hover:bg-mtaaloop-coral/90"
