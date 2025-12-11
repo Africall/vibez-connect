@@ -1,15 +1,19 @@
-import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Mic, MicOff, Video, VideoOff, MessageSquare, SkipForward, X, AlertTriangle, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import VideoChat from '../../components/vibez/mtaaloop/VideoChat';
 import ChatSidebar from '../../components/vibez/mtaaloop/ChatSidebar';
 import ReportModal from '../../components/vibez/mtaaloop/ReportModal';
+import RandomMatcher from '../../components/vibez/mtaaloop/RandomMatcher';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/hooks/useAuth';
+import useWebRTC from '@/hooks/useWebRTC';
 
 const MtaaLoopChat = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { user } = useAuth();
   const [isMatching, setIsMatching] = useState(true);
   const [isMuted, setIsMuted] = useState(false);
   const [isVideoOff, setIsVideoOff] = useState(false);
@@ -17,25 +21,98 @@ const MtaaLoopChat = () => {
   const [showReport, setShowReport] = useState(false);
   const [timeRemaining, setTimeRemaining] = useState(600); // 10 minutes in seconds
   const [matchedUser, setMatchedUser] = useState<any>(null);
+  const [currentMatchId, setCurrentMatchId] = useState<string | null>(null);
+  const matcherRef = useRef<any>(null);
+
+  const { localStream, remoteStream, startCall, answerCall, hangup, initLocalStream } = useWebRTC(user?.id || null);
 
   useEffect(() => {
-    // Simulate matching process
-    const matchTimeout = setTimeout(() => {
-      setIsMatching(false);
+    // Initialize local stream when component mounts
+    if (user) {
+      initLocalStream().catch(err => {
+        console.error('Failed to initialize local stream:', err);
+        toast({
+          title: "Camera access denied",
+          description: "Please allow camera access to use video chat",
+          variant: "destructive"
+        });
+      });
+    }
+    
+    return () => {
+      hangup();
+    };
+  }, [user]);
+
+  // Handle mute toggle - control audio track
+  useEffect(() => {
+    if (localStream) {
+      const audioTrack = localStream.getAudioTracks()[0];
+      if (audioTrack) {
+        audioTrack.enabled = !isMuted;
+      }
+    }
+  }, [isMuted, localStream]);
+
+  const handleMatched = async (matchId: string) => {
+    setCurrentMatchId(matchId);
+    setIsMatching(false);
+
+    try {
+      // Fetch match details to determine role
+      const { data: matchRecords, error } = await supabase
+        .from('matches')
+        .select('*')
+        .eq('match_id', matchId);
+      if (error) {
+        console.error('Failed to fetch match:', error);
+        setIsMatching(true); // reset to allow retry
+        return;
+      }
+      const myRecord = matchRecords.find(r => r.initiator_user_id === user?.id || r.peer_user_id === user?.id);
+      if (!myRecord) {
+        console.error('No match record for user');
+        setIsMatching(true);
+        return;
+      }
+      const isInitiator = myRecord.initiator_user_id === user?.id;
+
+      if (isInitiator) {
+        await startCall(matchId);
+      } else {
+        await answerCall(matchId);
+      }
+
+      // Simulate matched user data (in production, fetch from database)
+      // Note: Final implementation should fetch actual user profile
       setMatchedUser({
-        name: "John",
+        name: "Neighbor",
         age: 28,
         interests: ["Sports", "Music"],
         estate: "Tsavo Apartments"
       });
+
       toast({
         title: "Match found!",
         description: "Say hi to your neighbor 👋"
       });
-    }, 3000);
+    } catch (err) {
+      console.error('Failed to start call:', err);
+      setIsMatching(true); // allow retry
+      toast({
+        title: "Connection failed",
+        description: "Could not establish connection. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
 
-    return () => clearTimeout(matchTimeout);
-  }, []);
+  useEffect(() => {
+    // Auto-start matching when component mounts
+    if (matcherRef.current && isMatching) {
+      matcherRef.current.startSearch();
+    }
+  }, [isMatching]);
 
   useEffect(() => {
     if (!isMatching && timeRemaining > 0) {
@@ -54,25 +131,29 @@ const MtaaLoopChat = () => {
   };
 
   const handleNext = () => {
+    // Disconnect from current call
+    hangup();
+    
     toast({
       title: "Finding another neighbor...",
-      description: "Next match coming soon"
+      description: "Looking for your next match"
     });
+    
+    // Reset state and start new search
+    setMatchedUser(null);
+    setCurrentMatchId(null);
     setIsMatching(true);
     setTimeRemaining(600);
-    // Simulate next match
-    setTimeout(() => {
-      setIsMatching(false);
-      setMatchedUser({
-        name: "Sarah",
-        age: 25,
-        interests: ["Fitness", "Tech"],
-        estate: "Tsavo Apartments"
-      });
-    }, 2000);
+    
+    // RandomMatcher will automatically start searching again via useEffect
   };
 
   const handleEnd = () => {
+    // Clean up connections before leaving
+    hangup();
+    if (matcherRef.current) {
+      matcherRef.current.stopSearch();
+    }
     navigate('/vibez/mtaaloop/dashboard');
   };
 
@@ -93,10 +174,22 @@ const MtaaLoopChat = () => {
           <div className="w-24 h-24 bg-gradient-to-br from-mtaaloop-coral to-mtaaloop-teal rounded-full animate-pulse mx-auto mb-6"></div>
           <h2 className="text-3xl font-bold text-foreground mb-2">Finding a neighbor...</h2>
           <p className="text-muted-foreground text-lg">Looking for someone nearby who matches your preferences</p>
+          
+          {/* Hidden RandomMatcher that handles the actual matching logic */}
+          <div className="hidden">
+            <RandomMatcher ref={matcherRef} onMatched={handleMatched} />
+          </div>
+          
           <Button
             variant="ghost"
             className="mt-6"
-            onClick={() => navigate('/vibez/mtaaloop/dashboard')}
+            onClick={() => {
+              if (matcherRef.current) {
+                matcherRef.current.stopSearch();
+              }
+              hangup();
+              navigate('/vibez/mtaaloop/dashboard');
+            }}
           >
             Cancel
           </Button>
@@ -137,8 +230,10 @@ const MtaaLoopChat = () => {
           {/* Main Video */}
           <div className="lg:col-span-2">
             <VideoChat 
-              isVideoOff={isVideoOff}
-              isMuted={isMuted}
+              localStream={localStream}
+              remoteStream={remoteStream}
+              isLocalVideoOff={isVideoOff}
+              matchedUser={matchedUser}
             />
           </div>
 

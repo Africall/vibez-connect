@@ -453,8 +453,8 @@ const MtaaLoopProfile = () => {
                     try {
                       const coords = await geolocation.getCurrentPosition();
                       toast.info('🛰️ Vibing with satellites...', { duration: 2000 });
-                      
-                      const location = await detectLocation(coords.latitude, coords.longitude);
+
+                      const location = await detectLocation(coords.coords.latitude, coords.coords.longitude);
                       
                       // Update profile with new location
                       const { error } = await supabase

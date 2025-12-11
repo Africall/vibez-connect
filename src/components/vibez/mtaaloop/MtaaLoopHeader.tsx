@@ -84,7 +84,7 @@ const MtaaLoopHeader = () => {
             </Link>
 
             {/* Logo */}
-            <Link to="/mtaaloop" className="flex items-center gap-2 ml-4">
+            <Link to="/vibez/mtaaloop" className="flex items-center gap-2 ml-4">
               <span className="text-xl font-bold bg-gradient-to-r from-mtaaloop-coral to-mtaaloop-teal bg-clip-text text-transparent">
                 🏘️ MtaaLoop
               </span>
@@ -96,9 +96,9 @@ const MtaaLoopHeader = () => {
             {isLoggedIn ? (
               <>
                 <Link 
-                  to="/mtaaloop/dashboard" 
+                  to="/vibez/mtaaloop/dashboard" 
                   className={`flex items-center gap-1 font-medium transition-colors ${
-                    isActive('/mtaaloop/dashboard') 
+                    isActive('/vibez/mtaaloop/dashboard') 
                       ? 'text-mtaaloop-coral' 
                       : 'text-muted-foreground hover:text-foreground'
                   }`}
@@ -107,9 +107,9 @@ const MtaaLoopHeader = () => {
                   Dashboard
                 </Link>
                 <Link 
-                  to="/mtaaloop/chat" 
+                  to="/vibez/mtaaloop/chat" 
                   className={`flex items-center gap-1 font-medium transition-colors ${
-                    isActive('/mtaaloop/chat') 
+                    isActive('/vibez/mtaaloop/chat') 
                       ? 'text-mtaaloop-coral' 
                       : 'text-muted-foreground hover:text-foreground'
                   }`}
@@ -122,16 +122,16 @@ const MtaaLoopHeader = () => {
                   <span className="absolute top-1 right-1 w-2 h-2 bg-mtaaloop-notification rounded-full"></span>
                 </button>
                 <Link 
-                  to="/mtaaloop/profile"
+                  to="/vibez/mtaaloop/profile"
                   className="p-2 text-muted-foreground hover:text-foreground transition-colors"
                 >
                   <User className="w-5 h-5" />
                 </Link>
                 {isAdmin && (
                   <Link 
-                    to="/mtaaloop/admin"
+                    to="/vibez/mtaaloop/admin"
                     className={`flex items-center gap-1 font-medium transition-colors ${
-                      isActive('/mtaaloop/admin') 
+                      isActive('/vibez/mtaaloop/admin') 
                         ? 'text-mtaaloop-coral' 
                         : 'text-muted-foreground hover:text-foreground'
                     }`}
@@ -153,12 +153,12 @@ const MtaaLoopHeader = () => {
               </>
             ) : (
               <>
-                <Link to="/mtaaloop/login">
+                <Link to="/vibez/mtaaloop/login">
                   <Button variant="ghost" className="text-foreground">
                     Log In
                   </Button>
                 </Link>
-                <Link to="/mtaaloop/register">
+                <Link to="/vibez/mtaaloop/register">
                   <Button className="bg-gradient-to-r from-mtaaloop-coral to-mtaaloop-teal text-white hover:opacity-90">
                     Get Started
                   </Button>
@@ -183,21 +183,21 @@ const MtaaLoopHeader = () => {
               {isLoggedIn ? (
                 <>
                   <Link 
-                    to="/mtaaloop/dashboard" 
+                    to="/vibez/mtaaloop/dashboard" 
                     className="block px-4 py-2 text-foreground hover:bg-muted rounded-lg"
                     onClick={() => setIsMenuOpen(false)}
                   >
                     🏠 Dashboard
                   </Link>
                   <Link 
-                    to="/mtaaloop/chat" 
+                    to="/vibez/mtaaloop/chat" 
                     className="block px-4 py-2 text-foreground hover:bg-muted rounded-lg"
                     onClick={() => setIsMenuOpen(false)}
                   >
                     💬 Chat
                   </Link>
                   <Link 
-                    to="/mtaaloop/profile" 
+                    to="/vibez/mtaaloop/profile" 
                     className="block px-4 py-2 text-foreground hover:bg-muted rounded-lg"
                     onClick={() => setIsMenuOpen(false)}
                   >
@@ -205,7 +205,7 @@ const MtaaLoopHeader = () => {
                   </Link>
                   {isAdmin && (
                     <Link 
-                      to="/mtaaloop/admin" 
+                      to="/vibez/mtaaloop/admin" 
                       className="block px-4 py-2 text-foreground hover:bg-muted rounded-lg"
                       onClick={() => setIsMenuOpen(false)}
                     >
@@ -225,14 +225,14 @@ const MtaaLoopHeader = () => {
               ) : (
                 <>
                   <Link 
-                    to="/mtaaloop/login" 
+                    to="/vibez/mtaaloop/login" 
                     className="block px-4 py-2 text-foreground hover:bg-muted rounded-lg"
                     onClick={() => setIsMenuOpen(false)}
                   >
                     Log In
                   </Link>
                   <Link 
-                    to="/mtaaloop/register" 
+                    to="/vibez/mtaaloop/register" 
                     className="block px-4 py-2 bg-gradient-to-r from-mtaaloop-coral to-mtaaloop-teal text-white rounded-lg text-center"
                     onClick={() => setIsMenuOpen(false)}
                   >

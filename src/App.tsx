@@ -159,6 +159,7 @@ import VibezMtaaLoopRegister from "./pages/vibez/MtaaLoopRegister";
 import VibezMtaaLoopLogin from "./pages/vibez/MtaaLoopLogin";
 import VibezMtaaLoopDashboard from "./pages/vibez/MtaaLoopDashboard";
 import VibezMtaaLoopChat from "./pages/vibez/MtaaLoopChat";
+import VibezMtaaLoopProfile from "./pages/vibez/MtaaLoopProfile";
 
 const queryClient = new QueryClient();
 
@@ -569,6 +570,7 @@ const App = () => (
             <Route path="/vibez/mtaaloop/login" element={<VibezMtaaLoopLogin />} />
             <Route path="/vibez/mtaaloop/dashboard" element={<VibezMtaaLoopDashboard />} />
             <Route path="/vibez/mtaaloop/chat" element={<VibezMtaaLoopChat />} />
+            <Route path="/vibez/mtaaloop/profile" element={<VibezMtaaLoopProfile />} />
             
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />

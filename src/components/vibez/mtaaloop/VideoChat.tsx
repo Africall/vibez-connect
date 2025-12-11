@@ -2,54 +2,59 @@ import React, { useRef, useEffect } from 'react';
 import { Video, VideoOff } from 'lucide-react';
 
 interface VideoChatProps {
-  isVideoOff: boolean;
-  isMuted: boolean;
+  localStream: MediaStream | null;
+  remoteStream: MediaStream | null;
+  isLocalVideoOff: boolean;
+  matchedUser?: {
+    name: string;
+    age: number;
+    interests: string[];
+  };
 }
 
-const VideoChat: React.FC<VideoChatProps> = ({ isVideoOff, isMuted }) => {
+const VideoChat: React.FC<VideoChatProps> = ({ 
+  localStream, 
+  remoteStream, 
+  isLocalVideoOff,
+  matchedUser 
+}) => {
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
   const localVideoRef = useRef<HTMLVideoElement>(null);
 
+  // Attach local stream to video element
   useEffect(() => {
-    // TODO: Initialize WebRTC connection
-    // This is a placeholder for the actual video chat implementation
-    const initializeVideo = async () => {
-      try {
-        if (!isVideoOff) {
-          const stream = await navigator.mediaDevices.getUserMedia({ 
-            video: true, 
-            audio: !isMuted 
-          });
-          if (localVideoRef.current) {
-            localVideoRef.current.srcObject = stream;
-          }
-        }
-      } catch (error) {
-        console.error('Error accessing media devices:', error);
+    if (localVideoRef.current && localStream) {
+      localVideoRef.current.srcObject = localStream;
+      
+      // Control video track based on isLocalVideoOff
+      const videoTrack = localStream.getVideoTracks()[0];
+      if (videoTrack) {
+        videoTrack.enabled = !isLocalVideoOff;
       }
-    };
+    }
+  }, [localStream, isLocalVideoOff]);
 
-    initializeVideo();
+  // Attach remote stream to video element
+  useEffect(() => {
+    if (remoteVideoRef.current && remoteStream) {
+      remoteVideoRef.current.srcObject = remoteStream;
+    }
+  }, [remoteStream]);
 
-    return () => {
-      // Cleanup: stop all tracks
-      if (localVideoRef.current?.srcObject) {
-        const stream = localVideoRef.current.srcObject as MediaStream;
-        stream.getTracks().forEach(track => track.stop());
-      }
-    };
-  }, [isVideoOff, isMuted]);
+  const hasRemoteVideo = remoteStream && remoteStream.getVideoTracks().length > 0 && remoteStream.getVideoTracks()[0].enabled;
 
   return (
     <div className="space-y-4">
-      {/* Remote Video */}
+      {/* Remote Video - Always shows remote user's video if available */}
       <div className="relative bg-card border border-border rounded-2xl overflow-hidden aspect-video">
-        {isVideoOff ? (
+        {!remoteStream || !hasRemoteVideo ? (
           <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-mtaaloop-coral to-mtaaloop-teal">
             <div className="w-24 h-24 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center mb-4">
               <Video className="w-12 h-12 text-white" />
             </div>
-            <p className="text-white text-lg font-medium">Camera is off</p>
+            <p className="text-white text-lg font-medium">
+              {remoteStream ? "Neighbor's camera is off" : "Connecting..."}
+            </p>
           </div>
         ) : (
           <video
@@ -61,15 +66,17 @@ const VideoChat: React.FC<VideoChatProps> = ({ isVideoOff, isMuted }) => {
         )}
         
         {/* Neighbor Info Overlay */}
-        <div className="absolute bottom-4 left-4 right-4 bg-black/50 backdrop-blur-sm rounded-lg p-3">
-          <p className="text-white font-medium">John, 28</p>
-          <p className="text-white/80 text-sm">Sports, Music</p>
-        </div>
+        {matchedUser && (
+          <div className="absolute bottom-4 left-4 right-4 bg-black/50 backdrop-blur-sm rounded-lg p-3">
+            <p className="text-white font-medium">{matchedUser.name}, {matchedUser.age}</p>
+            <p className="text-white/80 text-sm">{matchedUser.interests.join(", ")}</p>
+          </div>
+        )}
       </div>
 
-      {/* Local Video (Picture-in-Picture) */}
+      {/* Local Video (Picture-in-Picture) - Only controls YOUR video */}
       <div className="relative bg-card border border-border rounded-xl overflow-hidden aspect-video max-w-xs">
-        {isVideoOff ? (
+        {isLocalVideoOff || !localStream ? (
           <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-mtaaloop-teal to-mtaaloop-coral">
             <VideoOff className="w-8 h-8 text-white mb-2" />
             <p className="text-white text-sm font-medium">Your camera is off</p>
