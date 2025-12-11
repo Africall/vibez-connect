@@ -44,7 +44,6 @@ const Signup = () => {
 
     if (error) throw error;
 
-    // ✅ No need to insert into user_roles — trigger handles it
     toast.success("Account created successfully!");
 
     // If you're using email confirmation, this message will be shown

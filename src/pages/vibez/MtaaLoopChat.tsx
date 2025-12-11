@@ -9,6 +9,7 @@ import RandomMatcher from '../../components/vibez/mtaaloop/RandomMatcher';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import useWebRTC from '@/hooks/useWebRTC';
+import { supabase } from '@/integrations/supabase/client';
 
 const MtaaLoopChat = () => {
   const navigate = useNavigate();
@@ -167,39 +168,38 @@ const MtaaLoopChat = () => {
     handleEnd();
   };
 
-  if (isMatching) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-24 h-24 bg-gradient-to-br from-mtaaloop-coral to-mtaaloop-teal rounded-full animate-pulse mx-auto mb-6"></div>
-          <h2 className="text-3xl font-bold text-foreground mb-2">Finding a neighbor...</h2>
-          <p className="text-muted-foreground text-lg">Looking for someone nearby who matches your preferences</p>
-          
-          {/* Hidden RandomMatcher that handles the actual matching logic */}
-          <div className="hidden">
-            <RandomMatcher ref={matcherRef} onMatched={handleMatched} />
-          </div>
-          
-          <Button
-            variant="ghost"
-            className="mt-6"
-            onClick={() => {
-              if (matcherRef.current) {
-                matcherRef.current.stopSearch();
-              }
-              hangup();
-              navigate('/vibez/mtaaloop/dashboard');
-            }}
-          >
-            Cancel
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-screen bg-background">
+      {/* Matching Overlay */}
+      {isMatching && (
+        <div className="absolute inset-0 bg-black/50 flex items-center justify-center z-10">
+          <div className="text-center bg-background/90 p-8 rounded-lg">
+            <div className="w-24 h-24 bg-gradient-to-br from-mtaaloop-coral to-mtaaloop-teal rounded-full animate-pulse mx-auto mb-6"></div>
+            <h2 className="text-3xl font-bold text-foreground mb-2">Finding a neighbor...</h2>
+            <p className="text-muted-foreground text-lg">Looking for someone nearby who matches your preferences</p>
+
+            {/* Hidden RandomMatcher that handles the actual matching logic */}
+            <div className="hidden">
+              <RandomMatcher ref={matcherRef} onMatched={handleMatched} />
+            </div>
+
+            <Button
+              variant="ghost"
+              className="mt-6"
+              onClick={() => {
+                if (matcherRef.current) {
+                  matcherRef.current.stopSearch();
+                }
+                hangup();
+                navigate('/vibez/mtaaloop/dashboard');
+              }}
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* Header */}
       <div className="bg-card border-b border-border px-4 py-3">
         <div className="container mx-auto flex items-center justify-between">
