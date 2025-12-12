@@ -24,9 +24,18 @@ import {
   Users,
   MapPin,
   Phone,
-  Mail
+  Mail,
+  Loader2
 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  useBusinessType,
+  useProductCategories,
+  useProductsServices,
+  useCreateProductService,
+  getBusinessTypeDisplayName,
+  getBusinessTypeDescription
+} from "@/hooks/useManagementData";
 
 const mockServices = [
   {
@@ -110,40 +119,91 @@ const mockFinancials = {
 };
 
 const RestaurantManagement = () => {
-  const [services, setServices] = useState(mockServices);
-  const [orders] = useState(mockOrders);
-  const [financials] = useState(mockFinancials);
+  // Get business type from URL or default to 'restaurant'
+  const businessTypeName = 'restaurant'; // This could come from URL params in a real app
+
+  // Database hooks
+  const { data: businessType, isLoading: businessTypeLoading } = useBusinessType(businessTypeName);
+  const { data: categories = [], isLoading: categoriesLoading } = useProductCategories(businessType?.id);
+  const { data: products = [], isLoading: productsLoading } = useProductsServices(businessType?.id);
+  const createProductMutation = useCreateProductService();
+
   const [isAddServiceOpen, setIsAddServiceOpen] = useState(false);
   const [newService, setNewService] = useState({
     name: "",
     description: "",
     price: "",
     unit: "",
-    category: ""
+    categoryId: ""
   });
 
-  const handleAddService = () => {
-    if (!newService.name || !newService.price || !newService.category) {
+  // Mock data for orders and financials (these would come from separate tables)
+  const mockOrders = [
+    {
+      id: "ORD-001",
+      customer: "John Doe",
+      service: "Lunch Special",
+      quantity: 3,
+      amount: 1800,
+      status: "processing",
+      pickupTime: "2025-01-15 12:00",
+      deliveryTime: "2025-01-15 13:00",
+      address: "River Road, Nairobi"
+    },
+    {
+      id: "ORD-002",
+      customer: "Jane Smith",
+      service: "Family Package",
+      quantity: 5,
+      amount: 4500,
+      status: "ready",
+      pickupTime: "2025-01-14 18:00",
+      deliveryTime: "2025-01-15 19:00",
+      address: "Westlands, Nairobi"
+    }
+  ];
+
+  const mockFinancials = {
+    todayRevenue: 45000,
+    weekRevenue: 285000,
+    monthRevenue: 1150000,
+    pendingPayments: 12000,
+    expenses: 385000,
+    profit: 765000
+  };
+
+  const [orders] = useState(mockOrders);
+  const [financials] = useState(mockFinancials);
+
+  const handleAddService = async () => {
+    if (!newService.name || !newService.price || !newService.categoryId || !businessType) {
       toast.error("Please fill in all required fields");
       return;
     }
 
-    const service = {
-      id: services.length + 1,
-      name: newService.name,
-      description: newService.description,
-      price: parseInt(newService.price),
-      unit: newService.unit,
-      category: newService.category,
-      status: "active",
-      orders: 0,
-      revenue: 0
-    };
+    try {
+      await createProductMutation.mutateAsync({
+        business_type_id: businessType.id,
+        category_id: newService.categoryId,
+        name: newService.name,
+        description: newService.description || "",
+        item_type: "product",
+        base_price: parseFloat(newService.price),
+        unit: newService.unit || "unit",
+        stock_quantity: null, // Restaurant items don't have stock
+        track_inventory: false,
+        requires_booking: false, // Restaurant items don't require booking
+        images: [],
+        is_active: true,
+        is_featured: false,
+        availability_status: "available"
+      });
 
-    setServices([...services, service]);
-    setNewService({ name: "", description: "", price: "", unit: "", category: "" });
-    setIsAddServiceOpen(false);
-    toast.success("Menu item added successfully!");
+      setNewService({ name: "", description: "", price: "", unit: "", categoryId: "" });
+      setIsAddServiceOpen(false);
+    } catch (error) {
+      // Error is handled by the mutation
+    }
   };
 
   const getStatusColor = (status: string) => {
@@ -261,15 +321,16 @@ const RestaurantManagement = () => {
                     </div>
                     <div>
                       <Label htmlFor="category">Category</Label>
-                      <Select value={newService.category} onValueChange={(value) => setNewService({...newService, category: value})}>
+                      <Select value={newService.categoryId} onValueChange={(value) => setNewService({...newService, categoryId: value})}>
                         <SelectTrigger>
                           <SelectValue placeholder="Select category" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="Main Course">Main Course</SelectItem>
-                          <SelectItem value="Local Dishes">Local Dishes</SelectItem>
-                          <SelectItem value="Rice Dishes">Rice Dishes</SelectItem>
-                          <SelectItem value="Beverages">Beverages</SelectItem>
+                          {categories.map((category) => (
+                            <SelectItem key={category.id} value={category.id}>
+                              {category.name}
+                            </SelectItem>
+                          ))}
                         </SelectContent>
                       </Select>
                     </div>
@@ -281,49 +342,61 @@ const RestaurantManagement = () => {
               </Dialog>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {services.map((service) => (
-                <Card key={service.id} className="hover:shadow-lg transition-shadow">
-                  <CardHeader>
-                    <div className="flex justify-between items-start">
-                      <CardTitle className="text-lg">{service.name}</CardTitle>
-                      <Badge variant={service.status === 'active' ? 'default' : 'secondary'}>
-                        {service.status}
-                      </Badge>
-                    </div>
-                    <p className="text-sm text-muted-foreground">{service.description}</p>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-3">
-                      <div className="flex justify-between">
-                        <span className="font-semibold">KSh {service.price}</span>
-                        <span className="text-sm text-muted-foreground">{service.unit}</span>
+            {productsLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="w-6 h-6 animate-spin mr-2" />
+                <span>Loading menu items...</span>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {products.map((product) => (
+                  <Card key={product.id} className="hover:shadow-lg transition-shadow">
+                    <CardHeader>
+                      <div className="flex justify-between items-start">
+                        <CardTitle className="text-lg">{product.name}</CardTitle>
+                        <Badge variant={product.is_active ? 'default' : 'secondary'}>
+                          {product.is_active ? 'active' : 'inactive'}
+                        </Badge>
                       </div>
-                      <div className="grid grid-cols-2 gap-4 text-sm">
-                        <div>
-                          <div className="font-medium">{service.orders}</div>
-                          <div className="text-muted-foreground">Orders</div>
+                      <p className="text-sm text-muted-foreground">{product.description}</p>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-3">
+                        <div className="flex justify-between">
+                          <span className="font-semibold">KSh {product.base_price}</span>
+                          <span className="text-sm text-muted-foreground">{product.unit}</span>
                         </div>
-                        <div>
-                          <div className="font-medium">KSh {service.revenue.toLocaleString()}</div>
-                          <div className="text-muted-foreground">Revenue</div>
+                        <div className="grid grid-cols-2 gap-4 text-sm">
+                          <div>
+                            <div className="font-medium">{product.total_orders}</div>
+                            <div className="text-muted-foreground">Orders</div>
+                          </div>
+                          <div>
+                            <div className="font-medium">KSh {product.total_revenue.toLocaleString()}</div>
+                            <div className="text-muted-foreground">Revenue</div>
+                          </div>
+                        </div>
+                        <div className="flex gap-2">
+                          <Button size="sm" variant="outline" className="flex-1">
+                            <Edit className="w-4 h-4 mr-1" />
+                            Edit
+                          </Button>
+                          <Button size="sm" variant="outline" className="flex-1">
+                            <BarChart3 className="w-4 h-4 mr-1" />
+                            Stats
+                          </Button>
                         </div>
                       </div>
-                      <div className="flex gap-2">
-                        <Button size="sm" variant="outline" className="flex-1">
-                          <Edit className="w-4 h-4 mr-1" />
-                          Edit
-                        </Button>
-                        <Button size="sm" variant="outline" className="flex-1">
-                          <BarChart3 className="w-4 h-4 mr-1" />
-                          Stats
-                        </Button>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+                    </CardContent>
+                  </Card>
+                ))}
+                {products.length === 0 && (
+                  <div className="col-span-full text-center py-8 text-muted-foreground">
+                    No menu items found. Add your first dish to get started!
+                  </div>
+                )}
+              </div>
+            )}
           </TabsContent>
 
           <TabsContent value="orders" className="space-y-6">

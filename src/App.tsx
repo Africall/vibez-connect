@@ -283,46 +283,211 @@ const App = () => (
             <Route path="/mtaaloop-laundromat" element={<MtaaLoopLaundromatCustomer />} />
             
             {/* Management Routes for all businesses */}
-            <Route path="/management/laundry" element={<LaundryManagement />} />
-            <Route path="/management/mart" element={<MartManagement />} />
-            <Route path="/management/liquor-store" element={<LiquorStoreManagement />} />
-            <Route path="/management/pharmacy" element={<PharmacyManagement />} />
-            <Route path="/management/restaurant" element={<RestaurantManagement />} />
-            <Route path="/management/butchery" element={<ButcheryManagement />} />
-            <Route path="/management/hardware" element={<HardwareManagement />} />
-            <Route path="/management/salon" element={<SalonManagement />} />
-            <Route path="/management/gym" element={<GymManagement />} />
-            <Route path="/management/car-wash" element={<CarWashManagement />} />
-            <Route path="/management/electronics" element={<ElectronicsManagement />} />
-            <Route path="/management/stationery" element={<StationeryManagement />} />
-            <Route path="/management/gas-station" element={<GasStationManagement />} />
-            <Route path="/management/pet-store" element={<PetStoreManagement />} />
-            <Route path="/management/bakery" element={<BakeryManagement />} />
-            <Route path="/management/greengrocery" element={<GreengroceryManagement />} />
-            <Route path="/management/tailor" element={<TailorManagement />} />
-            <Route path="/management/dry-cleaner" element={<DryCleanManagement />} />
-            <Route path="/management/cybercafe" element={<CybercafeManagement />} />
-            <Route path="/management/mobile-money" element={<MobileMoneyManagement />} />
-            <Route path="/management/water-station" element={<WaterStationManagement />} />
-            <Route path="/management/barbershop" element={<BarbershopManagement />} />
-            <Route path="/management/spa" element={<SpaManagement />} />
-            <Route path="/management/dental-clinic" element={<DentalClinicManagement />} />
-            <Route path="/management/optical-shop" element={<OpticalShopManagement />} />
-            <Route path="/management/baby-shop" element={<BabyShopManagement />} />
-            <Route path="/management/boutique" element={<BoutiqueManagement />} />
-            <Route path="/management/furniture-store" element={<FurnitureStoreManagement />} />
-            <Route path="/management/plumber" element={<PlumberManagement />} />
-            <Route path="/management/electrician" element={<ElectricianManagement />} />
-            <Route path="/management/mechanic" element={<MechanicManagement />} />
-            <Route path="/management/tutor" element={<TutorManagement />} />
-            <Route path="/management/daycare" element={<DaycareManagement />} />
-            <Route path="/management/caterer" element={<CatererManagement />} />
-            <Route path="/management/florist" element={<FloristManagement />} />
-            <Route path="/management/courier" element={<CourierManagement />} />
-            <Route path="/management/locksmith" element={<LocksmithManagement />} />
-            <Route path="/management/pest-control" element={<PestControlManagement />} />
-            <Route path="/management/cleaning-service" element={<CleaningServiceManagement />} />
-            <Route path="/management/event-planner" element={<EventPlannerManagement />} />
+            <Route path="/management/laundry" element={
+              <ProtectedRoute requiredRole="admin">
+                <LaundryManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/laundromat" element={
+              <ProtectedRoute requiredRole="admin">
+                <LaundryManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/mart" element={
+              <ProtectedRoute requiredRole="admin">
+                <MartManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/liquor-store" element={
+              <ProtectedRoute requiredRole="admin">
+                <LiquorStoreManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/pharmacy" element={
+              <ProtectedRoute requiredRole="admin">
+                <PharmacyManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/restaurant" element={
+              <ProtectedRoute requiredRole="admin">
+                <RestaurantManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/butchery" element={
+              <ProtectedRoute requiredRole="admin">
+                <ButcheryManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/hardware" element={
+              <ProtectedRoute requiredRole="admin">
+                <HardwareManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/salon" element={
+              <ProtectedRoute requiredRole="admin">
+                <SalonManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/gym" element={
+              <ProtectedRoute requiredRole="admin">
+                <GymManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/car-wash" element={
+              <ProtectedRoute requiredRole="admin">
+                <CarWashManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/electronics" element={
+              <ProtectedRoute requiredRole="admin">
+                <ElectronicsManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/stationery" element={
+              <ProtectedRoute requiredRole="admin">
+                <StationeryManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/gas-station" element={
+              <ProtectedRoute requiredRole="admin">
+                <GasStationManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/pet-store" element={
+              <ProtectedRoute requiredRole="admin">
+                <PetStoreManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/bakery" element={
+              <ProtectedRoute requiredRole="admin">
+                <BakeryManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/greengrocery" element={
+              <ProtectedRoute requiredRole="admin">
+                <GreengroceryManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/tailor" element={
+              <ProtectedRoute requiredRole="admin">
+                <TailorManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/dry-cleaner" element={
+              <ProtectedRoute requiredRole="admin">
+                <DryCleanManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/cybercafe" element={
+              <ProtectedRoute requiredRole="admin">
+                <CybercafeManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/mobile-money" element={
+              <ProtectedRoute requiredRole="admin">
+                <MobileMoneyManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/water-station" element={
+              <ProtectedRoute requiredRole="admin">
+                <WaterStationManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/barbershop" element={
+              <ProtectedRoute requiredRole="admin">
+                <BarbershopManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/spa" element={
+              <ProtectedRoute requiredRole="admin">
+                <SpaManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/dental-clinic" element={
+              <ProtectedRoute requiredRole="admin">
+                <DentalClinicManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/optical-shop" element={
+              <ProtectedRoute requiredRole="admin">
+                <OpticalShopManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/baby-shop" element={
+              <ProtectedRoute requiredRole="admin">
+                <BabyShopManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/boutique" element={
+              <ProtectedRoute requiredRole="admin">
+                <BoutiqueManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/furniture-store" element={
+              <ProtectedRoute requiredRole="admin">
+                <FurnitureStoreManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/plumber" element={
+              <ProtectedRoute requiredRole="admin">
+                <PlumberManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/electrician" element={
+              <ProtectedRoute requiredRole="admin">
+                <ElectricianManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/mechanic" element={
+              <ProtectedRoute requiredRole="admin">
+                <MechanicManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/tutor" element={
+              <ProtectedRoute requiredRole="admin">
+                <TutorManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/daycare" element={
+              <ProtectedRoute requiredRole="admin">
+                <DaycareManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/caterer" element={
+              <ProtectedRoute requiredRole="admin">
+                <CatererManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/florist" element={
+              <ProtectedRoute requiredRole="admin">
+                <FloristManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/courier" element={
+              <ProtectedRoute requiredRole="admin">
+                <CourierManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/locksmith" element={
+              <ProtectedRoute requiredRole="admin">
+                <LocksmithManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/pest-control" element={
+              <ProtectedRoute requiredRole="admin">
+                <PestControlManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/cleaning-service" element={
+              <ProtectedRoute requiredRole="admin">
+                <CleaningServiceManagement />
+              </ProtectedRoute>
+            } />
+            <Route path="/management/event-planner" element={
+              <ProtectedRoute requiredRole="admin">
+                <EventPlannerManagement />
+              </ProtectedRoute>
+            } />
             
             <Route path="/mtaaloop-liquor-store" element={<MtaaLoopLiquorStore />} />
             <Route path="/mtaaloop-pharmacy" element={<MtaaLoopPharmacy />} />
@@ -437,7 +602,6 @@ const App = () => (
               </ProtectedRoute>
             } />
             <Route path="/help" element={<Help />} />
-            <Route path="/compliance" element={<ComplianceDashboard />} />
             <Route path="/food-drinks" element={<FoodDrinks />} />
             <Route path="/food-drinks-db" element={
               <ProtectedRoute>
@@ -601,6 +765,13 @@ const App = () => (
             <Route path="/admin/live-chat-assign" element={
               <ProtectedRoute requiredRole="admin">
                 <AdminLiveChatAssign />
+              </ProtectedRoute>
+            } />
+
+            {/* Admin compliance dashboard route */}
+            <Route path="/admin/compliance" element={
+              <ProtectedRoute requiredRole="admin">
+                <ComplianceDashboard />
               </ProtectedRoute>
             } />
 

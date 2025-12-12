@@ -386,6 +386,24 @@ export default function AdminDashboard() {
               </CardContent>
             </Link>
           </Card>
+
+          <Card className="group hover:shadow-2xl hover:scale-105 transition-all duration-300 cursor-pointer bg-gradient-to-br from-teal-50 to-teal-100 dark:from-teal-950 dark:to-teal-900 border-teal-200 dark:border-teal-700 animate-fade-in animation-delay-1300">
+            <Link to="/admin/compliance" className="block h-full">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-3 text-teal-900 dark:text-teal-100">
+                  <div className="p-3 bg-teal-500 rounded-xl group-hover:bg-teal-600 transition-colors">
+                    <CheckCircle className="h-6 w-6 text-white" />
+                  </div>
+                  <span className="text-lg font-semibold">Business Compliance</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-0">
+                <p className="text-sm text-teal-700 dark:text-teal-200 leading-relaxed">
+                  Monitor and manage compliance across all MtaaLoop business categories.
+                </p>
+              </CardContent>
+            </Link>
+          </Card>
         </div>
       </main>
     </div>

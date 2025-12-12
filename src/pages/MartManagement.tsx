@@ -24,138 +24,139 @@ import {
   Users,
   MapPin,
   Phone,
-  Mail
+  Mail,
+  Loader2
 } from "lucide-react";
 import { toast } from "sonner";
-
-const mockServices = [
-  {
-    id: 1,
-    name: "Fresh Vegetables",
-    description: "Farm-fresh vegetables delivered daily",
-    price: 150,
-    unit: "per kg",
-    category: "Produce",
-    status: "active",
-    orders: 125,
-    revenue: 18750
-  },
-  {
-    id: 2,
-    name: "Dairy Products",
-    description: "Milk, yogurt, cheese and more",
-    price: 120,
-    unit: "per unit",
-    category: "Dairy",
-    status: "active",
-    orders: 98,
-    revenue: 11760
-  },
-  {
-    id: 3,
-    name: "Household Items",
-    description: "Cleaning supplies and essentials",
-    price: 350,
-    unit: "per item",
-    category: "Household",
-    status: "active",
-    orders: 67,
-    revenue: 23450
-  },
-  {
-    id: 4,
-    name: "Beverages",
-    description: "Soft drinks, juices and water",
-    price: 80,
-    unit: "per unit",
-    category: "Drinks",
-    status: "active",
-    orders: 156,
-    revenue: 12480
-  }
-];
-
-const mockOrders = [
-  {
-    id: "ORD-001",
-    customer: "John Doe",
-    service: "Groceries Bundle",
-    quantity: 15,
-    amount: 2250,
-    status: "processing",
-    pickupTime: "2025-01-15 10:00",
-    deliveryTime: "2025-01-15 16:00",
-    address: "River Road, Nairobi"
-  },
-  {
-    id: "ORD-002",
-    customer: "Jane Smith",
-    service: "Household Essentials",
-    quantity: 8,
-    amount: 2800,
-    status: "ready",
-    pickupTime: "2025-01-14 14:00",
-    deliveryTime: "2025-01-15 10:00",
-    address: "Westlands, Nairobi"
-  },
-  {
-    id: "ORD-003",
-    customer: "Mike Johnson",
-    service: "Fresh Produce",
-    quantity: 10,
-    amount: 1500,
-    status: "delivered",
-    pickupTime: "2025-01-13 09:00",
-    deliveryTime: "2025-01-13 15:00",
-    address: "Karen, Nairobi"
-  }
-];
-
-const mockFinancials = {
-  todayRevenue: 8500,
-  weekRevenue: 52000,
-  monthRevenue: 210000,
-  pendingPayments: 4200,
-  expenses: 85000,
-  profit: 125000
-};
+import {
+  useBusinessType,
+  useProductCategories,
+  useProductsServices,
+  useCreateProductService,
+  getBusinessTypeDisplayName,
+  getBusinessTypeDescription
+} from "@/hooks/useManagementData";
 
 const MartManagement = () => {
-  const [services, setServices] = useState(mockServices);
-  const [orders] = useState(mockOrders);
-  const [financials] = useState(mockFinancials);
+  // Get business type from URL or default to 'mart'
+  const businessTypeName = 'mart'; // This could come from URL params in a real app
+
+  // Database hooks
+  const { data: businessType, isLoading: businessTypeLoading } = useBusinessType(businessTypeName);
+  const { data: categories = [], isLoading: categoriesLoading } = useProductCategories(businessType?.id);
+  const { data: products = [], isLoading: productsLoading } = useProductsServices(businessType?.id);
+  const createProductMutation = useCreateProductService();
+
   const [isAddServiceOpen, setIsAddServiceOpen] = useState(false);
   const [newService, setNewService] = useState({
     name: "",
     description: "",
     price: "",
     unit: "",
-    category: ""
+    categoryId: ""
   });
 
-  const handleAddService = () => {
-    if (!newService.name || !newService.price || !newService.category) {
+  // Mock data for orders and financials (these would come from separate tables)
+  const mockOrders = [
+    {
+      id: "ORD-001",
+      customer: "John Doe",
+      service: "Groceries Bundle",
+      quantity: 15,
+      amount: 2250,
+      status: "processing",
+      pickupTime: "2025-01-15 10:00",
+      deliveryTime: "2025-01-15 16:00",
+      address: "River Road, Nairobi"
+    },
+    {
+      id: "ORD-002",
+      customer: "Jane Smith",
+      service: "Household Essentials",
+      quantity: 8,
+      amount: 2800,
+      status: "ready",
+      pickupTime: "2025-01-14 14:00",
+      deliveryTime: "2025-01-15 10:00",
+      address: "Westlands, Nairobi"
+    },
+    {
+      id: "ORD-003",
+      customer: "Mike Johnson",
+      service: "Fresh Produce",
+      quantity: 10,
+      amount: 1500,
+      status: "delivered",
+      pickupTime: "2025-01-13 09:00",
+      deliveryTime: "2025-01-13 15:00",
+      address: "Karen, Nairobi"
+    }
+  ];
+
+  const mockFinancials = {
+    todayRevenue: 8500,
+    weekRevenue: 52000,
+    monthRevenue: 210000,
+    pendingPayments: 4200,
+    expenses: 85000,
+    profit: 125000
+  };
+
+  const [orders] = useState(mockOrders);
+  const [financials] = useState(mockFinancials);
+
+  const handleAddService = async () => {
+    if (!newService.name || !newService.price || !newService.categoryId || !businessType) {
       toast.error("Please fill in all required fields");
       return;
     }
 
-    const service = {
-      id: services.length + 1,
-      name: newService.name,
-      description: newService.description,
-      price: parseInt(newService.price),
-      unit: newService.unit,
-      category: newService.category,
-      status: "active",
-      orders: 0,
-      revenue: 0
-    };
+    try {
+      await createProductMutation.mutateAsync({
+        business_type_id: businessType.id,
+        category_id: newService.categoryId,
+        name: newService.name,
+        description: newService.description || "",
+        item_type: "product",
+        base_price: parseFloat(newService.price),
+        unit: newService.unit || "unit",
+        stock_quantity: null, // For products, you might want to add stock management
+        track_inventory: true,
+        requires_booking: false, // Products don't require booking
+        images: [],
+        is_active: true,
+        is_featured: false,
+        availability_status: "available"
+      });
 
-    setServices([...services, service]);
-    setNewService({ name: "", description: "", price: "", unit: "", category: "" });
-    setIsAddServiceOpen(false);
-    toast.success("Product added successfully!");
+      setNewService({ name: "", description: "", price: "", unit: "", categoryId: "" });
+      setIsAddServiceOpen(false);
+    } catch (error) {
+      // Error is handled by the mutation
+    }
   };
+
+  // Loading state
+  if (businessTypeLoading || categoriesLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4" />
+          <p>Loading business data...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!businessType) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-600">Business type not found</p>
+        </div>
+      </div>
+    );
+  }
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -272,15 +273,16 @@ const MartManagement = () => {
                     </div>
                     <div>
                       <Label htmlFor="category">Category</Label>
-                      <Select value={newService.category} onValueChange={(value) => setNewService({...newService, category: value})}>
+                      <Select value={newService.categoryId} onValueChange={(value) => setNewService({...newService, categoryId: value})}>
                         <SelectTrigger>
                           <SelectValue placeholder="Select category" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="Produce">Produce</SelectItem>
-                          <SelectItem value="Dairy">Dairy</SelectItem>
-                          <SelectItem value="Household">Household</SelectItem>
-                          <SelectItem value="Drinks">Drinks</SelectItem>
+                          {categories.map((category) => (
+                            <SelectItem key={category.id} value={category.id}>
+                              {category.name}
+                            </SelectItem>
+                          ))}
                         </SelectContent>
                       </Select>
                     </div>
@@ -292,49 +294,61 @@ const MartManagement = () => {
               </Dialog>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {services.map((service) => (
-                <Card key={service.id} className="hover:shadow-lg transition-shadow">
-                  <CardHeader>
-                    <div className="flex justify-between items-start">
-                      <CardTitle className="text-lg">{service.name}</CardTitle>
-                      <Badge variant={service.status === 'active' ? 'default' : 'secondary'}>
-                        {service.status}
-                      </Badge>
-                    </div>
-                    <p className="text-sm text-muted-foreground">{service.description}</p>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-3">
-                      <div className="flex justify-between">
-                        <span className="font-semibold">KSh {service.price}</span>
-                        <span className="text-sm text-muted-foreground">{service.unit}</span>
+            {productsLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="w-6 h-6 animate-spin mr-2" />
+                <span>Loading products...</span>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {products.map((product) => (
+                  <Card key={product.id} className="hover:shadow-lg transition-shadow">
+                    <CardHeader>
+                      <div className="flex justify-between items-start">
+                        <CardTitle className="text-lg">{product.name}</CardTitle>
+                        <Badge variant={product.is_active ? 'default' : 'secondary'}>
+                          {product.is_active ? 'active' : 'inactive'}
+                        </Badge>
                       </div>
-                      <div className="grid grid-cols-2 gap-4 text-sm">
-                        <div>
-                          <div className="font-medium">{service.orders}</div>
-                          <div className="text-muted-foreground">Orders</div>
+                      <p className="text-sm text-muted-foreground">{product.description}</p>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-3">
+                        <div className="flex justify-between">
+                          <span className="font-semibold">KSh {product.base_price}</span>
+                          <span className="text-sm text-muted-foreground">{product.unit}</span>
                         </div>
-                        <div>
-                          <div className="font-medium">KSh {service.revenue.toLocaleString()}</div>
-                          <div className="text-muted-foreground">Revenue</div>
+                        <div className="grid grid-cols-2 gap-4 text-sm">
+                          <div>
+                            <div className="font-medium">{product.total_orders}</div>
+                            <div className="text-muted-foreground">Orders</div>
+                          </div>
+                          <div>
+                            <div className="font-medium">KSh {product.total_revenue.toLocaleString()}</div>
+                            <div className="text-muted-foreground">Revenue</div>
+                          </div>
+                        </div>
+                        <div className="flex gap-2">
+                          <Button size="sm" variant="outline" className="flex-1">
+                            <Edit className="w-4 h-4 mr-1" />
+                            Edit
+                          </Button>
+                          <Button size="sm" variant="outline" className="flex-1">
+                            <BarChart3 className="w-4 h-4 mr-1" />
+                            Stats
+                          </Button>
                         </div>
                       </div>
-                      <div className="flex gap-2">
-                        <Button size="sm" variant="outline" className="flex-1">
-                          <Edit className="w-4 h-4 mr-1" />
-                          Edit
-                        </Button>
-                        <Button size="sm" variant="outline" className="flex-1">
-                          <BarChart3 className="w-4 h-4 mr-1" />
-                          Stats
-                        </Button>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+                    </CardContent>
+                  </Card>
+                ))}
+                {products.length === 0 && (
+                  <div className="col-span-full text-center py-8 text-muted-foreground">
+                    No products found. Add your first product to get started!
+                  </div>
+                )}
+              </div>
+            )}
           </TabsContent>
 
           <TabsContent value="orders" className="space-y-6">

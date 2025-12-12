@@ -24,9 +24,18 @@ import {
   Users,
   MapPin,
   Phone,
-  Mail
+  Mail,
+  Loader2
 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  useBusinessType,
+  useProductCategories,
+  useProductsServices,
+  useCreateProductService,
+  getBusinessTypeDisplayName,
+  getBusinessTypeDescription
+} from "@/hooks/useManagementData";
 
 // Mock data for laundromat services
 const mockServices = [
@@ -124,41 +133,125 @@ const mockFinancials = {
 };
 
 const LaundryManagement = () => {
-  const [services, setServices] = useState(mockServices);
-  const [orders] = useState(mockOrders);
-  const [financials] = useState(mockFinancials);
+  // Get business type from URL or default to 'laundry'
+  const businessTypeName = 'laundry'; // This could come from URL params in a real app
+
+  // Database hooks
+  const { data: businessType, isLoading: businessTypeLoading } = useBusinessType(businessTypeName);
+  const { data: categories = [], isLoading: categoriesLoading } = useProductCategories(businessType?.id);
+  const { data: products = [], isLoading: productsLoading } = useProductsServices(businessType?.id);
+  const createProductMutation = useCreateProductService();
+
   const [isAddServiceOpen, setIsAddServiceOpen] = useState(false);
   const [newService, setNewService] = useState({
     name: "",
     description: "",
     price: "",
     unit: "",
-    category: ""
+    categoryId: ""
   });
 
-  const handleAddService = () => {
-    if (!newService.name || !newService.price || !newService.category) {
+  // Mock data for orders and financials (these would come from separate tables)
+  const mockOrders = [
+    {
+      id: "ORD-001",
+      customer: "John Doe",
+      service: "Wash & Fold",
+      quantity: 5,
+      amount: 1000,
+      status: "processing",
+      pickupTime: "2025-01-15 10:00",
+      deliveryTime: "2025-01-15 16:00",
+      address: "River Road, Nairobi"
+    },
+    {
+      id: "ORD-002",
+      customer: "Jane Smith",
+      service: "Dry Cleaning",
+      quantity: 3,
+      amount: 1500,
+      status: "ready",
+      pickupTime: "2025-01-14 14:00",
+      deliveryTime: "2025-01-15 10:00",
+      address: "Westlands, Nairobi"
+    },
+    {
+      id: "ORD-003",
+      customer: "Mike Johnson",
+      service: "Ironing Service",
+      quantity: 8,
+      amount: 1200,
+      status: "delivered",
+      pickupTime: "2025-01-13 09:00",
+      deliveryTime: "2025-01-13 15:00",
+      address: "Karen, Nairobi"
+    }
+  ];
+
+  const mockFinancials = {
+    todayRevenue: 4500,
+    weekRevenue: 28500,
+    monthRevenue: 120000,
+    pendingPayments: 3200,
+    expenses: 15000,
+    profit: 105000
+  };
+
+  const [orders] = useState(mockOrders);
+  const [financials] = useState(mockFinancials);
+
+  const handleAddService = async () => {
+    if (!newService.name || !newService.price || !newService.categoryId || !businessType) {
       toast.error("Please fill in all required fields");
       return;
     }
 
-    const service = {
-      id: services.length + 1,
-      name: newService.name,
-      description: newService.description,
-      price: parseInt(newService.price),
-      unit: newService.unit,
-      category: newService.category,
-      status: "active",
-      orders: 0,
-      revenue: 0
-    };
+    try {
+      await createProductMutation.mutateAsync({
+        business_type_id: businessType.id,
+        category_id: newService.categoryId,
+        name: newService.name,
+        description: newService.description || "",
+        item_type: "service",
+        base_price: parseFloat(newService.price),
+        unit: newService.unit || "unit",
+        stock_quantity: null, // Services don't have stock
+        track_inventory: false,
+        requires_booking: false, // Laundry services don't require advance booking
+        images: [],
+        is_active: true,
+        is_featured: false,
+        availability_status: "available"
+      });
 
-    setServices([...services, service]);
-    setNewService({ name: "", description: "", price: "", unit: "", category: "" });
-    setIsAddServiceOpen(false);
-    toast.success("Service added successfully!");
+      setNewService({ name: "", description: "", price: "", unit: "", categoryId: "" });
+      setIsAddServiceOpen(false);
+    } catch (error) {
+      // Error is handled by the mutation
+    }
   };
+
+  // Loading state
+  if (businessTypeLoading || categoriesLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4" />
+          <p>Loading business data...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!businessType) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-600">Business type not found</p>
+        </div>
+      </div>
+    );
+  }
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -278,15 +371,16 @@ const LaundryManagement = () => {
                     </div>
                     <div>
                       <Label htmlFor="category">Category</Label>
-                      <Select value={newService.category} onValueChange={(value) => setNewService({...newService, category: value})}>
+                      <Select value={newService.categoryId} onValueChange={(value) => setNewService({...newService, categoryId: value})}>
                         <SelectTrigger>
                           <SelectValue placeholder="Select category" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="Washing">Washing</SelectItem>
-                          <SelectItem value="Cleaning">Cleaning</SelectItem>
-                          <SelectItem value="Pressing">Pressing</SelectItem>
-                          <SelectItem value="Express">Express</SelectItem>
+                          {categories.map((category) => (
+                            <SelectItem key={category.id} value={category.id}>
+                              {category.name}
+                            </SelectItem>
+                          ))}
                         </SelectContent>
                       </Select>
                     </div>
@@ -298,49 +392,61 @@ const LaundryManagement = () => {
               </Dialog>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {services.map((service) => (
-                <Card key={service.id} className="hover:shadow-lg transition-shadow">
-                  <CardHeader>
-                    <div className="flex justify-between items-start">
-                      <CardTitle className="text-lg">{service.name}</CardTitle>
-                      <Badge variant={service.status === 'active' ? 'default' : 'secondary'}>
-                        {service.status}
-                      </Badge>
-                    </div>
-                    <p className="text-sm text-muted-foreground">{service.description}</p>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-3">
-                      <div className="flex justify-between">
-                        <span className="font-semibold">KSh {service.price}</span>
-                        <span className="text-sm text-muted-foreground">{service.unit}</span>
+            {productsLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="w-6 h-6 animate-spin mr-2" />
+                <span>Loading services...</span>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {products.map((product) => (
+                  <Card key={product.id} className="hover:shadow-lg transition-shadow">
+                    <CardHeader>
+                      <div className="flex justify-between items-start">
+                        <CardTitle className="text-lg">{product.name}</CardTitle>
+                        <Badge variant={product.is_active ? 'default' : 'secondary'}>
+                          {product.is_active ? 'active' : 'inactive'}
+                        </Badge>
                       </div>
-                      <div className="grid grid-cols-2 gap-4 text-sm">
-                        <div>
-                          <div className="font-medium">{service.orders}</div>
-                          <div className="text-muted-foreground">Orders</div>
+                      <p className="text-sm text-muted-foreground">{product.description}</p>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-3">
+                        <div className="flex justify-between">
+                          <span className="font-semibold">KSh {product.base_price}</span>
+                          <span className="text-sm text-muted-foreground">{product.unit}</span>
                         </div>
-                        <div>
-                          <div className="font-medium">KSh {service.revenue.toLocaleString()}</div>
-                          <div className="text-muted-foreground">Revenue</div>
+                        <div className="grid grid-cols-2 gap-4 text-sm">
+                          <div>
+                            <div className="font-medium">{product.total_orders}</div>
+                            <div className="text-muted-foreground">Orders</div>
+                          </div>
+                          <div>
+                            <div className="font-medium">KSh {product.total_revenue.toLocaleString()}</div>
+                            <div className="text-muted-foreground">Revenue</div>
+                          </div>
+                        </div>
+                        <div className="flex gap-2">
+                          <Button size="sm" variant="outline" className="flex-1">
+                            <Edit className="w-4 h-4 mr-1" />
+                            Edit
+                          </Button>
+                          <Button size="sm" variant="outline" className="flex-1">
+                            <BarChart3 className="w-4 h-4 mr-1" />
+                            Stats
+                          </Button>
                         </div>
                       </div>
-                      <div className="flex gap-2">
-                        <Button size="sm" variant="outline" className="flex-1">
-                          <Edit className="w-4 h-4 mr-1" />
-                          Edit
-                        </Button>
-                        <Button size="sm" variant="outline" className="flex-1">
-                          <BarChart3 className="w-4 h-4 mr-1" />
-                          Stats
-                        </Button>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+                    </CardContent>
+                  </Card>
+                ))}
+                {products.length === 0 && (
+                  <div className="col-span-full text-center py-8 text-muted-foreground">
+                    No services found. Add your first service to get started!
+                  </div>
+                )}
+              </div>
+            )}
           </TabsContent>
 
           {/* Orders Tab */}
@@ -531,16 +637,16 @@ const LaundryManagement = () => {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
-                    {services.map((service) => (
-                      <div key={service.id} className="flex justify-between items-center">
+                    {products.map((product) => (
+                      <div key={product.id} className="flex justify-between items-center">
                         <div>
-                          <div className="font-medium">{service.name}</div>
-                          <div className="text-sm text-muted-foreground">{service.orders} orders</div>
+                          <div className="font-medium">{product.name}</div>
+                          <div className="text-sm text-muted-foreground">{product.total_orders} orders</div>
                         </div>
                         <div className="text-right">
-                          <div className="font-bold">KSh {service.revenue.toLocaleString()}</div>
+                          <div className="font-bold">KSh {product.total_revenue.toLocaleString()}</div>
                           <div className="text-sm text-muted-foreground">
-                            {((service.revenue / financials.monthRevenue) * 100).toFixed(1)}% of total
+                            {financials.monthRevenue > 0 ? ((product.total_revenue / financials.monthRevenue) * 100).toFixed(1) : '0'}% of total
                           </div>
                         </div>
                       </div>
