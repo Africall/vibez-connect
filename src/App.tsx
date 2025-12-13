@@ -491,9 +491,17 @@ const App = () => (
             
             <Route path="/mtaaloop-liquor-store" element={<MtaaLoopLiquorStore />} />
             <Route path="/mtaaloop-pharmacy" element={<MtaaLoopPharmacy />} />
-            <Route path="/mtaaloop-restaurant" element={<MtaaLoopRestaurant />} />
+            <Route path="/mtaaloop-restaurant" element={
+              <ProtectedRoute>
+                <MtaaLoopRestaurant />
+              </ProtectedRoute>
+            } />
             <Route path="/mtaaloop-minimart" element={<MtaaLoopMinimart />} />
-            <Route path="/mtaaloop-butchery" element={<MtaaLoopButchery />} />
+            <Route path="/mtaaloop-butchery" element={
+              <ProtectedRoute>
+                <MtaaLoopButchery />
+              </ProtectedRoute>
+            } />
             <Route path="/mtaaloop-hardware" element={<MtaaLoopHardware />} />
             <Route path="/mtaaloop-salon" element={<MtaaLoopSalon />} />
             <Route path="/mtaaloop-gym" element={<MtaaLoopGym />} />

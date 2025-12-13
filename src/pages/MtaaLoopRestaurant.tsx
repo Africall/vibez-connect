@@ -20,9 +20,17 @@ import {
   ChefHat,
   Utensils,
   Coffee,
-  IceCream
+  IceCream,
+  Loader2
 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  useBusinessType,
+  useProductCategories,
+  useProductsServices,
+  getBusinessTypeDisplayName,
+  getBusinessTypeDescription
+} from "@/hooks/useManagementData";
 
 // Mock data for restaurant menu items
 const mockMenuItems = [
@@ -141,18 +149,47 @@ const mockMenuItems = [
 ];
 
 const MtaaLoopRestaurant = () => {
-  const [menuItems] = useState(mockMenuItems);
+  // Get business type from URL or default to 'restaurant'
+  const businessTypeName = 'restaurant'; // This could come from URL params in a real app
+
+  // Database hooks
+  const { data: businessType, isLoading: businessTypeLoading } = useBusinessType(businessTypeName);
+  const { data: categoriesData = [], isLoading: categoriesLoading } = useProductCategories(businessType?.id);
+  const { data: menuItems = [], isLoading: productsLoading } = useProductsServices(businessType?.id);
+
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchTerm, setSearchTerm] = useState("");
   const [cartItems, setCartItems] = useState([]);
 
-  const categories = ["All", "Main Course", "Salads", "Beverages", "Desserts"];
+  // Create categories array with "All" option
+  const categories = ["All", ...categoriesData.map(cat => cat.name)];
+
+  // Loading state
+  if (businessTypeLoading || categoriesLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4" />
+          <p>Loading restaurant...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!businessType) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-600">Business type not found</p>
+        </div>
+      </div>
+    );
+  }
 
   const filteredItems = menuItems.filter(item => {
-    const matchesCategory = selectedCategory === "All" || item.category === selectedCategory;
-    const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         item.cuisine.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchesCategory && matchesSearch && item.available;
+    const matchesCategory = selectedCategory === "All" || item.category?.name === selectedCategory;
+    const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase());
+    return matchesCategory && matchesSearch;
   });
 
   const addToCart = (item) => {
@@ -305,76 +342,82 @@ const MtaaLoopRestaurant = () => {
             </div>
 
             {/* Menu Items Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {filteredItems.map((item) => {
-                const cartItem = cartItems.find(cartItem => cartItem.id === item.id);
-                const quantity = cartItem?.quantity || 0;
+            {productsLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="w-6 h-6 animate-spin mr-2" />
+                <span>Loading restaurant menu...</span>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {filteredItems.map((item) => {
+                  const cartItem = cartItems.find(cartItem => cartItem.id === item.id);
+                  const quantity = cartItem?.quantity || 0;
 
-                return (
-                  <Card key={item.id} className="hover:shadow-lg transition-shadow">
-                    <CardHeader className="pb-3">
-                      <div className="flex justify-between items-start mb-2">
-                        <div className="text-4xl">{item.image}</div>
-                        <div className="flex gap-2">
+                  return (
+                    <Card key={item.id} className="hover:shadow-lg transition-shadow">
+                      <CardHeader className="pb-3">
+                        <div className="flex justify-between items-start mb-2">
+                          <div className="text-4xl">🍽️</div>
                           <Badge variant="outline" className="text-xs">
-                            {item.cuisine}
-                          </Badge>
-                          <Badge className={`text-xs ${getSpiceColor(item.spiceLevel)}`}>
-                            {item.spiceLevel}
+                            {item.category?.name || 'Dish'}
                           </Badge>
                         </div>
-                      </div>
-                      <CardTitle className="text-lg leading-tight">{item.name}</CardTitle>
-                      <p className="text-sm text-muted-foreground">{item.description}</p>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="space-y-3">
-                        <div className="flex items-center gap-1 text-sm">
-                          <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-                          <span className="font-medium">{item.rating}</span>
-                          <span className="text-muted-foreground">({item.reviews})</span>
-                          <span className="text-muted-foreground ml-2">•</span>
-                          <span className="text-muted-foreground">{item.preparationTime}</span>
-                        </div>
-
-                        <div className="flex justify-between items-center">
-                          <span className="text-2xl font-bold text-green-600">
-                            KSh {item.price.toLocaleString()}
-                          </span>
-                        </div>
-
-                        {quantity > 0 ? (
-                          <div className="flex items-center gap-2">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => updateQuantity(item.id, quantity - 1)}
-                            >
-                              <Minus className="w-4 h-4" />
-                            </Button>
-                            <span className="font-medium min-w-8 text-center">{quantity}</span>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => updateQuantity(item.id, quantity + 1)}
-                            >
-                              <Plus className="w-4 h-4" />
-                            </Button>
+                        <CardTitle className="text-lg leading-tight">{item.name}</CardTitle>
+                        <p className="text-sm text-muted-foreground">{item.description}</p>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="space-y-3">
+                          <div className="text-sm text-muted-foreground">
+                            <div>Unit: {item.unit}</div>
+                            <div>Stock: {item.stock_quantity || 0} available</div>
                           </div>
-                        ) : (
-                          <Button
-                            className="w-full"
-                            onClick={() => addToCart(item)}
-                          >
-                            Add to Cart
-                          </Button>
-                        )}
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
+
+                          <div className="flex justify-between items-center">
+                            <span className="text-2xl font-bold text-green-600">
+                              KSh {item.base_price.toLocaleString()}
+                            </span>
+                          </div>
+
+                          {quantity > 0 ? (
+                            <div className="flex items-center gap-2">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => updateQuantity(item.id, quantity - 1)}
+                              >
+                                <Minus className="w-4 h-4" />
+                              </Button>
+                              <span className="font-medium min-w-8 text-center">{quantity}</span>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => updateQuantity(item.id, quantity + 1)}
+                                disabled={quantity >= (item.stock_quantity || 0)}
+                              >
+                                <Plus className="w-4 h-4" />
+                              </Button>
+                            </div>
+                          ) : (
+                            <Button
+                              className="w-full"
+                              onClick={() => addToCart(item)}
+                              disabled={(item.stock_quantity || 0) === 0}
+                            >
+                              {(item.stock_quantity || 0) === 0 ? "Out of Stock" : "Add to Cart"}
+                            </Button>
+                          )}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+                {filteredItems.length === 0 && (
+                  <div className="col-span-full text-center py-8 text-muted-foreground">
+                    No menu items found. Please check back later!
+                  </div>
+                )}
+              </div>
+            )}
           </TabsContent>
 
           {/* Cart Tab */}

@@ -21,9 +21,17 @@ import {
   Stethoscope,
   Baby,
   Droplet,
-  Package
+  Package,
+  Loader2
 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  useBusinessType,
+  useProductCategories,
+  useProductsServices,
+  getBusinessTypeDisplayName,
+  getBusinessTypeDescription
+} from "@/hooks/useManagementData";
 
 // Mock data for pharmacy products
 const mockProducts = [
@@ -142,25 +150,55 @@ const mockProducts = [
 ];
 
 const MtaaLoopPharmacy = () => {
-  const [products] = useState(mockProducts);
+  // Get business type from URL or default to 'pharmacy'
+  const businessTypeName = 'pharmacy'; // This could come from URL params in a real app
+
+  // Database hooks
+  const { data: businessType, isLoading: businessTypeLoading } = useBusinessType(businessTypeName);
+  const { data: categoriesData = [], isLoading: categoriesLoading } = useProductCategories(businessType?.id);
+  const { data: products = [], isLoading: productsLoading } = useProductsServices(businessType?.id);
+
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchTerm, setSearchTerm] = useState("");
   const [cartItems, setCartItems] = useState([]);
 
-  const categories = ["All", "Pain Relief", "Antibiotics", "Vitamins", "Medical Devices", "Allergy Relief", "Baby Care", "Family Planning", "Personal Protection"];
+  // Create categories array with "All" option
+  const categories = ["All", ...categoriesData.map(cat => cat.name)];
+
+  // Loading state
+  if (businessTypeLoading || categoriesLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4" />
+          <p>Loading pharmacy...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!businessType) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-600">Business type not found</p>
+        </div>
+      </div>
+    );
+  }
 
   const filteredProducts = products.filter(product => {
-    const matchesCategory = selectedCategory === "All" || product.category === selectedCategory;
-    const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         product.brand.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesCategory = selectedCategory === "All" || product.category?.name === selectedCategory;
+    const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase());
     return matchesCategory && matchesSearch;
   });
 
   const addToCart = (product) => {
-    if (product.prescription) {
-      toast.error("Prescription required for this medication. Please consult a doctor first.");
-      return;
-    }
+    // TODO: Add prescription check when prescription field is added to database
+    // if (product.prescription_required) {
+    //   toast.error("Prescription required for this medication. Please consult a doctor first.");
+    //   return;
+    // }
 
     const existingItem = cartItems.find(item => item.id === product.id);
     if (existingItem) {
@@ -286,84 +324,81 @@ const MtaaLoopPharmacy = () => {
             </div>
 
             {/* Products Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {filteredProducts.map((product) => {
-                const cartItem = cartItems.find(item => item.id === product.id);
-                const quantity = cartItem?.quantity || 0;
+            {productsLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="w-6 h-6 animate-spin mr-2" />
+                <span>Loading pharmacy products...</span>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {filteredProducts.map((product) => {
+                  const cartItem = cartItems.find(item => item.id === product.id);
+                  const quantity = cartItem?.quantity || 0;
 
-                return (
-                  <Card key={product.id} className="hover:shadow-lg transition-shadow">
-                    <CardHeader className="pb-3">
-                      <div className="flex justify-between items-start mb-2">
-                        <div className="text-4xl">{product.image}</div>
-                        <div className="flex gap-2">
-                          <Badge variant={product.prescription ? "destructive" : "secondary"} className="text-xs">
-                            {product.prescription ? "Rx Required" : "OTC"}
-                          </Badge>
+                  return (
+                    <Card key={product.id} className="hover:shadow-lg transition-shadow">
+                      <CardHeader className="pb-3">
+                        <div className="flex justify-between items-start mb-2">
+                          <div className="text-4xl">💊</div>
                           <Badge variant="outline" className="text-xs">
-                            {product.category}
+                            {product.category?.name || 'Product'}
                           </Badge>
                         </div>
-                      </div>
-                      <CardTitle className="text-lg leading-tight">{product.name}</CardTitle>
-                      <p className="text-sm text-muted-foreground">{product.brand} • {product.size}</p>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="space-y-3">
-                        <div className="flex items-center gap-1 text-sm">
-                          <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-                          <span className="font-medium">{product.rating}</span>
-                          <span className="text-muted-foreground">({product.reviews})</span>
-                        </div>
+                        <CardTitle className="text-lg leading-tight">{product.name}</CardTitle>
+                        <p className="text-sm text-muted-foreground">{product.unit}</p>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="space-y-3">
+                          <div className="text-sm text-muted-foreground">
+                            <div>Stock: {product.stock_quantity || 0} available</div>
+                          </div>
 
-                        <div className="text-sm text-muted-foreground">
-                          <div>Stock: {product.stock} available</div>
-                          {product.prescription && (
-                            <div className="text-red-600 font-medium">Prescription required</div>
+                          <div className="flex justify-between items-center">
+                            <span className="text-2xl font-bold text-green-600">
+                              KSh {product.base_price.toLocaleString()}
+                            </span>
+                          </div>
+
+                          {quantity > 0 ? (
+                            <div className="flex items-center gap-2">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => updateQuantity(product.id, quantity - 1)}
+                              >
+                                <Minus className="w-4 h-4" />
+                              </Button>
+                              <span className="font-medium min-w-8 text-center">{quantity}</span>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => updateQuantity(product.id, quantity + 1)}
+                                disabled={quantity >= (product.stock_quantity || 0)}
+                              >
+                                <Plus className="w-4 h-4" />
+                              </Button>
+                            </div>
+                          ) : (
+                            <Button
+                              className="w-full"
+                              onClick={() => addToCart(product)}
+                              disabled={(product.stock_quantity || 0) === 0}
+                            >
+                              {(product.stock_quantity || 0) === 0 ? "Out of Stock" : "Add to Cart"}
+                            </Button>
                           )}
                         </div>
-
-                        <div className="flex justify-between items-center">
-                          <span className="text-2xl font-bold text-green-600">
-                            KSh {product.price.toLocaleString()}
-                          </span>
-                        </div>
-
-                        {quantity > 0 ? (
-                          <div className="flex items-center gap-2">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => updateQuantity(product.id, quantity - 1)}
-                            >
-                              <Minus className="w-4 h-4" />
-                            </Button>
-                            <span className="font-medium min-w-8 text-center">{quantity}</span>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => updateQuantity(product.id, quantity + 1)}
-                              disabled={quantity >= product.stock}
-                            >
-                              <Plus className="w-4 h-4" />
-                            </Button>
-                          </div>
-                        ) : (
-                          <Button
-                            className="w-full"
-                            onClick={() => addToCart(product)}
-                            disabled={product.stock === 0 || product.prescription}
-                          >
-                            {product.prescription ? "Prescription Required" :
-                             product.stock === 0 ? "Out of Stock" : "Add to Cart"}
-                          </Button>
-                        )}
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+                {filteredProducts.length === 0 && (
+                  <div className="col-span-full text-center py-8 text-muted-foreground">
+                    No pharmacy products found. Please check back later!
+                  </div>
+                )}
+              </div>
+            )}
           </TabsContent>
 
           {/* Cart Tab */}
