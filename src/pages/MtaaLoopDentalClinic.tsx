@@ -5,8 +5,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, Search, Star, Smile, Clock, Calendar } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ArrowLeft, Search, Star, Smile, Clock, Calendar, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  useBusinessType,
+  useProductCategories,
+  useProductsServices,
+  getBusinessTypeDisplayName,
+  getBusinessTypeDescription
+} from "@/hooks/useManagementData";
 
 const mockServices = [
   { id: 1, name: "Dental Checkup", description: "Complete oral examination", price: 1500, category: "Checkup", duration: "30 min", image: "🦷", rating: 4.9, reviews: 678 },
@@ -142,14 +150,14 @@ const MtaaLoopDentalClinic = () => {
                   <Card key={item.id}><CardContent className="p-4">
                     <div className="flex justify-between items-start">
                       <div className="flex gap-4">
-                        <div className="text-3xl">{item.image}</div>
+                        <div className="text-3xl">🦷</div>
                         <div>
                           <h3 className="font-semibold">{item.name}</h3>
-                          <p className="text-sm text-muted-foreground flex items-center gap-1"><Clock className="w-4 h-4" />{item.duration}</p>
+                          <p className="text-sm text-muted-foreground">{item.unit}</p>
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="font-bold text-teal-600">KSh {item.price.toLocaleString()}</div>
+                        <div className="font-bold text-teal-600">KSh {item.base_price.toLocaleString()}</div>
                         <Button size="sm" variant="ghost" className="text-red-500" onClick={() => removeBooking(item.id)}>Cancel</Button>
                       </div>
                     </div>

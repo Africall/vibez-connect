@@ -5,8 +5,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, ShoppingCart, Search, Plus, Minus, Star, Monitor, Wifi, Clock } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ArrowLeft, ShoppingCart, Search, Plus, Minus, Star, Monitor, Wifi, Clock, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  useBusinessType,
+  useProductCategories,
+  useProductsServices,
+  getBusinessTypeDisplayName,
+  getBusinessTypeDescription
+} from "@/hooks/useManagementData";
 
 const mockServices = [
   { id: 1, name: "Internet Browsing (1hr)", description: "High-speed fiber internet", price: 50, category: "Internet", brand: "Standard", stock: 20, image: "🌐", rating: 4.7, reviews: 567 },
@@ -24,15 +32,45 @@ const mockServices = [
 ];
 
 const MtaaLoopCybercafe = () => {
-  const [services] = useState(mockServices);
+  // Get business type from URL or default to 'cybercafe'
+  const businessTypeName = 'cybercafe'; // This could come from URL params in a real app
+
+  // Database hooks
+  const { data: businessType, isLoading: businessTypeLoading } = useBusinessType(businessTypeName);
+  const { data: categoriesData = [], isLoading: categoriesLoading } = useProductCategories(businessType?.id);
+  const { data: services = [], isLoading: servicesLoading } = useProductsServices(businessType?.id);
+
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchTerm, setSearchTerm] = useState("");
   const [cartItems, setCartItems] = useState<any[]>([]);
 
-  const categories = ["All", "Internet", "Gaming", "Printing", "Typing", "Services", "Photography", "Accessories"];
+  // Create categories array with "All" option
+  const categories = ["All", ...categoriesData.map(cat => cat.name)];
+
+  // Loading state
+  if (businessTypeLoading || categoriesLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4" />
+          <p>Loading cybercafe...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!businessType) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-600">Business type not found</p>
+        </div>
+      </div>
+    );
+  }
 
   const filteredServices = services.filter(service => {
-    const matchesCategory = selectedCategory === "All" || service.category === selectedCategory;
+    const matchesCategory = selectedCategory === "All" || service.category?.name === selectedCategory;
     const matchesSearch = service.name.toLowerCase().includes(searchTerm.toLowerCase());
     return matchesCategory && matchesSearch;
   });
@@ -47,7 +85,7 @@ const MtaaLoopCybercafe = () => {
     toast.success(`${service.name} added`);
   };
 
-  const updateQuantity = (serviceId: number, newQuantity: number) => {
+  const updateQuantity = (serviceId: string, newQuantity: number) => {
     if (newQuantity === 0) {
       setCartItems(cartItems.filter(item => item.id !== serviceId));
     } else {
@@ -56,7 +94,7 @@ const MtaaLoopCybercafe = () => {
   };
 
   const getTotalItems = () => cartItems.reduce((sum, item) => sum + item.quantity, 0);
-  const getTotalPrice = () => cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+  const getTotalPrice = () => cartItems.reduce((sum, item) => sum + (item.base_price * item.quantity), 0);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -97,43 +135,55 @@ const MtaaLoopCybercafe = () => {
               </select>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {filteredServices.map((service) => {
-                const cartItem = cartItems.find(item => item.id === service.id);
-                const quantity = cartItem?.quantity || 0;
-                return (
-                  <Card key={service.id} className="hover:shadow-lg transition-shadow">
-                    <CardHeader className="pb-3">
-                      <div className="flex justify-between items-start mb-2">
-                        <div className="text-4xl">{service.image}</div>
-                        <Badge variant="secondary" className="text-xs">{service.category}</Badge>
-                      </div>
-                      <CardTitle className="text-lg leading-tight">{service.name}</CardTitle>
-                      <p className="text-sm text-muted-foreground">{service.description}</p>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="space-y-3">
-                        <div className="flex items-center gap-1 text-sm">
-                          <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-                          <span className="font-medium">{service.rating}</span>
-                          <span className="text-muted-foreground">({service.reviews})</span>
+            {/* Services Grid */}
+            {servicesLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="w-6 h-6 animate-spin mr-2" />
+                <span>Loading cybercafe services...</span>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {filteredServices.map((service) => {
+                  const cartItem = cartItems.find(item => item.id === service.id);
+                  const quantity = cartItem?.quantity || 0;
+                  return (
+                    <Card key={service.id} className="hover:shadow-lg transition-shadow">
+                      <CardHeader className="pb-3">
+                        <div className="flex justify-between items-start mb-2">
+                          <div className="text-4xl">💻</div>
+                          <Badge variant="secondary" className="text-xs">{service.category?.name || 'Cybercafe'}</Badge>
                         </div>
-                        <div className="text-2xl font-bold text-slate-700">KSh {service.price.toLocaleString()}</div>
-                        {quantity > 0 ? (
-                          <div className="flex items-center gap-2">
-                            <Button size="sm" variant="outline" onClick={() => updateQuantity(service.id, quantity - 1)}><Minus className="w-4 h-4" /></Button>
-                            <span className="font-medium min-w-8 text-center">{quantity}</span>
-                            <Button size="sm" variant="outline" onClick={() => updateQuantity(service.id, quantity + 1)}><Plus className="w-4 h-4" /></Button>
+                        <CardTitle className="text-lg leading-tight">{service.name}</CardTitle>
+                        <p className="text-sm text-muted-foreground">{service.description}</p>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="space-y-3">
+                          <div className="text-sm text-muted-foreground">
+                            <div>Unit: {service.unit}</div>
+                            <div>Stock: {service.stock_quantity || 0} available</div>
                           </div>
-                        ) : (
-                          <Button className="w-full bg-slate-700 hover:bg-slate-800" onClick={() => addToCart(service)}>Add to Order</Button>
-                        )}
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
+                          <div className="text-2xl font-bold text-slate-700">KSh {service.base_price.toLocaleString()}</div>
+                          {quantity > 0 ? (
+                            <div className="flex items-center gap-2">
+                              <Button size="sm" variant="outline" onClick={() => updateQuantity(service.id, quantity - 1)}><Minus className="w-4 h-4" /></Button>
+                              <span className="font-medium min-w-8 text-center">{quantity}</span>
+                              <Button size="sm" variant="outline" onClick={() => updateQuantity(service.id, quantity + 1)} disabled={quantity >= (service.stock_quantity || 0)}><Plus className="w-4 h-4" /></Button>
+                            </div>
+                          ) : (
+                            <Button className="w-full bg-slate-700 hover:bg-slate-800" onClick={() => addToCart(service)} disabled={(service.stock_quantity || 0) === 0}>{(service.stock_quantity || 0) === 0 ? "Out of Stock" : "Add to Order"}</Button>
+                          )}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+                {filteredServices.length === 0 && (
+                  <div className="col-span-full text-center py-8 text-muted-foreground">
+                    No cybercafe services found. Please check back later!
+                  </div>
+                )}
+              </div>
+            )}
           </TabsContent>
 
           <TabsContent value="cart" className="space-y-6">
@@ -146,16 +196,16 @@ const MtaaLoopCybercafe = () => {
                   <Card key={item.id}><CardContent className="p-4">
                     <div className="flex justify-between items-start">
                       <div className="flex gap-4">
-                        <div className="text-3xl">{item.image}</div>
-                        <div><h3 className="font-semibold">{item.name}</h3><p className="text-sm font-medium">KSh {item.price.toLocaleString()} each</p></div>
+                        <div className="text-3xl">💻</div>
+                        <div><h3 className="font-semibold">{item.name}</h3><p className="text-sm font-medium">KSh {item.base_price.toLocaleString()} each</p></div>
                       </div>
                       <div className="text-right">
                         <div className="flex items-center gap-2 mb-2">
                           <Button size="sm" variant="outline" onClick={() => updateQuantity(item.id, item.quantity - 1)}><Minus className="w-4 h-4" /></Button>
                           <span className="font-medium">{item.quantity}</span>
-                          <Button size="sm" variant="outline" onClick={() => updateQuantity(item.id, item.quantity + 1)}><Plus className="w-4 h-4" /></Button>
+                          <Button size="sm" variant="outline" onClick={() => updateQuantity(item.id, item.quantity + 1)} disabled={item.quantity >= (item.stock_quantity || 0)}><Plus className="w-4 h-4" /></Button>
                         </div>
-                        <div className="font-bold">KSh {(item.price * item.quantity).toLocaleString()}</div>
+                        <div className="font-bold">KSh {(item.base_price * item.quantity).toLocaleString()}</div>
                       </div>
                     </div>
                   </CardContent></Card>

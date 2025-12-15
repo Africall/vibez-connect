@@ -503,24 +503,96 @@ const App = () => (
               </ProtectedRoute>
             } />
             <Route path="/mtaaloop-hardware" element={<MtaaLoopHardware />} />
-            <Route path="/mtaaloop-salon" element={<MtaaLoopSalon />} />
-            <Route path="/mtaaloop-gym" element={<MtaaLoopGym />} />
-            <Route path="/mtaaloop-car-wash" element={<MtaaLoopCarWash />} />
-            <Route path="/mtaaloop-electronics" element={<MtaaLoopElectronics />} />
-            <Route path="/mtaaloop-stationery" element={<MtaaLoopStationery />} />
-            <Route path="/mtaaloop-gas-station" element={<MtaaLoopGasStation />} />
-            <Route path="/mtaaloop-pet-store" element={<MtaaLoopPetStore />} />
-            <Route path="/mtaaloop-bakery" element={<MtaaLoopBakery />} />
-            <Route path="/mtaaloop-greengrocery" element={<MtaaLoopGreengrocery />} />
-            <Route path="/mtaaloop-tailor" element={<MtaaLoopTailor />} />
-            <Route path="/mtaaloop-dry-cleaner" element={<MtaaLoopDryCleaner />} />
-            <Route path="/mtaaloop-cybercafe" element={<MtaaLoopCybercafe />} />
-            <Route path="/mtaaloop-mobile-money" element={<MtaaLoopMobileMoney />} />
-            <Route path="/mtaaloop-water-station" element={<MtaaLoopWaterStation />} />
-            <Route path="/mtaaloop-barbershop" element={<MtaaLoopBarbershop />} />
-            <Route path="/mtaaloop-spa" element={<MtaaLoopSpa />} />
-            <Route path="/mtaaloop-dental-clinic" element={<MtaaLoopDentalClinic />} />
-            <Route path="/mtaaloop-optical-shop" element={<MtaaLoopOpticalShop />} />
+            <Route path="/mtaaloop-salon" element={
+              <ProtectedRoute>
+                <MtaaLoopSalon />
+              </ProtectedRoute>
+            } />
+            <Route path="/mtaaloop-gym" element={
+              <ProtectedRoute>
+                <MtaaLoopGym />
+              </ProtectedRoute>
+            } />
+            <Route path="/mtaaloop-car-wash" element={
+              <ProtectedRoute>
+                <MtaaLoopCarWash />
+              </ProtectedRoute>
+            } />
+            <Route path="/mtaaloop-electronics" element={
+              <ProtectedRoute>
+                <MtaaLoopElectronics />
+              </ProtectedRoute>
+            } />
+            <Route path="/mtaaloop-stationery" element={
+              <ProtectedRoute>
+                <MtaaLoopStationery />
+              </ProtectedRoute>
+            } />
+            <Route path="/mtaaloop-gas-station" element={
+              <ProtectedRoute>
+                <MtaaLoopGasStation />
+              </ProtectedRoute>
+            } />
+            <Route path="/mtaaloop-pet-store" element={
+              <ProtectedRoute>
+                <MtaaLoopPetStore />
+              </ProtectedRoute>
+            } />
+            <Route path="/mtaaloop-bakery" element={
+              <ProtectedRoute>
+                <MtaaLoopBakery />
+              </ProtectedRoute>
+            } />
+            <Route path="/mtaaloop-greengrocery" element={
+              <ProtectedRoute>
+                <MtaaLoopGreengrocery />
+              </ProtectedRoute>
+            } />
+            <Route path="/mtaaloop-tailor" element={
+              <ProtectedRoute>
+                <MtaaLoopTailor />
+              </ProtectedRoute>
+            } />
+            <Route path="/mtaaloop-dry-cleaner" element={
+              <ProtectedRoute>
+                <MtaaLoopDryCleaner />
+              </ProtectedRoute>
+            } />
+            <Route path="/mtaaloop-cybercafe" element={
+              <ProtectedRoute>
+                <MtaaLoopCybercafe />
+              </ProtectedRoute>
+            } />
+            <Route path="/mtaaloop-mobile-money" element={
+              <ProtectedRoute>
+                <MtaaLoopMobileMoney />
+              </ProtectedRoute>
+            } />
+            <Route path="/mtaaloop-water-station" element={
+              <ProtectedRoute>
+                <MtaaLoopWaterStation />
+              </ProtectedRoute>
+            } />
+            <Route path="/mtaaloop-barbershop" element={
+              <ProtectedRoute>
+                <MtaaLoopBarbershop />
+              </ProtectedRoute>
+            } />
+            <Route path="/mtaaloop-spa" element={
+              <ProtectedRoute>
+                <MtaaLoopSpa />
+              </ProtectedRoute>
+            } />
+            <Route path="/mtaaloop-dental-clinic" element={
+              <ProtectedRoute>
+                <MtaaLoopDentalClinic />
+              </ProtectedRoute>
+            } />
+            <Route path="/mtaaloop-optical-shop" element={
+              <ProtectedRoute>
+                <MtaaLoopOpticalShop />
+              </ProtectedRoute>
+            } />
             <Route path="/mtaaloop-baby-shop" element={<MtaaLoopBabyShop />} />
             <Route path="/mtaaloop-boutique" element={<MtaaLoopBoutique />} />
             <Route path="/mtaaloop-furniture-store" element={<MtaaLoopFurnitureStore />} />

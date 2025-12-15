@@ -15,9 +15,17 @@ import {
   Dumbbell,
   Heart,
   Users,
-  Timer
+  Timer,
+  Loader2
 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  useBusinessType,
+  useProductCategories,
+  useProductsServices,
+  getBusinessTypeDisplayName,
+  getBusinessTypeDescription
+} from "@/hooks/useManagementData";
 
 const mockMemberships = [
   {
@@ -180,15 +188,45 @@ const mockClasses = [
 const allItems = [...mockMemberships, ...mockClasses];
 
 const MtaaLoopGym = () => {
-  const [items] = useState(allItems);
+  // Get business type from URL or default to 'gym'
+  const businessTypeName = 'gym'; // This could come from URL params in a real app
+
+  // Database hooks
+  const { data: businessType, isLoading: businessTypeLoading } = useBusinessType(businessTypeName);
+  const { data: categoriesData = [], isLoading: categoriesLoading } = useProductCategories(businessType?.id);
+  const { data: items = [], isLoading: itemsLoading } = useProductsServices(businessType?.id);
+
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchTerm, setSearchTerm] = useState("");
   const [cart, setCart] = useState<any[]>([]);
 
-  const categories = ["All", "Memberships", "Passes", "Classes", "Training"];
+  // Create categories array with "All" option
+  const categories = ["All", ...categoriesData.map(cat => cat.name)];
+
+  // Loading state
+  if (businessTypeLoading || categoriesLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4" />
+          <p>Loading gym...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!businessType) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-600">Business type not found</p>
+        </div>
+      </div>
+    );
+  }
 
   const filteredItems = items.filter(item => {
-    const matchesCategory = selectedCategory === "All" || item.category === selectedCategory;
+    const matchesCategory = selectedCategory === "All" || item.category?.name === selectedCategory;
     const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase());
     return matchesCategory && matchesSearch;
   });
@@ -206,7 +244,7 @@ const MtaaLoopGym = () => {
     setCart(cart.filter(c => c.id !== id));
   };
 
-  const getTotalPrice = () => cart.reduce((sum, item) => sum + item.price, 0);
+  const getTotalPrice = () => cart.reduce((sum, item) => sum + item.base_price, 0);
 
   const getCategoryIcon = (category: string) => {
     switch (category) {
@@ -287,70 +325,61 @@ const MtaaLoopGym = () => {
             </div>
 
             {/* Items Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {filteredItems.map((item: any) => {
-                const inCart = cart.some(c => c.id === item.id);
+            {itemsLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="w-6 h-6 animate-spin mr-2" />
+                <span>Loading gym services...</span>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {filteredItems.map((item) => {
+                  const inCart = cart.some(c => c.id === item.id);
 
-                return (
-                  <Card key={item.id} className="hover:shadow-lg transition-shadow">
-                    <CardHeader className="pb-3">
-                      <div className="flex justify-between items-start mb-2">
-                        <div className="text-4xl">{item.image}</div>
-                        <Badge variant="secondary" className="text-xs">
-                          {item.category}
-                        </Badge>
-                      </div>
-                      <CardTitle className="text-lg leading-tight">{item.name}</CardTitle>
-                      <p className="text-sm text-muted-foreground">{item.description}</p>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="space-y-3">
-                        <div className="flex items-center gap-1 text-sm">
-                          <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-                          <span className="font-medium">{item.rating}</span>
-                          <span className="text-muted-foreground">({item.reviews})</span>
+                  return (
+                    <Card key={item.id} className="hover:shadow-lg transition-shadow">
+                      <CardHeader className="pb-3">
+                        <div className="flex justify-between items-start mb-2">
+                          <div className="text-4xl">🏋️</div>
+                          <Badge variant="secondary" className="text-xs">
+                            {item.category?.name || 'Fitness'}
+                          </Badge>
                         </div>
-
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                          <Timer className="w-4 h-4" />
-                          <span>{item.duration}</span>
-                        </div>
-
-                        {item.schedule && (
-                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <Clock className="w-4 h-4" />
-                            <span>{item.schedule}</span>
+                        <CardTitle className="text-lg leading-tight">{item.name}</CardTitle>
+                        <p className="text-sm text-muted-foreground">{item.description}</p>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="space-y-3">
+                          <div className="text-sm text-muted-foreground">
+                            <div>Unit: {item.unit}</div>
+                            <div>Stock: {item.stock_quantity || 0} available</div>
                           </div>
-                        )}
 
-                        {item.features && (
-                          <ul className="text-xs text-muted-foreground space-y-1">
-                            {item.features.slice(0, 2).map((f: string, i: number) => (
-                              <li key={i}>• {f}</li>
-                            ))}
-                          </ul>
-                        )}
+                          <div className="flex justify-between items-center">
+                            <span className="text-2xl font-bold text-green-600">
+                              KSh {item.base_price.toLocaleString()}
+                            </span>
+                          </div>
 
-                        <div className="flex justify-between items-center">
-                          <span className="text-2xl font-bold text-green-600">
-                            KSh {item.price.toLocaleString()}
-                          </span>
+                          <Button
+                            className="w-full"
+                            onClick={() => addToCart(item)}
+                            disabled={inCart}
+                            variant={inCart ? "secondary" : "default"}
+                          >
+                            {inCart ? "In Cart" : "Add to Cart"}
+                          </Button>
                         </div>
-
-                        <Button
-                          className="w-full"
-                          onClick={() => addToCart(item)}
-                          disabled={inCart}
-                          variant={inCart ? "secondary" : "default"}
-                        >
-                          {inCart ? "In Cart" : "Add to Cart"}
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+                {filteredItems.length === 0 && (
+                  <div className="col-span-full text-center py-8 text-muted-foreground">
+                    No gym services found. Please check back later!
+                  </div>
+                )}
+              </div>
+            )}
           </TabsContent>
 
           {/* Cart Tab */}
@@ -372,11 +401,11 @@ const MtaaLoopGym = () => {
                     <CardContent className="p-4">
                       <div className="flex justify-between items-start">
                         <div className="flex gap-4">
-                          <div className="text-3xl">{item.image}</div>
+                          <div className="text-3xl">🏋️</div>
                           <div>
                             <h3 className="font-semibold">{item.name}</h3>
-                            <p className="text-sm text-muted-foreground">{item.duration}</p>
-                            <p className="text-sm font-medium">KSh {item.price.toLocaleString()}</p>
+                            <p className="text-sm text-muted-foreground">{item.unit}</p>
+                            <p className="text-sm font-medium">KSh {item.base_price.toLocaleString()}</p>
                           </div>
                         </div>
                         <Button

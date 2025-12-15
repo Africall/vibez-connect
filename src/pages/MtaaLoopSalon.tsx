@@ -14,9 +14,17 @@ import {
   Clock,
   Scissors,
   Sparkles,
-  Heart
+  Heart,
+  Loader2
 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  useBusinessType,
+  useProductCategories,
+  useProductsServices,
+  getBusinessTypeDisplayName,
+  getBusinessTypeDescription
+} from "@/hooks/useManagementData";
 
 const mockServices = [
   {
@@ -154,15 +162,45 @@ const mockServices = [
 ];
 
 const MtaaLoopSalon = () => {
-  const [services] = useState(mockServices);
+  // Get business type from URL or default to 'salon'
+  const businessTypeName = 'salon'; // This could come from URL params in a real app
+
+  // Database hooks
+  const { data: businessType, isLoading: businessTypeLoading } = useBusinessType(businessTypeName);
+  const { data: categoriesData = [], isLoading: categoriesLoading } = useProductCategories(businessType?.id);
+  const { data: services = [], isLoading: servicesLoading } = useProductsServices(businessType?.id);
+
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchTerm, setSearchTerm] = useState("");
   const [bookings, setBookings] = useState<any[]>([]);
 
-  const categories = ["All", "Hair", "Nails", "Skincare", "Makeup", "Packages"];
+  // Create categories array with "All" option
+  const categories = ["All", ...categoriesData.map(cat => cat.name)];
+
+  // Loading state
+  if (businessTypeLoading || categoriesLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4" />
+          <p>Loading salon...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!businessType) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-600">Business type not found</p>
+        </div>
+      </div>
+    );
+  }
 
   const filteredServices = services.filter(service => {
-    const matchesCategory = selectedCategory === "All" || service.category === selectedCategory;
+    const matchesCategory = selectedCategory === "All" || service.category?.name === selectedCategory;
     const matchesSearch = service.name.toLowerCase().includes(searchTerm.toLowerCase());
     return matchesCategory && matchesSearch;
   });
@@ -176,7 +214,7 @@ const MtaaLoopSalon = () => {
     setBookings(bookings.filter(b => b.bookingId !== bookingId));
   };
 
-  const getTotalPrice = () => bookings.reduce((sum, item) => sum + item.price, 0);
+  const getTotalPrice = () => bookings.reduce((sum, item) => sum + item.base_price, 0);
 
   const getCategoryIcon = (category: string) => {
     switch (category) {
@@ -257,55 +295,61 @@ const MtaaLoopSalon = () => {
             </div>
 
             {/* Services Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {filteredServices.map((service) => {
-                const isBooked = bookings.some(b => b.id === service.id);
+            {servicesLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="w-6 h-6 animate-spin mr-2" />
+                <span>Loading salon services...</span>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {filteredServices.map((service) => {
+                  const isBooked = bookings.some(b => b.id === service.id);
 
-                return (
-                  <Card key={service.id} className="hover:shadow-lg transition-shadow">
-                    <CardHeader className="pb-3">
-                      <div className="flex justify-between items-start mb-2">
-                        <div className="text-4xl">{service.image}</div>
-                        <Badge variant="secondary" className="text-xs">
-                          {service.category}
-                        </Badge>
-                      </div>
-                      <CardTitle className="text-lg leading-tight">{service.name}</CardTitle>
-                      <p className="text-sm text-muted-foreground">{service.description}</p>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="space-y-3">
-                        <div className="flex items-center gap-1 text-sm">
-                          <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-                          <span className="font-medium">{service.rating}</span>
-                          <span className="text-muted-foreground">({service.reviews})</span>
+                  return (
+                    <Card key={service.id} className="hover:shadow-lg transition-shadow">
+                      <CardHeader className="pb-3">
+                        <div className="flex justify-between items-start mb-2">
+                          <div className="text-4xl">💇‍♀️</div>
+                          <Badge variant="secondary" className="text-xs">
+                            {service.category?.name || 'Service'}
+                          </Badge>
                         </div>
+                        <CardTitle className="text-lg leading-tight">{service.name}</CardTitle>
+                        <p className="text-sm text-muted-foreground">{service.description}</p>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="space-y-3">
+                          <div className="text-sm text-muted-foreground">
+                            <div>Unit: {service.unit}</div>
+                            <div>Stock: {service.stock_quantity || 0} available</div>
+                          </div>
 
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                          <Clock className="w-4 h-4" />
-                          <span>{service.duration}</span>
+                          <div className="flex justify-between items-center">
+                            <span className="text-2xl font-bold text-green-600">
+                              KSh {service.base_price.toLocaleString()}
+                            </span>
+                          </div>
+
+                          <Button
+                            className="w-full"
+                            onClick={() => bookService(service)}
+                            disabled={isBooked}
+                            variant={isBooked ? "secondary" : "default"}
+                          >
+                            {isBooked ? "Already Booked" : "Book Now"}
+                          </Button>
                         </div>
-
-                        <div className="flex justify-between items-center">
-                          <span className="text-2xl font-bold text-green-600">
-                            KSh {service.price.toLocaleString()}
-                          </span>
-                        </div>
-
-                        <Button
-                          className="w-full"
-                          onClick={() => bookService(service)}
-                          disabled={isBooked}
-                          variant={isBooked ? "secondary" : "default"}
-                        >
-                          {isBooked ? "Already Booked" : "Book Now"}
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+                {filteredServices.length === 0 && (
+                  <div className="col-span-full text-center py-8 text-muted-foreground">
+                    No salon services found. Please check back later!
+                  </div>
+                )}
+              </div>
+            )}
           </TabsContent>
 
           {/* Bookings Tab */}
@@ -327,11 +371,11 @@ const MtaaLoopSalon = () => {
                     <CardContent className="p-4">
                       <div className="flex justify-between items-start">
                         <div className="flex gap-4">
-                          <div className="text-3xl">{item.image}</div>
+                          <div className="text-3xl">💇‍♀️</div>
                           <div>
                             <h3 className="font-semibold">{item.name}</h3>
-                            <p className="text-sm text-muted-foreground">{item.duration}</p>
-                            <p className="text-sm font-medium">KSh {item.price.toLocaleString()}</p>
+                            <p className="text-sm text-muted-foreground">{item.unit}</p>
+                            <p className="text-sm font-medium">KSh {item.base_price.toLocaleString()}</p>
                           </div>
                         </div>
                         <Button
