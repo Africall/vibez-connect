@@ -6,8 +6,15 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Flower2, ShoppingCart, Info, Search, Clock, Phone, MapPin, Star } from "lucide-react";
+import { Flower2, ShoppingCart, Info, Search, Clock, Phone, MapPin, Star, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  useBusinessType,
+  useProductCategories,
+  useProductsServices,
+  getBusinessTypeDisplayName,
+  getBusinessTypeDescription
+} from "@/hooks/useManagementData";
 
 const products = [
   {
@@ -104,20 +111,51 @@ const products = [
 ];
 
 const MtaaLoopFlorist = () => {
-  const [cart, setCart] = useState<{ id: number; name: string; price: number; quantity: number }[]>([]);
+  // Get business type from URL or default to 'florist'
+  const businessTypeName = 'florist'; // This could come from URL params in a real app
+
+  // Database hooks
+  const { data: businessType, isLoading: businessTypeLoading } = useBusinessType(businessTypeName);
+  const { data: categoriesData = [], isLoading: categoriesLoading } = useProductCategories(businessType?.id);
+  const { data: products = [], isLoading: productsLoading } = useProductsServices(businessType?.id);
+
+  const [cart, setCart] = useState<{ id: string; name: string; base_price: number; quantity: number }[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
 
-  const categories = ["all", ...Array.from(new Set(products.map(p => p.category)))];
+  // Create categories array with "all" option
+  const categories = ["all", ...categoriesData.map(cat => cat.name)];
+
+  // Loading state
+  if (businessTypeLoading || categoriesLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-pink-50 via-fuchsia-50 to-purple-50 flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4" />
+          <p>Loading florist...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!businessType) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-pink-50 via-fuchsia-50 to-purple-50 flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-600">Business type not found</p>
+        </div>
+      </div>
+    );
+  }
 
   const filteredProducts = products.filter(product => {
-    const matchesCategory = selectedCategory === "all" || product.category === selectedCategory;
+    const matchesCategory = selectedCategory === "all" || product.category?.name === selectedCategory;
     const matchesSearch = product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          product.description.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesCategory && matchesSearch;
   });
 
-  const addToCart = (product: typeof products[0]) => {
+  const addToCart = (product: any) => {
     const existing = cart.find(item => item.id === product.id);
     if (existing) {
       setCart(cart.map(item =>
@@ -125,12 +163,12 @@ const MtaaLoopFlorist = () => {
       ));
       toast.success(`Added another ${product.name}`);
     } else {
-      setCart([...cart, { id: product.id, name: product.name, price: product.price, quantity: 1 }]);
+      setCart([...cart, { id: product.id, name: product.name, base_price: product.base_price, quantity: 1 }]);
       toast.success(`${product.name} added to cart`);
     }
   };
 
-  const updateQuantity = (id: number, change: number) => {
+  const updateQuantity = (id: string, change: number) => {
     setCart(cart.map(item => {
       if (item.id === id) {
         const newQuantity = Math.max(0, item.quantity + change);
@@ -145,7 +183,7 @@ const MtaaLoopFlorist = () => {
   };
 
   const getTotalItems = () => cart.reduce((sum, item) => sum + item.quantity, 0);
-  const getTotalPrice = () => cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+  const getTotalPrice = () => cart.reduce((sum, item) => sum + (item.base_price * item.quantity), 0);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-pink-50 via-fuchsia-50 to-purple-50">
@@ -209,48 +247,59 @@ const MtaaLoopFlorist = () => {
               </Select>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredProducts.map((product) => (
-                <motion.div
-                  key={product.id}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.3 }}
-                >
-                  <Card className="hover:shadow-lg transition-shadow">
-                    <CardHeader className="p-0">
-                      <img
-                        src={product.image}
-                        alt={product.name}
-                        className="w-full h-48 object-cover rounded-t-lg"
-                      />
-                    </CardHeader>
-                    <CardContent className="p-4">
-                      <div className="flex items-start justify-between mb-2">
-                        <CardTitle className="text-lg">{product.name}</CardTitle>
-                        <Badge variant="secondary">{product.category}</Badge>
-                      </div>
-                      <CardDescription className="mb-3">{product.description}</CardDescription>
-                      <div className="flex items-center gap-2 mb-3">
-                        <Star className="w-4 h-4 text-yellow-500 fill-yellow-500" />
-                        <span className="text-sm font-medium">{product.rating}</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-2xl font-bold text-fuchsia-600">KSh {product.price.toLocaleString()}</span>
-                      </div>
-                    </CardContent>
-                    <CardFooter>
-                      <Button
-                        onClick={() => addToCart(product)}
-                        className="w-full bg-fuchsia-600 hover:bg-fuchsia-700"
-                      >
-                        Add to Cart
-                      </Button>
-                    </CardFooter>
-                  </Card>
-                </motion.div>
-              ))}
-            </div>
+            {/* Products Grid */}
+            {productsLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="w-6 h-6 animate-spin mr-2" />
+                <span>Loading floral products...</span>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {filteredProducts.map((product) => (
+                  <motion.div
+                    key={product.id}
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.3 }}
+                  >
+                    <Card className="hover:shadow-lg transition-shadow">
+                      <CardHeader className="p-0">
+                        <div className="w-full h-48 bg-gradient-to-br from-pink-400 to-fuchsia-500 rounded-t-lg flex items-center justify-center">
+                          <Flower2 className="w-16 h-16 text-white" />
+                        </div>
+                      </CardHeader>
+                      <CardContent className="p-4">
+                        <div className="flex items-start justify-between mb-2">
+                          <CardTitle className="text-lg">{product.name}</CardTitle>
+                          <Badge variant="secondary">{product.category?.name || 'Florist'}</Badge>
+                        </div>
+                        <CardDescription className="mb-3">{product.description}</CardDescription>
+                        <div className="text-sm text-muted-foreground mb-2">
+                          <div>Unit: {product.unit}</div>
+                          <div>Stock: {product.stock_quantity || 0} available</div>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-2xl font-bold text-fuchsia-600">KSh {product.base_price.toLocaleString()}</span>
+                        </div>
+                      </CardContent>
+                      <CardFooter>
+                        <Button
+                          onClick={() => addToCart(product)}
+                          className="w-full bg-fuchsia-600 hover:bg-fuchsia-700"
+                        >
+                          Add to Cart
+                        </Button>
+                      </CardFooter>
+                    </Card>
+                  </motion.div>
+                ))}
+                {filteredProducts.length === 0 && (
+                  <div className="col-span-full text-center py-8 text-muted-foreground">
+                    No floral products found. Please check back later!
+                  </div>
+                )}
+              </div>
+            )}
           </TabsContent>
 
           <TabsContent value="cart">
@@ -274,7 +323,7 @@ const MtaaLoopFlorist = () => {
                       <div key={item.id} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
                         <div className="flex-1">
                           <h4 className="font-semibold">{item.name}</h4>
-                          <p className="text-sm text-gray-600">KSh {item.price.toLocaleString()}</p>
+                          <p className="text-sm text-gray-600">KSh {item.base_price.toLocaleString()}</p>
                         </div>
                         <div className="flex items-center gap-4">
                           <div className="flex items-center gap-2">
@@ -296,7 +345,7 @@ const MtaaLoopFlorist = () => {
                           </div>
                           <div className="text-right min-w-[100px]">
                             <p className="font-bold text-fuchsia-600">
-                              KSh {(item.price * item.quantity).toLocaleString()}
+                              KSh {(item.base_price * item.quantity).toLocaleString()}
                             </p>
                           </div>
                         </div>

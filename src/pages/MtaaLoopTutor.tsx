@@ -6,8 +6,15 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { GraduationCap, ShoppingCart, Info, Search, Clock, Phone, MapPin, Star } from "lucide-react";
+import { GraduationCap, ShoppingCart, Info, Search, Clock, Phone, MapPin, Star, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  useBusinessType,
+  useProductCategories,
+  useProductsServices,
+  getBusinessTypeDisplayName,
+  getBusinessTypeDescription
+} from "@/hooks/useManagementData";
 
 const services = [
   {
@@ -113,20 +120,51 @@ const services = [
 ];
 
 const MtaaLoopTutor = () => {
-  const [bookings, setBookings] = useState<{ id: number; name: string; price: number; quantity: number }[]>([]);
+  // Get business type from URL or default to 'tutor'
+  const businessTypeName = 'tutor'; // This could come from URL params in a real app
+
+  // Database hooks
+  const { data: businessType, isLoading: businessTypeLoading } = useBusinessType(businessTypeName);
+  const { data: categoriesData = [], isLoading: categoriesLoading } = useProductCategories(businessType?.id);
+  const { data: services = [], isLoading: servicesLoading } = useProductsServices(businessType?.id);
+
+  const [bookings, setBookings] = useState<{ id: string; name: string; base_price: number; quantity: number }[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
 
-  const categories = ["all", ...Array.from(new Set(services.map(s => s.category)))];
+  // Create categories array with "all" option
+  const categories = ["all", ...categoriesData.map(cat => cat.name)];
+
+  // Loading state
+  if (businessTypeLoading || categoriesLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4" />
+          <p>Loading tutor...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!businessType) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-600">Business type not found</p>
+        </div>
+      </div>
+    );
+  }
 
   const filteredServices = services.filter(service => {
-    const matchesCategory = selectedCategory === "all" || service.category === selectedCategory;
+    const matchesCategory = selectedCategory === "all" || service.category?.name === selectedCategory;
     const matchesSearch = service.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          service.description.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesCategory && matchesSearch;
   });
 
-  const addToBookings = (service: typeof services[0]) => {
+  const addToBookings = (service: any) => {
     const existing = bookings.find(item => item.id === service.id);
     if (existing) {
       setBookings(bookings.map(item =>
@@ -134,12 +172,12 @@ const MtaaLoopTutor = () => {
       ));
       toast.success(`Added another ${service.name} session`);
     } else {
-      setBookings([...bookings, { id: service.id, name: service.name, price: service.price, quantity: 1 }]);
+      setBookings([...bookings, { id: service.id, name: service.name, base_price: service.base_price, quantity: 1 }]);
       toast.success(`${service.name} added to bookings`);
     }
   };
 
-  const updateQuantity = (id: number, change: number) => {
+  const updateQuantity = (id: string, change: number) => {
     setBookings(bookings.map(item => {
       if (item.id === id) {
         const newQuantity = Math.max(0, item.quantity + change);
@@ -154,7 +192,7 @@ const MtaaLoopTutor = () => {
   };
 
   const getTotalItems = () => bookings.reduce((sum, item) => sum + item.quantity, 0);
-  const getTotalPrice = () => bookings.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+  const getTotalPrice = () => bookings.reduce((sum, item) => sum + (item.base_price * item.quantity), 0);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
@@ -221,52 +259,59 @@ const MtaaLoopTutor = () => {
               </Select>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredServices.map((service) => (
-                <motion.div
-                  key={service.id}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.3 }}
-                >
-                  <Card className="hover:shadow-lg transition-shadow">
-                    <CardHeader className="p-0">
-                      <img
-                        src={service.image}
-                        alt={service.name}
-                        className="w-full h-48 object-cover rounded-t-lg"
-                      />
-                    </CardHeader>
-                    <CardContent className="p-4">
-                      <div className="flex items-start justify-between mb-2">
-                        <CardTitle className="text-lg">{service.name}</CardTitle>
-                        <Badge variant="secondary">{service.category}</Badge>
-                      </div>
-                      <CardDescription className="mb-3">{service.description}</CardDescription>
-                      <div className="flex items-center gap-2 mb-2">
-                        <Clock className="w-4 h-4 text-gray-500" />
-                        <span className="text-sm text-gray-600">{service.duration}</span>
-                      </div>
-                      <div className="flex items-center gap-2 mb-3">
-                        <Star className="w-4 h-4 text-yellow-500 fill-yellow-500" />
-                        <span className="text-sm font-medium">{service.rating}</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-2xl font-bold text-indigo-600">KSh {service.price.toLocaleString()}</span>
-                      </div>
-                    </CardContent>
-                    <CardFooter>
-                      <Button
-                        onClick={() => addToBookings(service)}
-                        className="w-full bg-indigo-600 hover:bg-indigo-700"
-                      >
-                        Book Session
-                      </Button>
-                    </CardFooter>
-                  </Card>
-                </motion.div>
-              ))}
-            </div>
+            {/* Services Grid */}
+            {servicesLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="w-6 h-6 animate-spin mr-2" />
+                <span>Loading tutoring services...</span>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {filteredServices.map((service) => (
+                  <motion.div
+                    key={service.id}
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.3 }}
+                  >
+                    <Card className="hover:shadow-lg transition-shadow">
+                      <CardHeader className="p-0">
+                        <div className="w-full h-48 bg-gradient-to-br from-blue-400 to-indigo-500 rounded-t-lg flex items-center justify-center">
+                          <GraduationCap className="w-16 h-16 text-white" />
+                        </div>
+                      </CardHeader>
+                      <CardContent className="p-4">
+                        <div className="flex items-start justify-between mb-2">
+                          <CardTitle className="text-lg">{service.name}</CardTitle>
+                          <Badge variant="secondary">{service.category?.name || 'Tutor'}</Badge>
+                        </div>
+                        <CardDescription className="mb-3">{service.description}</CardDescription>
+                        <div className="text-sm text-muted-foreground mb-2">
+                          <div>Unit: {service.unit}</div>
+                          <div>Stock: {service.stock_quantity || 0} available</div>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-2xl font-bold text-indigo-600">KSh {service.base_price.toLocaleString()}</span>
+                        </div>
+                      </CardContent>
+                      <CardFooter>
+                        <Button
+                          onClick={() => addToBookings(service)}
+                          className="w-full bg-indigo-600 hover:bg-indigo-700"
+                        >
+                          Book Session
+                        </Button>
+                      </CardFooter>
+                    </Card>
+                  </motion.div>
+                ))}
+                {filteredServices.length === 0 && (
+                  <div className="col-span-full text-center py-8 text-muted-foreground">
+                    No tutoring services found. Please check back later!
+                  </div>
+                )}
+              </div>
+            )}
           </TabsContent>
 
           {/* Bookings Tab */}
@@ -291,7 +336,7 @@ const MtaaLoopTutor = () => {
                       <div key={item.id} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
                         <div className="flex-1">
                           <h4 className="font-semibold">{item.name}</h4>
-                          <p className="text-sm text-gray-600">KSh {item.price.toLocaleString()} per session</p>
+                          <p className="text-sm text-gray-600">KSh {item.base_price.toLocaleString()} per session</p>
                         </div>
                         <div className="flex items-center gap-4">
                           <div className="flex items-center gap-2">
@@ -313,7 +358,7 @@ const MtaaLoopTutor = () => {
                           </div>
                           <div className="text-right min-w-[100px]">
                             <p className="font-bold text-indigo-600">
-                              KSh {(item.price * item.quantity).toLocaleString()}
+                              KSh {(item.base_price * item.quantity).toLocaleString()}
                             </p>
                           </div>
                         </div>

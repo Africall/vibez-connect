@@ -5,8 +5,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, Search, Star, Wrench, Clock, Phone } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ArrowLeft, Search, Star, Wrench, Clock, Phone, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  useBusinessType,
+  useProductCategories,
+  useProductsServices,
+  getBusinessTypeDisplayName,
+  getBusinessTypeDescription
+} from "@/hooks/useManagementData";
 
 const mockServices = [
   { id: 1, name: "Burst Pipe Repair", description: "Emergency pipe fixing", price: 2000, category: "Emergency", duration: "1-2 hours", image: "🚰", rating: 4.9, reviews: 456 },
@@ -24,15 +32,45 @@ const mockServices = [
 ];
 
 const MtaaLoopPlumber = () => {
-  const [services] = useState(mockServices);
+  // Get business type from URL or default to 'plumber'
+  const businessTypeName = 'plumber'; // This could come from URL params in a real app
+
+  // Database hooks
+  const { data: businessType, isLoading: businessTypeLoading } = useBusinessType(businessTypeName);
+  const { data: categoriesData = [], isLoading: categoriesLoading } = useProductCategories(businessType?.id);
+  const { data: services = [], isLoading: servicesLoading } = useProductsServices(businessType?.id);
+
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchTerm, setSearchTerm] = useState("");
   const [bookings, setBookings] = useState<any[]>([]);
 
-  const categories = ["All", "Emergency", "Installation", "Repair", "Maintenance", "Diagnostic"];
+  // Create categories array with "All" option
+  const categories = ["All", ...categoriesData.map(cat => cat.name)];
+
+  // Loading state
+  if (businessTypeLoading || categoriesLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4" />
+          <p>Loading plumber...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!businessType) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-600">Business type not found</p>
+        </div>
+      </div>
+    );
+  }
 
   const filteredServices = services.filter(service => {
-    const matchesCategory = selectedCategory === "All" || service.category === selectedCategory;
+    const matchesCategory = selectedCategory === "All" || service.category?.name === selectedCategory;
     const matchesSearch = service.name.toLowerCase().includes(searchTerm.toLowerCase());
     return matchesCategory && matchesSearch;
   });
@@ -47,12 +85,12 @@ const MtaaLoopPlumber = () => {
     toast.success(`${service.name} booked`);
   };
 
-  const removeBooking = (serviceId: number) => {
+  const removeBooking = (serviceId: string) => {
     setBookings(bookings.filter(item => item.id !== serviceId));
     toast.info("Booking removed");
   };
 
-  const getTotalPrice = () => bookings.reduce((sum, item) => sum + item.price, 0);
+  const getTotalPrice = () => bookings.reduce((sum, item) => sum + item.base_price, 0);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -101,42 +139,50 @@ const MtaaLoopPlumber = () => {
               </select>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {filteredServices.map((service) => {
-                const isBooked = bookings.find(item => item.id === service.id);
-                return (
-                  <Card key={service.id} className="hover:shadow-lg transition-shadow">
-                    <CardHeader className="pb-3">
-                      <div className="flex justify-between items-start mb-2">
-                        <div className="text-4xl">{service.image}</div>
-                        <Badge variant={service.category === "Emergency" ? "destructive" : "secondary"} className="text-xs">{service.category}</Badge>
-                      </div>
-                      <CardTitle className="text-lg leading-tight">{service.name}</CardTitle>
-                      <p className="text-sm text-muted-foreground">{service.description}</p>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="space-y-3">
-                        <div className="flex items-center gap-1 text-sm">
-                          <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-                          <span className="font-medium">{service.rating}</span>
-                          <span className="text-muted-foreground">({service.reviews})</span>
+            {/* Services Grid */}
+            {servicesLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="w-6 h-6 animate-spin mr-2" />
+                <span>Loading plumbing services...</span>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {filteredServices.map((service) => {
+                  const isBooked = bookings.find(item => item.id === service.id);
+                  return (
+                    <Card key={service.id} className="hover:shadow-lg transition-shadow">
+                      <CardHeader className="pb-3">
+                        <div className="flex justify-between items-start mb-2">
+                          <div className="text-4xl">🔧</div>
+                          <Badge variant={service.category?.name === "Emergency" ? "destructive" : "secondary"} className="text-xs">{service.category?.name || 'Plumber'}</Badge>
                         </div>
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                          <Clock className="w-4 h-4" />
-                          <span>{service.duration}</span>
+                        <CardTitle className="text-lg leading-tight">{service.name}</CardTitle>
+                        <p className="text-sm text-muted-foreground">{service.description}</p>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="space-y-3">
+                          <div className="text-sm text-muted-foreground">
+                            <div>Unit: {service.unit}</div>
+                            <div>Stock: {service.stock_quantity || 0} available</div>
+                          </div>
+                          <div className="text-2xl font-bold text-blue-700">KSh {service.base_price.toLocaleString()}</div>
+                          {isBooked ? (
+                            <Button variant="outline" className="w-full border-blue-700 text-blue-700" onClick={() => removeBooking(service.id)}>Cancel</Button>
+                          ) : (
+                            <Button className="w-full bg-blue-700 hover:bg-blue-800" onClick={() => bookService(service)}>Book Service</Button>
+                          )}
                         </div>
-                        <div className="text-2xl font-bold text-blue-700">KSh {service.price.toLocaleString()}</div>
-                        {isBooked ? (
-                          <Button variant="outline" className="w-full border-blue-700 text-blue-700" onClick={() => removeBooking(service.id)}>Cancel</Button>
-                        ) : (
-                          <Button className="w-full bg-blue-700 hover:bg-blue-800" onClick={() => bookService(service)}>Book Service</Button>
-                        )}
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+                {filteredServices.length === 0 && (
+                  <div className="col-span-full text-center py-8 text-muted-foreground">
+                    No plumbing services found. Please check back later!
+                  </div>
+                )}
+              </div>
+            )}
           </TabsContent>
 
           <TabsContent value="bookings" className="space-y-6">
@@ -149,14 +195,14 @@ const MtaaLoopPlumber = () => {
                   <Card key={item.id}><CardContent className="p-4">
                     <div className="flex justify-between items-start">
                       <div className="flex gap-4">
-                        <div className="text-3xl">{item.image}</div>
+                        <div className="text-3xl">🔧</div>
                         <div>
                           <h3 className="font-semibold">{item.name}</h3>
-                          <p className="text-sm text-muted-foreground flex items-center gap-1"><Clock className="w-4 h-4" />{item.duration}</p>
+                          <p className="text-sm text-muted-foreground">{item.unit}</p>
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="font-bold text-blue-700">KSh {item.price.toLocaleString()}</div>
+                        <div className="font-bold text-blue-700">KSh {item.base_price.toLocaleString()}</div>
                         <Button size="sm" variant="ghost" className="text-red-500" onClick={() => removeBooking(item.id)}>Cancel</Button>
                       </div>
                     </div>
