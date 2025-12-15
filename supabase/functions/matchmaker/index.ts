@@ -7,22 +7,48 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const supabaseAdmin = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-    )
+    console.log('Matchmaker function called with method:', req.method);
 
-    const body = await req.json().catch(() => ({}))
-    const userId = body.userId
-    const estateId = body.estateId
-    const preferences = body.preferences ?? {}
+    const supabaseUrl = Deno.env.get('SUPABASE_URL');
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+
+    console.log('Environment check - SUPABASE_URL:', supabaseUrl ? 'SET' : 'NOT SET');
+    console.log('Environment check - SUPABASE_SERVICE_ROLE_KEY:', supabaseServiceKey ? 'SET' : 'NOT SET');
+
+    if (!supabaseUrl || !supabaseServiceKey) {
+      console.error('Missing required environment variables');
+      return new Response(JSON.stringify({
+        error: 'Server configuration error: Missing environment variables',
+        details: {
+          supabaseUrl: !!supabaseUrl,
+          supabaseServiceKey: !!supabaseServiceKey
+        }
+      }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 500,
+      });
+    }
+
+    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
+
+    const body = await req.json().catch(() => ({}));
+    console.log('Request body:', body);
+
+    const userId = body.userId;
+    const estateId = body.estateId;
+    const preferences = body.preferences ?? {};
+
+    console.log('Parsed parameters:', { userId, estateId, preferences });
 
     if (!userId) {
+      console.log('Missing userId in request');
       return new Response(JSON.stringify({ error: 'Missing userId' }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 400,
-      })
+      });
     }
+
+    console.log('Attempting to find pending matches...');
 
     // Try to find a pending match from another user
     // If estateId is provided, match within the same estate; otherwise, match globally
@@ -38,22 +64,27 @@ Deno.serve(async (req) => {
     }
     // If no estateId, match globally (no estate filter)
 
+    console.log('Executing query for pending matches...');
     const { data: pendingMatches, error: pendingError } = await query.limit(1)
+    console.log('Query result:', { data: pendingMatches, error: pendingError });
 
-    if (pendingError) throw pendingError
+    if (pendingError) {
+      console.error('Database query error:', pendingError);
+      throw pendingError;
+    }
 
     if (pendingMatches && pendingMatches.length > 0) {
       const found = pendingMatches[0]
-      // Create a shared match_id
-      const matchId = crypto.randomUUID()
+      // Use the existing match_id from the pending match
+      const matchId = found.match_id
 
-      // Update the existing pending row to become active and set peer_user_id and match_id
+      // Update the existing pending row to become active, set peer_user_id, and set role as initiator (was waiting first)
       await supabaseAdmin
         .from('matches')
-        .update({ peer_user_id: userId, status: 'active', match_id: matchId })
+        .update({ peer_user_id: userId, status: 'active', metadata: { role: 'initiator' } })
         .eq('id', found.id)
 
-      // Insert a new row for the caller representing the same match
+      // Insert a new row for the caller representing the same match, with role as responder
       const { data: insertData, error: insertError } = await supabaseAdmin
         .from('matches')
         .insert([
@@ -63,11 +94,14 @@ Deno.serve(async (req) => {
             initiator_user_id: userId,
             peer_user_id: found.initiator_user_id,
             status: 'active',
-            metadata: { preferences },
+            metadata: { role: 'responder', preferences },
           },
         ])
 
       if (insertError) throw insertError
+
+      // Allow realtime events to propagate to waiting users
+      await new Promise(resolve => setTimeout(resolve, 200));
 
       return new Response(JSON.stringify({ matchId, peerUserId: found.initiator_user_id }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -76,26 +110,40 @@ Deno.serve(async (req) => {
     }
 
     // No match found — insert a pending match row for the caller
+    console.log('No pending matches found, creating new pending match...');
+
+    // Generate a match_id for the pending match (will be used when matched)
+    const pendingMatchId = crypto.randomUUID();
+
+    const insertData = {
+      match_id: pendingMatchId,
+      estate_id: estateId,
+      initiator_user_id: userId,
+      status: 'pending',
+      metadata: { preferences },
+    };
+
+    console.log('Inserting data:', insertData);
+
     const { data: created, error: createError } = await supabaseAdmin
       .from('matches')
-      .insert([
-        {
-          estate_id: estateId,
-          initiator_user_id: userId,
-          status: 'pending',
-          metadata: { preferences },
-        },
-      ])
+      .insert([insertData])
       .select()
 
-    if (createError) throw createError
+    console.log('Insert result:', { data: created, error: createError });
 
+    if (createError) {
+      console.error('Insert error:', createError);
+      throw createError;
+    }
+
+    console.log('Matchmaker function completed successfully');
     return new Response(JSON.stringify({ status: 'waiting', record: created?.[0] ?? null }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 200,
     })
   } catch (error) {
-    return new Response(JSON.stringify({ error: error.message ?? String(error) }), {
+    return new Response(JSON.stringify({ error: error instanceof Error ? error.message : String(error) }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 500,
     })

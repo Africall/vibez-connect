@@ -13,14 +13,25 @@ const RandomMatcher = forwardRef(function RandomMatcher({ onMatched }: RandomMat
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const startSearch = async () => {
+    console.log('RandomMatcher: Starting search...');
     setErrorMsg(null);
     if (loading) {
+      console.log('RandomMatcher: Auth still loading, skipping search');
       setErrorMsg('Auth still initializing — please wait a moment and try again.');
       return;
     }
 
-    // Allow anonymous matching with unique guest ID if not logged in
-    const currentUserId = user?.id || crypto.randomUUID();
+    if (!user) {
+      console.log('RandomMatcher: User not authenticated, cannot start search');
+      setErrorMsg('Please sign in to use random matching.');
+      return;
+    }
+
+    // Use authenticated user ID only, or test user from URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const testUserId = urlParams.get('testUser');
+    const currentUserId = testUserId || user.id;
+    console.log('RandomMatcher: Using userId:', currentUserId, testUserId ? '(from URL param)' : '');
 
     setStatus('searching');
 
@@ -28,56 +39,111 @@ const RandomMatcher = forwardRef(function RandomMatcher({ onMatched }: RandomMat
       // For random cross-estate matching, always use global (null estate filter)
       const estateId = null;
       const body = { userId: currentUserId, estateId, preferences: {} };
+      console.log('RandomMatcher: Invoking matchmaker with body:', body);
       const res = await supabase.functions.invoke('matchmaker', { body: JSON.stringify(body) });
+      console.log('RandomMatcher: Matchmaker response:', res);
 
-      if (!res || !('status' in res)) {
-        // unexpected response shape
-        throw new Error('Matchmaker invocation failed: unexpected response');
-      }
-
-      if ((res as any).status < 200 || (res as any).status >= 300) {
-        let errText = 'Matchmaker service error';
-        try {
-          const errJson = await (res as any).json?.();
-          errText = errJson?.error || JSON.stringify(errJson);
-        } catch (e) {
-          // ignore
-        }
-        setErrorMsg(String(errText));
+      if (res.error) {
+        console.error('RandomMatcher: Matchmaker error:', res.error);
+        setErrorMsg(res.error.message || 'Matchmaker service error');
         setStatus('idle');
         return;
       }
 
-      const data = await (res as any).json?.();
+      const data = res.data;
+      console.log('RandomMatcher: Matchmaker data response:', data);
 
       if (data.matchId) {
+        console.log('RandomMatcher: Immediate match found, matchId:', data.matchId);
+
+        // Show immediate browser notification
+        if (Notification.permission === 'default') {
+          Notification.requestPermission();
+        }
+        if (Notification.permission === 'granted') {
+          new Notification('Neighbor Match Found! 🎉', {
+            body: 'A neighbor is ready to connect! Click to start your video chat.',
+            icon: '/favicon.ico',
+            requireInteraction: true
+          });
+          // Try to focus window
+          window.focus();
+        }
+
         setStatus('matched');
         onMatched?.(data.matchId);
         return;
       }
 
-      if (data.status === 'waiting' && data.record?.id) {
-        const recordId = data.record.id;
-        // subscribe to DB updates for this match row
-        const chan = supabase
-          .channel(`match-watch:${recordId}`)
-          .on(
-            'postgres_changes',
-            { event: 'UPDATE', schema: 'public', table: 'matches', filter: `id=eq.${recordId}` },
-            (payload: any) => {
-              const newRow = payload.record;
-              if (newRow?.status === 'active' && newRow?.match_id) {
-                setStatus('matched');
-                onMatched?.(newRow.match_id);
-              }
-            }
-          )
-          .subscribe();
+      if (data.status === 'waiting' && data.record?.match_id) {
+        const matchId = data.record.match_id;
+        console.log('RandomMatcher: Waiting for match, matchId:', matchId);
 
-        channelRef.current = chan;
+        // Poll for match status instead of realtime subscription (more reliable)
+        const performPoll = async () => {
+          try {
+            const { data: records, error } = await supabase
+              .from('matches')
+              .select('*')
+              .eq('match_id', matchId);
+
+            if (error) {
+              console.error('Polling error:', error);
+              return false;
+            }
+
+            console.log('Polling records for', matchId, ':', records);
+            // Check if any record for this match became active
+            const activeRecord = records.find(r => r.status === 'active');
+            if (activeRecord) {
+              console.log('RandomMatcher: Match activated via polling, matchId:', matchId);
+
+              // Show immediate browser notification
+              if (Notification.permission === 'default') {
+                Notification.requestPermission();
+              }
+              if (Notification.permission === 'granted') {
+                new Notification('Neighbor Match Found! 🎉', {
+                  body: 'A neighbor is ready to connect! Click to start your video chat.',
+                  icon: '/favicon.ico',
+                  requireInteraction: true
+                });
+                // Try to focus window
+                window.focus();
+              }
+
+              setStatus('matched');
+              onMatched?.(matchId);
+              return true; // Found match
+            }
+            return false;
+          } catch (err) {
+            console.error('Polling failed:', err);
+            return false;
+          }
+        };
+
+        // Initial poll (in case match was already activated)
+        const foundImmediate = await performPoll();
+        if (foundImmediate) return;
+
+        // Start polling if still waiting
+        const pollInterval = setInterval(async () => {
+          const found = await performPoll();
+          if (found) clearInterval(pollInterval);
+        }, 200); // Poll every 200ms for faster detection
+
+        // Stop polling when component unmounts or status changes
+        channelRef.current = {
+          isPolling: true,
+          clearPolling: () => {
+            clearInterval(pollInterval);
+            channelRef.current = null;
+          }
+        };
       }
     } catch (e) {
-      console.error('Matchmaker error', e);
+      console.error('RandomMatcher: Matchmaker error', e);
       setErrorMsg(String(e));
       setStatus('idle');
     }
@@ -86,10 +152,16 @@ const RandomMatcher = forwardRef(function RandomMatcher({ onMatched }: RandomMat
   const stopSearch = () => {
     setStatus('idle');
     if (channelRef.current) {
-      try {
-        supabase.removeChannel(channelRef.current);
-      } catch (e) {
-        // ignore
+      if (channelRef.current.clearPolling) {
+        // Stop polling
+        channelRef.current.clearPolling();
+      } else {
+        try {
+          // Remove realtime channel
+          supabase.removeChannel(channelRef.current);
+        } catch (e) {
+          // ignore
+        }
       }
       channelRef.current = null;
     }

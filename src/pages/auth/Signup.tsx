@@ -44,6 +44,26 @@ const Signup = () => {
 
     if (error) throw error;
 
+    // Auto-fill user profile
+    if (data.user?.id) {
+      const nameParts = formData.fullName.trim().split(' ');
+      const first_name = nameParts[0] || '';
+      const last_name = nameParts.slice(1).join(' ') || '';
+
+      const { error: profileError } = await supabase.from('profiles').upsert({
+        id: data.user.id,
+        first_name,
+        last_name,
+        phone: formData.phone,
+        email: formData.email,
+      });
+
+      if (profileError) {
+        console.error('Profile auto-fill error:', profileError);
+        // Don't fail signup if profile fails, just log
+      }
+    }
+
     toast.success("Account created successfully!");
 
     // If you're using email confirmation, this message will be shown

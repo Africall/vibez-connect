@@ -29,6 +29,7 @@ const INTEREST_OPTIONS = [
 
 interface Profile {
   id: string;
+  user_id: string;
   name: string;
   email: string;
   phone: string | null;
@@ -63,6 +64,7 @@ const MtaaLoopProfile = () => {
     interests: [] as string[],
     video_enabled: true,
     text_only: false,
+    profilePhoto: null as File | null,
   });
 
   useEffect(() => {
@@ -101,6 +103,7 @@ const MtaaLoopProfile = () => {
         interests: data.interests || [],
         video_enabled: data.video_enabled ?? true,
         text_only: data.text_only ?? false,
+        profilePhoto: null,
       });
     } catch (error) {
       console.error('Error fetching profile:', error);
@@ -121,15 +124,41 @@ const MtaaLoopProfile = () => {
 
   const handleSave = async () => {
     if (!profile) return;
-    
+
     if (!formData.name.trim()) {
       toast.error('Name is required bestie! 💅');
       return;
     }
 
     setSaving(true);
-    
+
     try {
+      // Upload profile photo if provided
+      let profilePhotoUrl = profile.profile_photo_url;
+      if (formData.profilePhoto) {
+        const fileExt = formData.profilePhoto.name.split('.').pop();
+        const fileName = `${profile.user_id}.${fileExt}`;
+        const filePath = `profile-photos/${fileName}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from('mtaaloop-photos')
+          .upload(filePath, formData.profilePhoto, {
+            cacheControl: '3600',
+            upsert: true
+          });
+
+        if (uploadError) {
+          console.error('Photo upload error:', uploadError);
+          toast.error('Photo upload failed, but profile was saved.');
+        } else {
+          const { data } = supabase.storage
+            .from('mtaaloop-photos')
+            .getPublicUrl(filePath);
+          profilePhotoUrl = data.publicUrl;
+          console.log('Photo uploaded successfully. URL:', profilePhotoUrl);
+        }
+      }
+
       const { error } = await supabase
         .from('mtaaloop_profiles')
         .update({
@@ -139,6 +168,7 @@ const MtaaLoopProfile = () => {
           age: formData.age ? parseInt(formData.age) : null,
           gender: formData.gender || null,
           interests: formData.interests,
+          profile_photo_url: profilePhotoUrl,
           video_enabled: formData.video_enabled,
           text_only: formData.text_only,
         })
@@ -168,9 +198,14 @@ const MtaaLoopProfile = () => {
         interests: profile.interests || [],
         video_enabled: profile.video_enabled ?? true,
         text_only: profile.text_only ?? false,
+        profilePhoto: null,
       });
     }
     setEditMode(false);
+  };
+
+  const handlePhotoChange = (file: File | null) => {
+    setFormData(prev => ({ ...prev, profilePhoto: file }));
   };
 
   if (loading) {
@@ -205,16 +240,33 @@ const MtaaLoopProfile = () => {
               <div className="relative group">
                 <div className="w-28 h-28 rounded-full bg-gradient-to-br from-mtaaloop-coral to-mtaaloop-teal p-1">
                   <div className="w-full h-full rounded-full bg-card flex items-center justify-center text-4xl font-bold text-mtaaloop-coral overflow-hidden">
-                    {profile?.profile_photo_url ? (
+                    {formData.profilePhoto ? (
+                      <img src={URL.createObjectURL(formData.profilePhoto)} alt="Profile Preview" className="w-full h-full object-cover" />
+                    ) : profile?.profile_photo_url ? (
                       <img src={profile.profile_photo_url} alt="Profile" className="w-full h-full object-cover" />
                     ) : (
                       profile?.name?.charAt(0).toUpperCase() || '?'
                     )}
                   </div>
                 </div>
-                <button className="absolute bottom-0 right-0 p-2 bg-mtaaloop-teal text-white rounded-full shadow-lg hover:scale-110 transition-transform">
+                <button
+                  onClick={() => document.getElementById('photo-upload')?.click()}
+                  className="absolute bottom-0 right-0 p-2 bg-mtaaloop-teal text-white rounded-full shadow-lg hover:scale-110 transition-transform"
+                  disabled={!editMode}
+                >
                   <Camera className="w-4 h-4" />
                 </button>
+                <input
+                  id="photo-upload"
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    if (e.target.files?.[0]) {
+                      handlePhotoChange(e.target.files[0]);
+                    }
+                  }}
+                />
               </div>
             </div>
           </div>

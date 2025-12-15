@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -48,9 +48,72 @@ const detectLocation = async (latitude: number, longitude: number): Promise<{
   neighborhood: string;
   confidence: 'high' | 'medium' | 'low';
 }> => {
-  // Simulate location detection with predefined estates in Nairobi
-  // In a real app, you'd use a geocoding service like Google Maps or Mapbox
-  
+  const accessToken = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
+
+  if (!accessToken) {
+    // Fallback to estimation if no API token
+    console.warn('No Mapbox access token provided, using fallback location detection');
+    return estimateLocationFromCoords(latitude, longitude);
+  }
+
+  try {
+    const response = await fetch(
+      `https://api.mapbox.com/geocoding/v5/mapbox.places/${longitude},${latitude}.json?access_token=${accessToken}&types=poi%2Clocality%2Cneighborhood%2Clocaladmin&language=en&limit=1`
+    );
+
+    const data = await response.json();
+
+    if (!data.features || data.features.length === 0) {
+      console.warn('Geocoding failed, using fallback');
+      return estimateLocationFromCoords(latitude, longitude);
+    }
+
+    const feature = data.features[0];
+    const properties = feature.properties || {};
+    const context = feature.context || [];
+
+    let neighborhood = '';
+    let estate = '';
+
+    // Extract neighborhood and locality from context
+    context.forEach((ctx: any) => {
+      if (ctx.id?.includes('neighborhood')) {
+        neighborhood = ctx.text;
+      } else if (ctx.id?.includes('locality')) {
+        neighborhood = ctx.text; // Fallback to locality if no neighborhood
+      }
+    });
+
+    // Use place_name for estate/institution if available
+    if (properties.address || properties.category) {
+      estate = properties.address || feature.text;
+    } else {
+      estate = feature.text || feature.place_name.split(',')[0];
+    }
+
+    // Determine confidence based on available data
+    let confidence: 'high' | 'medium' | 'low' = 'medium'; // Mapbox is generally accurate
+    if (properties.address && neighborhood) {
+      confidence = 'high';
+    } else if (neighborhood) {
+      confidence = 'medium';
+    } else {
+      confidence = 'low';
+    }
+
+    return {
+      estate: estate,
+      neighborhood: neighborhood,
+      confidence
+    };
+  } catch (error) {
+    console.error('Geocoding error:', error);
+    return estimateLocationFromCoords(latitude, longitude);
+  }
+};
+
+// Fallback location estimation for Nairobi area
+const estimateLocationFromCoords = (latitude: number, longitude: number) => {
   const estates = [
     { name: 'Tsavo Apartments', lat: -1.2921, lng: 36.8219, neighborhood: 'Westlands' },
     { name: 'Garden City', lat: -1.2691, lng: 36.8083, neighborhood: 'Kilimani' },
@@ -64,7 +127,6 @@ const detectLocation = async (latitude: number, longitude: number): Promise<{
     { name: 'Riverside Estate', lat: -1.2389, lng: 36.8119, neighborhood: 'Riverside' }
   ];
 
-  // Find the closest estate
   let closestEstate = estates[0];
   let minDistance = Infinity;
 
@@ -72,17 +134,16 @@ const detectLocation = async (latitude: number, longitude: number): Promise<{
     const distance = Math.sqrt(
       Math.pow(estate.lat - latitude, 2) + Math.pow(estate.lng - longitude, 2)
     );
-    
+
     if (distance < minDistance) {
       minDistance = distance;
       closestEstate = estate;
     }
   }
 
-  // Determine confidence based on distance
   let confidence: 'high' | 'medium' | 'low';
-  if (minDistance < 0.01) confidence = 'high';
-  else if (minDistance < 0.05) confidence = 'medium';
+  if (minDistance < 0.001) confidence = 'high'; // ~100m
+  else if (minDistance < 0.01) confidence = 'medium'; // ~1km
   else confidence = 'low';
 
   return {
@@ -187,7 +248,7 @@ const RegistrationSteps = ({ onComplete }: { onComplete: () => void }) => {
 
   const handleRegistration = async () => {
     setLoading(true);
-    
+
     try {
       // 1. Sign up the user
       const { data: authData, error: authError } = await supabase.auth.signUp({
@@ -200,45 +261,96 @@ const RegistrationSteps = ({ onComplete }: { onComplete: () => void }) => {
 
       if (authError) {
         if (authError.message.includes('already registered')) {
-          toast({ 
-            title: "Email Already Registered", 
-            description: "This email is already registered. Please log in instead.", 
-            variant: "destructive" 
+          toast({
+            title: "Email Already Registered",
+            description: "This email is already registered. Please log in instead.",
+            variant: "destructive"
           });
         } else {
-          toast({ 
-            title: "Authentication Error", 
-            description: authError.message, 
-            variant: "destructive" 
+          toast({
+            title: "Authentication Error",
+            description: authError.message,
+            variant: "destructive"
           });
         }
         return;
       }
 
       if (!authData.user) {
-        toast({ 
-          title: "Registration Failed", 
-          description: "Registration failed. Please try again.", 
-          variant: "destructive" 
+        toast({
+          title: "Registration Failed",
+          description: "Registration failed. Please try again.",
+          variant: "destructive"
         });
         return;
       }
 
-      // 2. Create the profile
+      // 2. Upload profile photo if provided
+      let profilePhotoUrl: string | undefined;
+      if (formData.profilePhoto) {
+        const fileExt = formData.profilePhoto.name.split('.').pop();
+        const fileName = `${authData.user.id}.${fileExt}`;
+        const filePath = `profile-photos/${fileName}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from('mtaaloop-photos')
+          .upload(filePath, formData.profilePhoto, {
+            cacheControl: '3600',
+            upsert: false
+          });
+
+        if (uploadError) {
+          console.error('Photo upload error:', uploadError);
+          // Don't fail registration, just warn
+          toast({
+            title: "Photo Upload Failed",
+            description: "Profile photo upload failed, but account created successfully.",
+            variant: "destructive" as any
+          });
+        } else {
+          const { data } = supabase.storage
+            .from('mtaaloop-photos')
+            .getPublicUrl(filePath);
+          profilePhotoUrl = data.publicUrl;
+        }
+      }
+
+      // 3. Create the profile
+      const nameTrim = formData.name?.trim();
+      const nameValue = nameTrim && nameTrim.length > 0 ? nameTrim : 'User';
+
+      console.log('Creating profile with:', {
+        user_id: authData.user.id,
+        name: nameValue,
+        email: formData.email.trim() || '',
+        phone: formData.phone.trim() || null,
+        estate: formData.estate.trim(),
+        neighborhood: formData.neighborhood.trim() || null,
+        unit_number: formData.unitNumber.trim() || null,
+        age: parseInt(formData.age) || null,
+        gender: formData.gender || null,
+        bio: formData.bio.trim() || null,
+        interests: formData.interests,
+        profile_photo_url: profilePhotoUrl,
+        video_enabled: formData.videoEnabled,
+        text_only: formData.textOnly
+      });
+
       const { error: profileError } = await supabase
         .from('mtaaloop_profiles')
         .insert({
           user_id: authData.user.id,
-          full_name: formData.name.trim(),
-          email: formData.email.trim(),
+          full_name: nameValue,
+          email: formData.email.trim() || '',
           phone: formData.phone.trim() || null,
           estate: formData.estate.trim(),
           neighborhood: formData.neighborhood.trim() || null,
           unit_number: formData.unitNumber.trim() || null,
-          age: parseInt(formData.age),
+          age: parseInt(formData.age) || null,
           gender: formData.gender || null,
           bio: formData.bio.trim() || null,
           interests: formData.interests,
+          profile_photo_url: profilePhotoUrl,
           video_enabled: formData.videoEnabled,
           text_only: formData.textOnly
           // is_online and last_seen_at have default values in the database
@@ -246,29 +358,29 @@ const RegistrationSteps = ({ onComplete }: { onComplete: () => void }) => {
 
       if (profileError) {
         console.error('Profile creation error:', profileError);
-        toast({ 
-          title: "Profile Creation Failed", 
-          description: "Failed to create profile. Please try again.", 
-          variant: "destructive" 
+        toast({
+          title: "Profile Creation Failed",
+          description: "Failed to create profile. Please try again.",
+          variant: "destructive"
         });
         return;
       }
 
-      toast({ 
-        title: "Welcome to MtaaLoop! 🎉", 
+      toast({
+        title: "Welcome to MtaaLoop! 🎉",
         description: "Your account has been created successfully. Redirecting to dashboard...",
       });
-      
+
       // Give the user time to see the success message before redirecting
       setTimeout(() => {
         onComplete();
       }, 1500);
     } catch (error) {
       console.error('Registration error:', error);
-      toast({ 
-        title: "Registration Error", 
-        description: "An error occurred. Please try again.", 
-        variant: "destructive" 
+      toast({
+        title: "Registration Error",
+        description: "An error occurred. Please try again.",
+        variant: "destructive"
       });
     } finally {
       setLoading(false);
@@ -291,6 +403,21 @@ const RegistrationSteps = ({ onComplete }: { onComplete: () => void }) => {
         : [...prev.interests, interest]
     }));
   };
+
+  useEffect(() => {
+    const getUser = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user?.email) {
+        setFormData(prev => ({
+          ...prev,
+          email: user.email || prev.email,
+          name: (user.user_metadata?.full_name as string) || prev.name,
+          phone: (user.user_metadata?.phone as string) || prev.phone,
+        }));
+      }
+    };
+    getUser();
+  }, []);
 
   return (
     <div className="bg-card border border-border rounded-2xl p-8">

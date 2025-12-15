@@ -8,7 +8,7 @@ import ReportModal from '../../components/vibez/mtaaloop/ReportModal';
 import RandomMatcher from '../../components/vibez/mtaaloop/RandomMatcher';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
-import useWebRTC from '@/hooks/useWebRTC';
+import { useWebRTC } from '@/hooks/useWebRTC';
 import { supabase } from '@/integrations/supabase/client';
 
 const MtaaLoopChat = () => {
@@ -28,8 +28,10 @@ const MtaaLoopChat = () => {
   const { localStream, remoteStream, startCall, answerCall, hangup, initLocalStream } = useWebRTC(user?.id || null);
 
   useEffect(() => {
+    console.log('MtaaLoopChat: Component mounted, user:', user?.id);
     // Initialize local stream when component mounts
     if (user) {
+      console.log('MtaaLoopChat: Initializing local stream for user:', user.id);
       initLocalStream().catch(err => {
         console.error('Failed to initialize local stream:', err);
         toast({
@@ -38,12 +40,14 @@ const MtaaLoopChat = () => {
           variant: "destructive"
         });
       });
+    } else {
+      console.log('MtaaLoopChat: No user found, skipping stream initialization');
     }
-    
+
     return () => {
       hangup();
     };
-  }, [user]);
+  }, [user?.id]);
 
   // Handle mute toggle - control audio track
   useEffect(() => {
@@ -70,13 +74,18 @@ const MtaaLoopChat = () => {
         setIsMatching(true); // reset to allow retry
         return;
       }
-      const myRecord = matchRecords.find(r => r.initiator_user_id === user?.id || r.peer_user_id === user?.id);
+      console.log('Match records for matchId', matchId, ':', matchRecords);
+      console.log('Current user ID:', user?.id);
+
+      const myRecord = matchRecords.find(r => r.initiator_user_id === user?.id);
+      console.log('My match record:', myRecord);
+
       if (!myRecord) {
         console.error('No match record for user');
         setIsMatching(true);
         return;
       }
-      const isInitiator = myRecord.initiator_user_id === user?.id;
+      const isInitiator = myRecord.metadata?.role === 'initiator';
 
       if (isInitiator) {
         await startCall(matchId);
@@ -84,13 +93,45 @@ const MtaaLoopChat = () => {
         await answerCall(matchId);
       }
 
-      // Simulate matched user data (in production, fetch from database)
-      // Note: Final implementation should fetch actual user profile
+      // Fetch matched user profile
+      const peerUserId = myRecord.peer_user_id;
+      console.log('Peer user ID:', peerUserId);
+
+      // Safety check: don't match with self
+      if (peerUserId === user?.id) {
+        console.error('Self match detected - this should not happen with different accounts!');
+        console.error('Current user:', user?.id, 'Peer user:', peerUserId);
+        handleNext();
+        return;
+      }
+
+      const { data: peerProfile, error: profileError } = await supabase
+        .from('mtaaloop_profiles')
+        .select('*')
+        .eq('user_id', peerUserId)
+        .single();
+
+      console.log('Peer profile query result:', { data: peerProfile, error: profileError });
+
+      if (profileError) {
+        console.error('Failed to fetch peer profile:', profileError);
+        setMatchedUser({
+          name: "Neighbor",
+          age: null,
+          interests: [],
+          estate: "Unknown Estate"
+        });
+        // Reset to allow retry
+        setIsMatching(true);
+        return;
+      }
+
+      console.log('Peer profile found:', peerProfile);
       setMatchedUser({
-        name: "Neighbor",
-        age: 28,
-        interests: ["Sports", "Music"],
-        estate: "Tsavo Apartments"
+        name: peerProfile.full_name || "Neighbor",
+        age: peerProfile.age || null,
+        interests: [],
+        estate: "Unknown Estate"
       });
 
       toast({
@@ -178,8 +219,9 @@ const MtaaLoopChat = () => {
             <h2 className="text-3xl font-bold text-foreground mb-2">Finding a neighbor...</h2>
             <p className="text-muted-foreground text-lg">Looking for someone nearby who matches your preferences</p>
 
-            {/* Hidden RandomMatcher that handles the actual matching logic */}
-            <div className="hidden">
+            {/* Temporarily visible RandomMatcher for debugging */}
+            <div className="mt-4 p-4 bg-card rounded-lg border">
+              <h3 className="text-sm font-semibold mb-2">Debug: Matching Status</h3>
               <RandomMatcher ref={matcherRef} onMatched={handleMatched} />
             </div>
 

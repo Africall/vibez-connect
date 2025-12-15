@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import getIceServers from '@/lib/webrtc/iceServers';
+import Peer from 'peerjs';
 
 type PeerInstance = any;
 
 export function useWebRTC(userId: string | null) {
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
+  const [messages, setMessages] = useState<any[]>([]);
   const peerRef = useRef<PeerInstance | null>(null);
   const channelRef = useRef<any | null>(null);
 
@@ -32,27 +34,74 @@ export function useWebRTC(userId: string | null) {
   const joinMatchChannel = (matchId: string) => {
     if (channelRef.current) return channelRef.current;
     const chan = supabase.channel(`mtaaloop:match:${matchId}`);
+    console.log('Joining signaling channel:', `mtaaloop:match:${matchId}`);
 
     chan.on('broadcast', { event: 'signal' }, (payload: any) => {
       try {
+        console.log('Received signaling message:', payload);
         const msg = payload.payload;
         if (!msg) return;
-        if (msg.from === userId) return; // ignore own messages
-        if (peerRef.current) {
-          // signal the peer with the raw data object
-          peerRef.current.signal(msg.data);
-        } else {
-          // create a non-initiator peer and then signal
-          createPeer(false, matchId).then(() => {
-            if (peerRef.current) peerRef.current.signal(msg.data);
-          });
+        if (msg.from === userId) {
+          console.log('Ignoring own signaling message');
+          return; // ignore own messages
+        }
+        console.log('Processing signal from user:', msg.from, 'to:', userId);
+        try {
+          if (peerRef.current) {
+            // signal the peer with the raw data object
+            console.log('Signaling existing peer with data:', msg.data);
+            peerRef.current.signal(msg.data);
+          } else {
+            // create a peer and then signal
+            console.log('Creating peer and signaling with data:', msg.data);
+            createPeer(false, matchId).then(() => {
+              if (peerRef.current) {
+                try {
+                  peerRef.current.signal(msg.data);
+                } catch (signalError) {
+                  console.error('Signal error after peer creation:', signalError);
+                }
+              }
+            });
+          }
+        } catch (signalError) {
+          console.warn('Signal error (likely duplicate/misfired state):', signalError.message);
+          // Ignore signaling errors as they may be due to race conditions or duplicate signals
         }
       } catch (e) {
         console.error('signal handler error', e);
       }
     });
 
-    chan.subscribe();
+    chan.on('broadcast', { event: 'message' }, (payload: any) => {
+      try {
+        console.log('Received chat message:', payload);
+        const msg = payload.payload;
+        if (!msg) return;
+        if (msg.from === userId) {
+          console.log('Ignoring own chat message');
+          return; // ignore own messages
+        }
+        setMessages(prev => [...prev, {
+          id: Date.now() + Math.random(),
+          from: msg.from,
+          text: msg.text,
+          timestamp: new Date(),
+          sender: 'them' // incoming message
+        }]);
+        console.log('Chat message added to messages:', msg.text);
+      } catch (e) {
+        console.error('chat message handler error', e);
+      }
+    });
+
+    chan.on('system', { event: 'channel_error' }, (err: any) => {
+      console.error('Channel error:', err);
+    });
+
+    chan.subscribe((status) => {
+      console.log('Channel subscription status:', status);
+    });
     channelRef.current = chan;
     return chan;
   };
@@ -76,33 +125,71 @@ export function useWebRTC(userId: string | null) {
     }
   };
 
+  const sendMessage = async (matchId: string, text: string) => {
+    const chan = channelRef.current || joinMatchChannel(matchId);
+    if (!chan) return;
+    try {
+      await chan.send({
+        type: 'broadcast',
+        event: 'message',
+        payload: {
+          from: userId,
+          matchId,
+          text,
+          ts: new Date().toISOString(),
+        },
+      });
+      // Add to local messages as 'me'
+      setMessages(prev => [...prev, {
+        id: Date.now() + Math.random(),
+        from: userId,
+        text,
+        timestamp: new Date(),
+        sender: 'me'
+      }]);
+      console.log('Chat message sent and added locally:', text);
+    } catch (e) {
+      console.error('sendMessage error', e);
+    }
+  };
+
 
   const createPeer = async (initiator: boolean, matchId: string) => {
     const stream = await initLocalStream();
-    // Dynamically import simple-peer to ensure browser polyfills (like `global`) run first
-    const SimplePeerModule = await import('simple-peer');
-    const SimplePeer = (SimplePeerModule && (SimplePeerModule as any).default) || SimplePeerModule;
+    console.log('Creating SimplePeer - initiator:', initiator, 'matchId:', matchId);
+
+    // Import SimplePeer dynamically to avoid build issues
+    const SimplePeer = (await import('simple-peer')).default;
+
     const peer = new SimplePeer({
       initiator,
       trickle: true,
       stream,
-      config: { iceServers: getIceServers() },
+      config: {
+        iceServers: getIceServers()
+      }
     });
 
-    peer.on('signal', (data: any) => {
-      // data is the SDP or candidate object
+    peer.on('signal', (data) => {
+      console.log('WebRTC: Generated signal data:', data);
       sendSignal(matchId, data);
     });
 
-    peer.on('stream', (remote: MediaStream) => {
-      setRemoteStream(remote);
+    peer.on('connect', () => {
+      console.log('WebRTC: Peer connected successfully');
     });
 
-    peer.on('error', (err: any) => {
-      console.error('Peer error', err);
+    peer.on('stream', (remoteStream: MediaStream) => {
+      console.log('WebRTC: Received remote stream');
+      setRemoteStream(remoteStream);
+    });
+
+    peer.on('error', (err) => {
+      console.error('WebRTC: Peer error', err);
     });
 
     peer.on('close', () => {
+      console.log('WebRTC: Peer closed');
       cleanup();
     });
 
@@ -111,11 +198,15 @@ export function useWebRTC(userId: string | null) {
   };
 
   const startCall = async (matchId: string) => {
+    console.log('WebRTC: Starting call as initiator for match:', matchId);
+    // Join signaling channel first
     joinMatchChannel(matchId);
     await createPeer(true, matchId);
   };
 
   const answerCall = async (matchId: string) => {
+    console.log('WebRTC: Answering call for match:', matchId);
+    // Join signaling channel first
     joinMatchChannel(matchId);
     await createPeer(false, matchId);
   };
@@ -135,9 +226,12 @@ export function useWebRTC(userId: string | null) {
   const cleanup = () => {
     if (channelRef.current) {
       try {
-        supabase.removeChannel(channelRef.current);
+        // Remove channel asynchronously without blocking
+        supabase.removeChannel(channelRef.current).catch(err => {
+          console.warn('Channel removal failed:', err);
+        });
       } catch (e) {
-        // ignore
+        // ignore sync errors
       }
       channelRef.current = null;
     }
@@ -166,6 +260,8 @@ export function useWebRTC(userId: string | null) {
   return {
     localStream,
     remoteStream,
+    messages,
+    sendMessage,
     startCall,
     answerCall,
     hangup,

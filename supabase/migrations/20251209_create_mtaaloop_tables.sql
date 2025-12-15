@@ -31,7 +31,7 @@ ALTER TABLE public.mtaaloop_profiles ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "MtaaLoop users can view profiles"
     ON public.mtaaloop_profiles FOR SELECT
     TO authenticated
-    USING (true);
+    USING (auth.uid() IS NOT NULL);
 
 CREATE POLICY "Users can update own profile"
     ON public.mtaaloop_profiles FOR UPDATE

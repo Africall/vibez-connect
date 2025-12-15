@@ -9,8 +9,14 @@ export function getIceServers(): RTCIceServer[] {
     servers.push({ urls: [turnUrl], username: turnUser, credential: turnPass });
   }
 
-  // Always include a public STUN as a fallback
-  servers.push({ urls: ['stun:stun.l.google.com:19302'] });
+  // Multiple STUN servers for better connectivity
+  servers.push(
+    { urls: ['stun:stun.l.google.com:19302'] },
+    { urls: ['stun:stun1.l.google.com:19302'] },
+    { urls: ['stun:stun2.l.google.com:19302'] },
+    { urls: ['stun:stun3.l.google.com:19302'] },
+    { urls: ['stun:stun4.l.google.com:19302'] }
+  );
 
   return servers;
 }

@@ -88,13 +88,16 @@ const MtaaLoopDashboard = () => {
 
       setProfile(profileData);
       
-      // Count neighbors in the same estate
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+
+      // Count neighbors in the same estate (excluding self)
       const { count } = await supabase
         .from('mtaaloop_profiles')
         .select('*', { count: 'exact', head: true })
         .eq('estate', profileData.estate)
-        .eq('is_online', true);
-      
+        .eq('is_online', true)
+        .neq('user_id', currentUser?.id || '');
+
       setNeighborsOnline(count || 0);
     } catch (error) {
       console.error('Error fetching profile:', error);
