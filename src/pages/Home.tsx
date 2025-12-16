@@ -10,6 +10,7 @@ import { useApartment } from "@/contexts/ApartmentContext";
 import { useCart } from "@/contexts/CartContext";
 import { supabase } from "@/integrations/supabase/client";
 import { VendorProfile } from "@/types/database";
+import { VendorSpotlight } from "@/components/VendorSpotlight";
 
 const Home = () => {
   const navigate = useNavigate();
@@ -671,43 +672,44 @@ const Home = () => {
           </div>
         </form>
 
-        {/* Live Stats Card */}
-        <Card className="mb-8 p-6 bg-gradient-to-br from-primary/10 via-primary/5 to-background border-primary/20">
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="flex items-center gap-2 mb-2">
-                <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                <span className="text-sm font-medium text-muted-foreground">
-                  {currentApartment && currentApartment.id !== 'general-location' 
-                    ? `Live in ${currentApartment.name}` 
-                    : 'Live in Your Area'}
+        {/* Vendor Spotlight - Top Rated Vendors */}
+        {!loadingVendors && vendors.length > 0 && (
+          <VendorSpotlight vendors={vendors} />
+        )}
+
+        {/* Location Info Bar */}
+        <div className="flex items-center justify-between mb-8 px-2">
+          <div className="flex items-center gap-3">
+            <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
+            <span className="text-sm font-medium text-muted-foreground">
+              {currentApartment && currentApartment.id !== 'general-location' 
+                ? `Live in ${currentApartment.name}` 
+                : 'Live in Your Area'}
+            </span>
+            <span className="text-sm text-muted-foreground">•</span>
+            <span className="text-sm font-medium">
+              {loadingVendors ? (
+                <span className="animate-pulse">Loading...</span>
+              ) : (
+                `${vendors.length} vendors active`
+              )}
+            </span>
+            {!loadingCategories && currentApartment && currentApartment.id !== 'general-location' && (
+              <>
+                <span className="text-sm text-muted-foreground">•</span>
+                <span className="text-sm text-muted-foreground">
+                  {availableCategories.length} categories
                 </span>
-              </div>
-              <p className="text-2xl font-bold">
-                {loadingVendors ? (
-                  <span className="animate-pulse">Loading...</span>
-                ) : (
-                  `${vendors.length} vendors active now`
-                )}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {loadingCategories ? (
-                  'Loading categories...'
-                ) : currentApartment && currentApartment.id !== 'general-location' ? (
-                  `${availableCategories.length} categories available`
-                ) : (
-                  'Average delivery: 8 minutes'
-                )}
-              </p>
-            </div>
-            <div className="hidden md:flex flex-col items-end gap-1">
-              <div className="text-3xl font-bold text-primary">
-                {currentApartment && currentApartment.id !== 'general-location' ? '0-500m' : '500m'}
-              </div>
-              <div className="text-xs text-muted-foreground">Search Radius</div>
-            </div>
+              </>
+            )}
           </div>
-        </Card>
+          <div className="hidden md:flex items-center gap-2">
+            <MapPin className="w-4 h-4 text-primary" />
+            <span className="text-sm font-bold text-primary">
+              {currentApartment && currentApartment.id !== 'general-location' ? '0-500m' : '500m'} radius
+            </span>
+          </div>
+        </div>
 
         {/* Categories */}
         <div className="mb-8">

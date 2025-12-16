@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Package,
@@ -43,8 +43,17 @@ const Account = () => {
   const { toast } = useToast();
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [uploading, setUploading] = useState(false);
+  const [uploading, setUploading] = useState(false);  const [showUploadDialog, setShowUploadDialog] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent));
+    };
+    checkMobile();
+  }, []);
   const handleLogout = async () => {
     await supabase.auth.signOut();
 
@@ -56,6 +65,23 @@ const Account = () => {
     setTimeout(() => {
       navigate("/");
     }, 500);
+  };
+
+  const handleCameraButtonClick = () => {
+    if (isMobile) {
+      setShowUploadDialog(true);
+    } else {
+      fileInputRef.current?.click();
+    }
+  };
+
+  const handleUploadSourceChoice = (useCamera: boolean) => {
+    setShowUploadDialog(false);
+    if (useCamera) {
+      cameraInputRef.current?.click();
+    } else {
+      fileInputRef.current?.click();
+    }
   };
 
   const handleAvatarUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -288,30 +314,35 @@ const Account = () => {
                 )}
               </div>
               <input
+                ref={fileInputRef}
                 type="file"
-                id="avatar-upload"
                 accept="image/*"
                 className="hidden"
                 onChange={handleAvatarUpload}
                 disabled={uploading}
               />
-              <label htmlFor="avatar-upload">
-                <Button
-                  size="icon"
-                  variant="secondary"
-                  className="absolute -bottom-1 -right-1 h-8 w-8 rounded-full shadow-lg"
-                  disabled={uploading}
-                  asChild
-                >
-                  <span className="cursor-pointer">
-                    {uploading ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Camera className="h-4 w-4" />
-                    )}
-                  </span>
-                </Button>
-              </label>
+              <input
+                ref={cameraInputRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="hidden"
+                onChange={handleAvatarUpload}
+                disabled={uploading}
+              />
+              <Button
+                size="icon"
+                variant="secondary"
+                className="absolute -bottom-1 -right-1 h-8 w-8 rounded-full shadow-lg"
+                disabled={uploading}
+                onClick={handleCameraButtonClick}
+              >
+                {uploading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Camera className="h-4 w-4" />
+                )}
+              </Button>
             </div>
             <div>
               <h2 className="text-2xl font-bold">
@@ -373,6 +404,36 @@ const Account = () => {
           </Card>
         </div>
       </div>
+
+      {/* Upload Source Dialog */}
+      <Dialog open={showUploadDialog} onOpenChange={setShowUploadDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Choose Upload Method</DialogTitle>
+            <DialogDescription>
+              How would you like to upload your profile picture?
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-2 gap-4 py-4">
+            <Button
+              variant="outline"
+              className="h-32 flex flex-col gap-3"
+              onClick={() => handleUploadSourceChoice(true)}
+            >
+              <Camera className="h-10 w-10" />
+              <span className="font-semibold">Take Photo</span>
+            </Button>
+            <Button
+              variant="outline"
+              className="h-32 flex flex-col gap-3"
+              onClick={() => handleUploadSourceChoice(false)}
+            >
+              <FolderOpen className="h-10 w-10" />
+              <span className="font-semibold">Choose from Gallery</span>
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

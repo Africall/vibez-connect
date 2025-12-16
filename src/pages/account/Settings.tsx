@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowLeft, Bell, Lock, Globe, Moon, Sun, Trash, User, Phone, Mail, Save, Loader2, CalendarDays, Users, Utensils, Camera } from "lucide-react";
+import { ArrowLeft, Bell, Lock, Globe, Moon, Sun, Trash, User, Phone, Mail, Save, Loader2, CalendarDays, Users, Utensils, Camera, FolderOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -49,6 +49,17 @@ const Settings = () => {
   const [editMode, setEditMode] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [showUploadDialog, setShowUploadDialog] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent));
+    };
+    checkMobile();
+  }, []);
 
   // Form state
   const [formData, setFormData] = useState({
@@ -240,6 +251,23 @@ const Settings = () => {
     }
   };
 
+  const handleCameraButtonClick = () => {
+    if (isMobile) {
+      setShowUploadDialog(true);
+    } else {
+      fileInputRef.current?.click();
+    }
+  };
+
+  const handleUploadSourceChoice = (useCamera: boolean) => {
+    setShowUploadDialog(false);
+    if (useCamera) {
+      cameraInputRef.current?.click();
+    } else {
+      fileInputRef.current?.click();
+    }
+  };
+
   const handleAvatarUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -360,30 +388,35 @@ const Settings = () => {
                       )}
                     </div>
                     <input
+                      ref={fileInputRef}
                       type="file"
-                      id="settings-avatar-upload"
                       accept="image/*"
                       className="hidden"
                       onChange={handleAvatarUpload}
                       disabled={uploading}
                     />
-                    <label htmlFor="settings-avatar-upload">
-                      <Button
-                        size="icon"
-                        variant="secondary"
-                        className="absolute -bottom-1 -right-1 h-8 w-8 rounded-full shadow-lg"
-                        disabled={uploading}
-                        asChild
-                      >
-                        <span className="cursor-pointer">
-                          {uploading ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : (
-                            <Camera className="h-4 w-4" />
-                          )}
-                        </span>
-                      </Button>
-                    </label>
+                    <input
+                      ref={cameraInputRef}
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      className="hidden"
+                      onChange={handleAvatarUpload}
+                      disabled={uploading}
+                    />
+                    <Button
+                      size="icon"
+                      variant="secondary"
+                      className="absolute -bottom-1 -right-1 h-8 w-8 rounded-full shadow-lg"
+                      disabled={uploading}
+                      onClick={handleCameraButtonClick}
+                    >
+                      {uploading ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Camera className="h-4 w-4" />
+                      )}
+                    </Button>
                   </div>
                   <div>
                     <h4 className="text-xl font-semibold">{profile?.full_name}</h4>
@@ -664,6 +697,36 @@ const Settings = () => {
               )}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Upload Source Dialog */}
+      <Dialog open={showUploadDialog} onOpenChange={setShowUploadDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Choose Upload Method</DialogTitle>
+            <DialogDescription>
+              How would you like to upload your profile picture?
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-2 gap-4 py-4">
+            <Button
+              variant="outline"
+              className="h-32 flex flex-col gap-3"
+              onClick={() => handleUploadSourceChoice(true)}
+            >
+              <Camera className="h-10 w-10" />
+              <span className="font-semibold">Take Photo</span>
+            </Button>
+            <Button
+              variant="outline"
+              className="h-32 flex flex-col gap-3"
+              onClick={() => handleUploadSourceChoice(false)}
+            >
+              <FolderOpen className="h-10 w-10" />
+              <span className="font-semibold">Choose from Gallery</span>
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
     </div>
