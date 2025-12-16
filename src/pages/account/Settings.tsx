@@ -309,34 +309,6 @@ const Settings = () => {
     }
   };
 
-  const handleDeleteAccount = async () => {
-    try {
-      setDeleting(true);
-      
-      // This would typically call a backend function to properly delete all user data
-      const { error } = await supabase.auth.signOut();
-      
-      if (error) throw error;
-
-      toast({
-        title: "Account deleted",
-        description: "Your account has been deleted successfully",
-      });
-
-      // Redirect handled by auth state change
-    } catch (error) {
-      console.error("Error deleting account:", error);
-      toast({
-        title: "Error",
-        description: "Failed to delete account",
-        variant: "destructive",
-      });
-    } finally {
-      setDeleting(false);
-      setDeleteDialogOpen(false);
-    }
-  };
-
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">

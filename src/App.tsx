@@ -163,6 +163,17 @@ import LivingEssentials2 from "./pages/categories/LivingEssentials2";
 import SpecialOccasions from "./pages/categories/SpecialOccasions";
 import SpecialOccasions2 from "./pages/categories/SpecialOccasions2";
 import PharmacyPage from "./pages/categories/PharmacyPage";
+import BabyKids2 from "./pages/categories/BabyKids2";
+import Logistics2 from "./pages/categories/Logistics2";
+import Accommodation2 from "./pages/categories/Accommodation2";
+import FlowersGifts2 from "./pages/categories/FlowersGifts2";
+import Utilities2 from "./pages/categories/Utilities2";
+import Security2 from "./pages/categories/Security2";
+import Religious2 from "./pages/categories/Religious2";
+import Creative2 from "./pages/categories/Creative2";
+import Construction2 from "./pages/categories/Construction2";
+import Agriculture2 from "./pages/categories/Agriculture2";
+import Wedding2 from "./pages/categories/Wedding2";
 import NotFound from "./pages/NotFound";
 import SearchResults from "./pages/SearchResults";
 import QuickBites from "./pages/subcategories/QuickBites";
@@ -818,6 +829,61 @@ const App = () => (
             <Route path="/pharmacy-db" element={
               <ProtectedRoute>
                 <PharmacyPage />
+              </ProtectedRoute>
+            } />
+            <Route path="/baby-kids-db" element={
+              <ProtectedRoute>
+                <BabyKids2 />
+              </ProtectedRoute>
+            } />
+            <Route path="/logistics-db" element={
+              <ProtectedRoute>
+                <Logistics2 />
+              </ProtectedRoute>
+            } />
+            <Route path="/accommodation-db" element={
+              <ProtectedRoute>
+                <Accommodation2 />
+              </ProtectedRoute>
+            } />
+            <Route path="/flowers-gifts-db" element={
+              <ProtectedRoute>
+                <FlowersGifts2 />
+              </ProtectedRoute>
+            } />
+            <Route path="/utilities-db" element={
+              <ProtectedRoute>
+                <Utilities2 />
+              </ProtectedRoute>
+            } />
+            <Route path="/security-db" element={
+              <ProtectedRoute>
+                <Security2 />
+              </ProtectedRoute>
+            } />
+            <Route path="/religious-db" element={
+              <ProtectedRoute>
+                <Religious2 />
+              </ProtectedRoute>
+            } />
+            <Route path="/creative-db" element={
+              <ProtectedRoute>
+                <Creative2 />
+              </ProtectedRoute>
+            } />
+            <Route path="/construction-db" element={
+              <ProtectedRoute>
+                <Construction2 />
+              </ProtectedRoute>
+            } />
+            <Route path="/agriculture-db" element={
+              <ProtectedRoute>
+                <Agriculture2 />
+              </ProtectedRoute>
+            } />
+            <Route path="/wedding-db" element={
+              <ProtectedRoute>
+                <Wedding2 />
               </ProtectedRoute>
             } />
             <Route path="/categories/:category" element={<CategoryPage />} />
