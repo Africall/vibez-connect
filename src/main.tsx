@@ -3,7 +3,7 @@
 (window as any).global = window as any;
 import { Buffer } from 'buffer';
 (window as any).Buffer = Buffer;
-import process from 'process/browser';
+import process from 'process';
 (window as any).process = process;
 import 'webrtc-adapter';
 

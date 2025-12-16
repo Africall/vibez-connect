@@ -25,6 +25,10 @@ const Home = () => {
   const [loadingCategories, setLoadingCategories] = useState(true);
   const [showAllCategories, setShowAllCategories] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [showAllVendors, setShowAllVendors] = useState(false);
+  const [filteredVendors, setFilteredVendors] = useState<VendorProfile[]>([]);
+  const [showAllBusinessCards, setShowAllBusinessCards] = useState(false);
+  const [userAvatar, setUserAvatar] = useState<string | null>(null);
 
   // fetch user's apartment from DB on mount
   useEffect(() => {
@@ -42,6 +46,22 @@ const Home = () => {
         }
 
         setIsLoggedIn(true);
+
+        // Fetch user avatar from customer_profiles
+        const { data: profileData } = await supabase
+          .from("customer_profiles")
+          .select("avatar_url")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        
+        console.log('Home page - fetched profile data:', profileData);
+        
+        if (profileData?.avatar_url) {
+          console.log('Setting user avatar:', profileData.avatar_url);
+          setUserAvatar(profileData.avatar_url);
+        } else {
+          console.log('No avatar_url found in profile');
+        }
 
         // get their preference
         const { data: pref, error } = await supabase
@@ -245,10 +265,68 @@ const Home = () => {
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    if (searchQuery.trim()) {
-      navigate(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
-    }
+    // Filter is handled by useEffect below
   };
+
+  // MtaaLoop businesses data for filtering
+  const mtaaLoopBusinesses = [
+    { name: 'MtaaLoop Mart', route: '/mtaaloop-mart', category: 'Convenience Store', description: 'Your one-stop shop for all essentials.' },
+    { name: 'MtaaLoop Laundromat', route: '/mtaaloop-laundromat', category: 'Laundry Services', description: 'Professional washing, drying, ironing' },
+    { name: 'MtaaLoop Liquor Store', route: '/mtaaloop-liquor-store', category: 'Liquor & Beverages', description: 'Beer, wine, spirits delivery' },
+    { name: 'MtaaLoop Pharmacy', route: '/mtaaloop-pharmacy', category: 'Health & Wellness', description: 'Medicines, prescriptions, health products' },
+    { name: 'MtaaLoop Restaurant', route: '/mtaaloop-restaurant', category: 'Restaurant', description: 'Hot meals, food delivery' },
+    { name: 'MtaaLoop Butchery', route: '/mtaaloop-butchery', category: 'Butchery', description: 'Fresh meat, chicken, fish' },
+    { name: 'MtaaLoop Hardware', route: '/mtaaloop-hardware', category: 'Hardware', description: 'Tools, paint, construction materials' },
+    { name: 'MtaaLoop Salon', route: '/mtaaloop-salon', category: 'Beauty & Salon', description: 'Hair styling, beauty treatments' },
+    { name: 'MtaaLoop Gym', route: '/mtaaloop-gym', category: 'Fitness', description: 'Fitness center, workout classes' },
+    { name: 'MtaaLoop Car Wash', route: '/mtaaloop-car-wash', category: 'Car Wash', description: 'Vehicle cleaning and detailing' },
+    { name: 'MtaaLoop Electronics', route: '/mtaaloop-electronics', category: 'Electronics', description: 'Phones, laptops, accessories' },
+    { name: 'MtaaLoop Stationery', route: '/mtaaloop-stationery', category: 'Stationery', description: 'School supplies, office items' },
+    { name: 'MtaaLoop Gas Station', route: '/mtaaloop-gas-station', category: 'Gas Station', description: 'LPG refills, cooking gas delivery' },
+    { name: 'MtaaLoop Pet Store', route: '/mtaaloop-pet-store', category: 'Pet Store', description: 'Pet food, toys, grooming supplies' },
+    { name: 'MtaaLoop Bakery', route: '/mtaaloop-bakery', category: 'Bakery', description: 'Fresh bread, cakes, pastries' },
+    { name: 'MtaaLoop Greengrocery', route: '/mtaaloop-greengrocery', category: 'Greengrocery', description: 'Fresh fruits and vegetables' },
+    { name: 'MtaaLoop Tailor', route: '/mtaaloop-tailor', category: 'Tailor', description: 'Clothing alterations, repairs' },
+    { name: 'MtaaLoop Dry Cleaner', route: '/mtaaloop-dry-cleaner', category: 'Dry Cleaning', description: 'Professional garment cleaning' },
+    { name: 'MtaaLoop Cybercafé', route: '/mtaaloop-cybercafe', category: 'Cybercafé', description: 'Internet, printing, photocopying' },
+    { name: 'MtaaLoop Mobile Money', route: '/mtaaloop-mobile-money', category: 'Mobile Money', description: 'M-Pesa, Airtel Money services' },
+    { name: 'MtaaLoop Water Station', route: '/mtaaloop-water-station', category: 'Water Station', description: 'Clean drinking water refills' },
+    { name: 'MtaaLoop Barbershop', route: '/mtaaloop-barbershop', category: 'Barbershop', description: "Men's grooming, haircuts, shaves" },
+    { name: 'MtaaLoop Spa', route: '/mtaaloop-spa', category: 'Spa & Wellness', description: 'Massage, facials, wellness' },
+    { name: 'MtaaLoop Dental Clinic', route: '/mtaaloop-dental-clinic', category: 'Dental Care', description: 'Dental care, checkups, emergencies' },
+    { name: 'MtaaLoop Optical Shop', route: '/mtaaloop-optical-shop', category: 'Optical', description: 'Eyeglasses, contact lenses, exams' },
+    { name: 'MtaaLoop Baby Shop', route: '/mtaaloop-baby-shop', category: 'Baby Products', description: 'Diapers, baby food, clothing, toys' },
+    { name: 'MtaaLoop Boutique', route: '/mtaaloop-boutique', category: 'Fashion', description: 'Fashion, clothing, accessories' },
+    { name: 'MtaaLoop Furniture Store', route: '/mtaaloop-furniture-store', category: 'Furniture', description: 'Home furniture, mattresses, decor' },
+    { name: 'MtaaLoop Plumber', route: '/mtaaloop-plumber', category: 'Plumbing', description: 'Emergency plumbing, installations' },
+    { name: 'MtaaLoop Electrician', route: '/mtaaloop-electrician', category: 'Electrical', description: 'Electrical repairs, installations' },
+    { name: 'MtaaLoop Mechanic', route: '/mtaaloop-mechanic', category: 'Auto Repair', description: 'Car repairs, servicing, diagnostics' },
+    { name: 'MtaaLoop Tutor', route: '/mtaaloop-tutor', category: 'Education', description: 'Private lessons, homework help' },
+    { name: 'MtaaLoop Daycare', route: '/mtaaloop-daycare', category: 'Daycare', description: 'Childcare for working parents' },
+    { name: 'MtaaLoop Caterer', route: '/mtaaloop-caterer', category: 'Catering', description: 'Event catering, party food' },
+    { name: 'MtaaLoop Florist', route: '/mtaaloop-florist', category: 'Florist', description: 'Fresh flowers, bouquets, events' },
+    { name: 'MtaaLoop Courier', route: '/mtaaloop-courier', category: 'Courier', description: 'Package delivery, document transport' },
+    { name: 'MtaaLoop Locksmith', route: '/mtaaloop-locksmith', category: 'Locksmith', description: 'Key cutting, lock repairs, emergency' },
+    { name: 'MtaaLoop Pest Control', route: '/mtaaloop-pest-control', category: 'Pest Control', description: 'Fumigation, rodent control, bedbugs' },
+    { name: 'MtaaLoop Cleaning Service', route: '/mtaaloop-cleaning-service', category: 'Cleaning', description: 'House cleaning, office cleaning' },
+    { name: 'MtaaLoop Event Planner', route: '/mtaaloop-event-planner', category: 'Event Planning', description: 'Weddings, parties, corporate events' },
+  ];
+
+  // Filter vendors based on search query
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      setFilteredVendors(vendors);
+      return;
+    }
+
+    const query = searchQuery.toLowerCase();
+    const filtered = vendors.filter(vendor => 
+      vendor.business_name.toLowerCase().includes(query) ||
+      vendor.tagline?.toLowerCase().includes(query) ||
+      vendor.business_type.toLowerCase().includes(query)
+    );
+    setFilteredVendors(filtered);
+  }, [searchQuery, vendors]);
 
   const categories = [
     {
@@ -550,8 +628,16 @@ const Home = () => {
               </Link>
               <Link to="/account">
                 <Button variant="ghost" size="icon">
-                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold">
-                    👤
+                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold overflow-hidden">
+                    {userAvatar ? (
+                      <img
+                        src={userAvatar}
+                        alt="Profile"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      "👤"
+                    )}
                   </div>
                 </Button>
               </Link>
@@ -577,7 +663,7 @@ const Home = () => {
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
             <Input
               type="text"
-              placeholder="Search for food, services, products..."
+              placeholder="Search vendors, products, services..."
               className="pl-12 h-14 text-base bg-background shadow-sm border-2 focus:border-primary"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -800,18 +886,20 @@ const Home = () => {
       )}
 
         {/* Featured Vendors Section */}
-        {!loadingVendors && vendors.length > 0 && (
+        {!loadingVendors && (
           <div className="mb-8">
             <div className="flex items-center justify-between mb-6">
               <div>
                 <h2 className="text-2xl font-bold">Popular Vendors Near You</h2>
                 <p className="text-sm text-muted-foreground">
-                  Top rated businesses in {currentApartment?.name || 'your area'}
+                  {searchQuery ? `${filteredVendors.length} results for "${searchQuery}"` : `Top rated businesses in ${currentApartment?.name || 'your area'}`}
                 </p>
               </div>
-              <Button variant="outline" onClick={() => navigate('/food-drinks-db')}>
-                View All →
-              </Button>
+              {!searchQuery && (
+                <Button variant="outline" onClick={() => setShowAllBusinessCards(!showAllBusinessCards)}>
+                  {showAllBusinessCards ? 'Show Less' : 'View All'} →
+                </Button>
+              )}
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -854,10 +942,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-laundromat')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-blue-500/20 to-cyan-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    🧺
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1582735689369-4fe89db7114c?w=500&h=300&fit=crop" 
+                    alt="Laundromat" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -884,10 +975,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-liquor-store')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-purple-500/20 to-pink-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    🍷
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1514933651103-005eec06c04b?w=500&h=300&fit=crop" 
+                    alt="Liquor Store" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -909,15 +1003,21 @@ const Home = () => {
                 </div>
               </Card>
 
+              {/* Cards 4-39: Show only when View All is clicked and not searching */}
+              {!searchQuery && showAllBusinessCards && (
+                <>
               {/* MtaaLoop Pharmacy Card */}
               <Card
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-pharmacy')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-green-500/20 to-emerald-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    💊
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1631549916768-4119b2e5f926?w=500&h=300&fit=crop" 
+                    alt="Pharmacy" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -944,10 +1044,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-restaurant')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-orange-500/20 to-red-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    🍽️
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=500&h=300&fit=crop" 
+                    alt="Restaurant" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -974,10 +1077,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-butchery')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-red-500/20 to-rose-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    🥩
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?w=500&h=300&fit=crop" 
+                    alt="Butchery" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -1004,10 +1110,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-hardware')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-orange-500/20 to-amber-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    🔨
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1530124566582-a618bc2615dc?w=500&h=300&fit=crop" 
+                    alt="Hardware" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -1034,10 +1143,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-salon')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-pink-500/20 to-purple-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    💇
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1560066984-138dadb4c035?w=500&h=300&fit=crop" 
+                    alt="Salon" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -1064,10 +1176,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-gym')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-blue-500/20 to-indigo-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    💪
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=500&h=300&fit=crop" 
+                    alt="Gym" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -1094,10 +1209,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-car-wash')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-cyan-500/20 to-blue-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    🚗
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1601362840469-51e4d8d58785?w=500&h=300&fit=crop" 
+                    alt="Car Wash" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -1124,10 +1242,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-electronics')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-slate-500/20 to-gray-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    📱
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1498049794561-7780e7231661?w=500&h=300&fit=crop" 
+                    alt="Electronics" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -1154,10 +1275,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-stationery')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-indigo-500/20 to-blue-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    ✏️
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1455390582262-044cdead277a?w=500&h=300&fit=crop" 
+                    alt="Stationery" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -1184,10 +1308,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-gas-station')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-orange-500/20 to-red-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    ⛽
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1545262810-77515befe149?w=500&h=300&fit=crop" 
+                    alt="Gas Station" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -1214,10 +1341,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-pet-store')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-amber-500/20 to-yellow-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    🐾
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?w=500&h=300&fit=crop" 
+                    alt="Pet Store" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -1244,10 +1374,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-bakery')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-amber-500/20 to-orange-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    🍞
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1509440159596-0249088772ff?w=500&h=300&fit=crop" 
+                    alt="Bakery" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -1274,10 +1407,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-greengrocery')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-green-500/20 to-lime-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    🥬
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1610348725531-843dff563e2c?w=500&h=300&fit=crop" 
+                    alt="Greengrocery" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -1304,10 +1440,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-tailor')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-violet-500/20 to-purple-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    🧵
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1591195853828-11db59a44f6b?w=500&h=300&fit=crop" 
+                    alt="Tailor" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -1334,10 +1473,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-dry-cleaner')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-sky-500/20 to-blue-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    👔
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1517677208171-0bc6725a3e60?w=500&h=300&fit=crop" 
+                    alt="Dry Cleaner" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -1364,10 +1506,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-cybercafe')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-slate-500/20 to-gray-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    💻
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1545239351-ef35f43d514b?w=500&h=300&fit=crop" 
+                    alt="Cybercafé" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -1394,10 +1539,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-mobile-money')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-green-500/20 to-emerald-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    💰
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1563013544-824ae1b704d3?w=500&h=300&fit=crop" 
+                    alt="Mobile Money" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -1424,10 +1572,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-water-station')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-cyan-500/20 to-blue-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    💧
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1548839140-29a749e1cf4d?w=500&h=300&fit=crop" 
+                    alt="Water Station" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -1454,10 +1605,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-barbershop')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-red-500/20 to-orange-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    ✂️
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=500&h=300&fit=crop" 
+                    alt="Barbershop" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -1484,10 +1638,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-spa')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-purple-500/20 to-pink-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    🧖
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1544161515-4ab6ce6db874?w=500&h=300&fit=crop" 
+                    alt="Spa" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -1514,10 +1671,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-dental-clinic')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-teal-500/20 to-cyan-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    🦷
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1606811841689-23dfddce3e95?w=500&h=300&fit=crop" 
+                    alt="Dental Clinic" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -1544,10 +1704,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-optical-shop')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-blue-500/20 to-indigo-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    👓
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1574258495973-f010dfbb5371?w=500&h=300&fit=crop" 
+                    alt="Optical Shop" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -1574,10 +1737,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-baby-shop')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-pink-500/20 to-rose-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    👶
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?w=500&h=300&fit=crop" 
+                    alt="Baby Shop" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -1604,10 +1770,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-boutique')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-rose-500/20 to-pink-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    👗
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?w=500&h=300&fit=crop" 
+                    alt="Boutique" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -1634,10 +1803,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-furniture-store')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-amber-500/20 to-orange-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    🛋️
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=500&h=300&fit=crop" 
+                    alt="Furniture Store" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -1664,10 +1836,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-plumber')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-blue-500/20 to-cyan-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    🔧
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?w=500&h=300&fit=crop" 
+                    alt="Plumber" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -1694,10 +1869,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-electrician')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-yellow-500/20 to-orange-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    ⚡
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1621905251189-08b45d6a269e?w=500&h=300&fit=crop" 
+                    alt="Electrician" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -1724,10 +1902,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-mechanic')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-slate-500/20 to-gray-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    🔩
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?w=500&h=300&fit=crop" 
+                    alt="Mechanic" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -1754,10 +1935,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-tutor')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-blue-500/20 to-indigo-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    📚
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1509062522246-3755977927d7?w=500&h=300&fit=crop" 
+                    alt="Tutor" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -1784,10 +1968,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-daycare')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-pink-500/20 to-rose-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    🏫
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?w=500&h=300&fit=crop" 
+                    alt="Daycare" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -1814,10 +2001,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-caterer')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-amber-500/20 to-orange-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    🍴
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1555244162-803834f70033?w=500&h=300&fit=crop" 
+                    alt="Caterer" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -1844,10 +2034,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-florist')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-pink-500/20 to-fuchsia-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    🌸
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1490750967868-88aa4486c946?w=500&h=300&fit=crop" 
+                    alt="Florist" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -1874,10 +2067,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-courier')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-blue-500/20 to-cyan-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    📦
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1566576721346-d4a3b4eaeb55?w=500&h=300&fit=crop" 
+                    alt="Courier" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -1904,10 +2100,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-locksmith')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-slate-500/20 to-gray-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    🔑
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1582139329536-e7284fece509?w=500&h=300&fit=crop" 
+                    alt="Locksmith" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -1934,10 +2133,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-pest-control')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-green-500/20 to-emerald-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    🪲
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=500&h=300&fit=crop" 
+                    alt="Pest Control" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -1964,10 +2166,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-cleaning-service')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-cyan-500/20 to-blue-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    🧹
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1628177142898-93e36e4e3a50?w=500&h=300&fit=crop" 
+                    alt="Cleaning Service" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -1994,10 +2199,13 @@ const Home = () => {
                 className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 onClick={() => navigate('/mtaaloop-event-planner')}
               >
-                <div className="relative h-40 overflow-hidden bg-gradient-to-br from-purple-500/20 to-pink-500/20">
-                  <div className="w-full h-full flex items-center justify-center text-6xl">
-                    🎉
-                  </div>
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=500&h=300&fit=crop" 
+                    alt="Event Planner" 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 right-3">
                     <Badge className="bg-green-600 hover:bg-green-700">
                       🟢 Open
@@ -2018,8 +2226,11 @@ const Home = () => {
                   </div>
                 </div>
               </Card>
+                </>
+              )}
 
-              {vendors.slice(0, 5).map((vendor) => (
+              {/* Database Vendors - Show when searching or always (filtered) */}
+              {searchQuery && filteredVendors.map((vendor) => (
                 <Card
                   key={vendor.id}
                   className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
