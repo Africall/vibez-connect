@@ -78,38 +78,52 @@ Deno.serve(async (req) => {
 
     if (pendingMatches && pendingMatches.length > 0) {
       const found = pendingMatches[0]
-      // Use the existing match_id from the pending match
-      const matchId = found.match_id
 
-      // Update the existing pending row to become active, set peer_user_id, and set role as initiator (was waiting first)
-      await supabaseAdmin
-        .from('matches')
-        .update({ peer_user_id: userId, status: 'active', metadata: { role: 'initiator' } })
-        .eq('id', found.id)
+      // Verify that the waiting user has an active/confirmed account
+      const { data: userData, error: userError } = await supabaseAdmin.auth.admin.getUserById(found.initiator_user_id)
 
-      // Insert a new row for the caller representing the same match, with role as responder
-      const { data: insertData, error: insertError } = await supabaseAdmin
-        .from('matches')
-        .insert([
-          {
-            match_id: matchId,
-            estate_id: estateId,
-            initiator_user_id: userId,
-            peer_user_id: found.initiator_user_id,
-            status: 'active',
-            metadata: { role: 'responder', preferences },
-          },
-        ])
+      if (userError || !userData.user) {
+        console.log('Waiting user not found or invalid:', found.initiator_user_id);
+        // Remove stale pending match and continue to create new one
+        await supabaseAdmin.from('matches').delete().eq('id', found.id);
+      } else if (userData.user.email_confirmed_at === null) {
+        console.log('Waiting user email not confirmed:', found.initiator_user_id);
+        // Skip unconfirmed users - remove stale match
+        await supabaseAdmin.from('matches').delete().eq('id', found.id);
+      } else {
+        // User is active and confirmed - proceed with match
+        const matchId = found.match_id
 
-      if (insertError) throw insertError
+        // Update the existing pending row to become active, set peer_user_id, and set role as initiator (was waiting first)
+        await supabaseAdmin
+          .from('matches')
+          .update({ peer_user_id: userId, status: 'active', metadata: { role: 'initiator' } })
+          .eq('id', found.id)
 
-      // Allow realtime events to propagate to waiting users
-      await new Promise(resolve => setTimeout(resolve, 200));
+        // Insert a new row for the caller representing the same match, with role as responder
+        const { data: insertData, error: insertError } = await supabaseAdmin
+          .from('matches')
+          .insert([
+            {
+              match_id: matchId,
+              estate_id: estateId,
+              initiator_user_id: userId,
+              peer_user_id: found.initiator_user_id,
+              status: 'active',
+              metadata: { role: 'responder', preferences },
+            },
+          ])
 
-      return new Response(JSON.stringify({ matchId, peerUserId: found.initiator_user_id }), {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 200,
-      })
+        if (insertError) throw insertError
+
+        // Allow realtime events to propagate to waiting users
+        await new Promise(resolve => setTimeout(resolve, 200));
+
+        return new Response(JSON.stringify({ matchId, peerUserId: found.initiator_user_id }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 200,
+        })
+      }
     }
 
     // No match found — insert a pending match row for the caller
