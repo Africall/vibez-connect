@@ -58,16 +58,21 @@ const RandomMatcher = forwardRef(function RandomMatcher({ onMatched }: RandomMat
 
         // Show immediate browser notification
         if (Notification.permission === 'default') {
-          Notification.requestPermission();
-        }
-        if (Notification.permission === 'granted') {
+          Notification.requestPermission().then((permission) => {
+            if (permission === 'granted') {
+              new Notification('Neighbor Match Found! 🎉', {
+                body: 'A neighbor is ready to connect! Click to start your video chat.',
+                icon: '/favicon.ico',
+                requireInteraction: true
+              });
+            }
+          });
+        } else if (Notification.permission === 'granted') {
           new Notification('Neighbor Match Found! 🎉', {
             body: 'A neighbor is ready to connect! Click to start your video chat.',
             icon: '/favicon.ico',
             requireInteraction: true
           });
-          // Try to focus window
-          window.focus();
         }
 
         setStatus('matched');
@@ -100,15 +105,22 @@ const RandomMatcher = forwardRef(function RandomMatcher({ onMatched }: RandomMat
 
               // Show immediate browser notification
               if (Notification.permission === 'default') {
-                Notification.requestPermission();
-              }
-              if (Notification.permission === 'granted') {
+                Notification.requestPermission().then((permission) => {
+                  if (permission === 'granted') {
+                    new Notification('Neighbor Match Found! 🎉', {
+                      body: 'A neighbor is ready to connect! Click to start your video chat.',
+                      icon: '/favicon.ico',
+                      requireInteraction: true
+                    });
+                    window.focus();
+                  }
+                });
+              } else if (Notification.permission === 'granted') {
                 new Notification('Neighbor Match Found! 🎉', {
                   body: 'A neighbor is ready to connect! Click to start your video chat.',
                   icon: '/favicon.ico',
                   requireInteraction: true
                 });
-                // Try to focus window
                 window.focus();
               }
 

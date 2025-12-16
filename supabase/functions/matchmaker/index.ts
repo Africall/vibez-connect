@@ -50,13 +50,16 @@ Deno.serve(async (req) => {
 
     console.log('Attempting to find pending matches...');
 
-    // Try to find a pending match from another user
+    // Try to find a pending match from another user (only recent ones to ensure user is still waiting)
     // If estateId is provided, match within the same estate; otherwise, match globally
+    const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+
     let query = supabaseAdmin
       .from('matches')
       .select('*')
       .eq('status', 'pending')
       .neq('initiator_user_id', userId)
+      .gte('created_at', fiveMinutesAgo) // Only match with recent pending matches
 
     if (estateId) {
       // Estate-specific matching
