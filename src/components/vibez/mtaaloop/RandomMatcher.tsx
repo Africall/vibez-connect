@@ -56,23 +56,27 @@ const RandomMatcher = forwardRef(function RandomMatcher({ onMatched }: RandomMat
       if (data.matchId) {
         console.log('RandomMatcher: Immediate match found, matchId:', data.matchId);
 
-        // Show immediate browser notification
-        if (Notification.permission === 'default') {
-          Notification.requestPermission().then((permission) => {
-            if (permission === 'granted') {
-              new Notification('Neighbor Match Found! 🎉', {
-                body: 'A neighbor is ready to connect! Click to start your video chat.',
-                icon: '/favicon.ico',
-                requireInteraction: true
-              });
-            }
-          });
-        } else if (Notification.permission === 'granted') {
-          new Notification('Neighbor Match Found! 🎉', {
-            body: 'A neighbor is ready to connect! Click to start your video chat.',
-            icon: '/favicon.ico',
-            requireInteraction: true
-          });
+        // Show browser notification only on desktop (mobile browsers have different notification APIs)
+        const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+
+        if (!isMobile && 'Notification' in window) {
+          if (Notification.permission === 'default') {
+            Notification.requestPermission().then((permission) => {
+              if (permission === 'granted') {
+                new Notification('Neighbor Match Found! 🎉', {
+                  body: 'A neighbor is ready to connect! Click to start your video chat.',
+                  icon: '/favicon.ico',
+                  requireInteraction: true
+                });
+              }
+            });
+          } else if (Notification.permission === 'granted') {
+            new Notification('Neighbor Match Found! 🎉', {
+              body: 'A neighbor is ready to connect! Click to start your video chat.',
+              icon: '/favicon.ico',
+              requireInteraction: true
+            });
+          }
         }
 
         setStatus('matched');
@@ -103,25 +107,29 @@ const RandomMatcher = forwardRef(function RandomMatcher({ onMatched }: RandomMat
             if (activeRecord) {
               console.log('RandomMatcher: Match activated via polling, matchId:', matchId);
 
-              // Show immediate browser notification
-              if (Notification.permission === 'default') {
-                Notification.requestPermission().then((permission) => {
-                  if (permission === 'granted') {
-                    new Notification('Neighbor Match Found! 🎉', {
-                      body: 'A neighbor is ready to connect! Click to start your video chat.',
-                      icon: '/favicon.ico',
-                      requireInteraction: true
-                    });
-                    window.focus();
-                  }
-                });
-              } else if (Notification.permission === 'granted') {
-                new Notification('Neighbor Match Found! 🎉', {
-                  body: 'A neighbor is ready to connect! Click to start your video chat.',
-                  icon: '/favicon.ico',
-                  requireInteraction: true
-                });
-                window.focus();
+              // Show browser notification only on desktop (mobile browsers have different notification APIs)
+              const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+
+              if (!isMobile && 'Notification' in window) {
+                if (Notification.permission === 'default') {
+                  Notification.requestPermission().then((permission) => {
+                    if (permission === 'granted') {
+                      new Notification('Neighbor Match Found! 🎉', {
+                        body: 'A neighbor is ready to connect! Click to start your video chat.',
+                        icon: '/favicon.ico',
+                        requireInteraction: true
+                      });
+                      window.focus();
+                    }
+                  });
+                } else if (Notification.permission === 'granted') {
+                  new Notification('Neighbor Match Found! 🎉', {
+                    body: 'A neighbor is ready to connect! Click to start your video chat.',
+                    icon: '/favicon.ico',
+                    requireInteraction: true
+                  });
+                  window.focus();
+                }
               }
 
               setStatus('matched');
