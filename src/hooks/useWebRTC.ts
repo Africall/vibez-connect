@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import getIceServers from '@/lib/webrtc/iceServers';
+import { getIceServers } from '@/lib/webrtc/iceServers';
 import Peer from 'peerjs';
 
 type PeerInstance = any;
@@ -9,10 +9,24 @@ export function useWebRTC(userId: string | null) {
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
   const [messages, setMessages] = useState<any[]>([]);
+  const [iceServers, setIceServers] = useState<RTCIceServer[]>([]);
   const peerRef = useRef<PeerInstance | null>(null);
   const channelRef = useRef<any | null>(null);
 
   useEffect(() => {
+    // Fetch TURN credentials on hook initialization
+    getIceServers().then((servers) => {
+      console.log('TURN credentials loaded for WebRTC:', servers.length, 'ICE servers');
+      setIceServers(servers);
+    }).catch((error) => {
+      console.error('Failed to load TURN credentials, using STUN only:', error);
+      // Set fallback STUN-only servers
+      setIceServers([
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+      ]);
+    });
+
     return () => {
       cleanup();
     };
@@ -156,7 +170,10 @@ export function useWebRTC(userId: string | null) {
 
   const createPeer = async (initiator: boolean, matchId: string) => {
     const stream = await initLocalStream();
-    console.log('Creating SimplePeer - initiator:', initiator, 'matchId:', matchId);
+    // Use pre-fetched ICE servers or fetch fresh ones as fallback
+    const serversToUse = iceServers.length > 0 ? iceServers : await getIceServers();
+    console.log('Creating SimplePeer - initiator:', initiator, 'matchId:', matchId, 'ICE servers:', serversToUse.length);
+    console.log('ICE servers being used:', serversToUse);
 
     // Import SimplePeer dynamically to avoid build issues
     const SimplePeer = (await import('simple-peer')).default;
@@ -166,7 +183,7 @@ export function useWebRTC(userId: string | null) {
       trickle: true,
       stream,
       config: {
-        iceServers: getIceServers()
+        iceServers: serversToUse
       }
     });
 

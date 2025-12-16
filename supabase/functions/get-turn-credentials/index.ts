@@ -1,0 +1,86 @@
+import { corsHeaders } from '../_shared/cors.ts'
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders })
+  }
+
+  try {
+    // OPTIONAL: Verify user auth here
+    const userId = "anonymous"; // or from Supabase auth
+
+    // Credentials valid for 1 hour
+    const expiry = Math.floor(Date.now() / 1000) + 3600;
+
+    // Get environment variables
+    const METERED_SECRET_KEY = Deno.env.get('METERED_SECRET_KEY');
+    const METERED_DOMAIN = Deno.env.get('METERED_DOMAIN');
+
+    if (!METERED_SECRET_KEY || !METERED_DOMAIN) {
+      console.error('Missing Metered TURN configuration');
+      return new Response(JSON.stringify({
+        error: 'TURN service configuration error',
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' }
+        ]
+      }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 500,
+      });
+    }
+
+    // Metered username format
+    const username = expiry + ":" + userId;
+    console.log('TURN: Generating credentials for user:', userId, 'expiry:', expiry);
+    console.log('TURN: Username:', username);
+
+    // Generate HMAC password using Web Crypto API (Deno/Node.js compatible)
+    const encoder = new TextEncoder();
+    const keyData = encoder.encode(METERED_SECRET_KEY);
+    const key = await crypto.subtle.importKey(
+      'raw',
+      keyData,
+      { name: 'HMAC', hash: 'SHA-1' },
+      false,
+      ['sign']
+    );
+    const messageData = encoder.encode(username);
+    const signature = await crypto.subtle.sign('HMAC', key, messageData);
+    const credential = btoa(String.fromCharCode(...new Uint8Array(signature)));
+    console.log('TURN: Generated credential (base64):', credential);
+
+    return new Response(
+      JSON.stringify({
+        iceServers: [
+          {
+            urls: [
+              `stun:stun.${METERED_DOMAIN}:80`,
+              `turn:turn.${METERED_DOMAIN}:80`,
+              `turn:turn.${METERED_DOMAIN}:443`,
+              `turns:turn.${METERED_DOMAIN}:443`
+            ],
+            username,
+            credential
+          }
+        ]
+      }),
+      {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      }
+    );
+  } catch (error) {
+    console.error('TURN credentials error:', error);
+    return new Response(JSON.stringify({
+      error: error instanceof Error ? error.message : String(error),
+      iceServers: [
+        // Fallback to public STUN servers only
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+      ]
+    }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      status: 500,
+    });
+  }
+})

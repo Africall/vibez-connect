@@ -1,24 +1,74 @@
-export function getIceServers(): RTCIceServer[] {
-  const servers: RTCIceServer[] = [];
+import { supabase } from '@/integrations/supabase/client';
 
-  const turnUrl = (import.meta.env as any).VITE_TURN_URL;
-  const turnUser = (import.meta.env as any).VITE_TURN_USER;
-  const turnPass = (import.meta.env as any).VITE_TURN_PASS;
+let cachedIceServers: RTCIceServer[] | null = null;
+let cacheExpiration: number | null = null;
 
-  if (turnUrl) {
-    servers.push({ urls: [turnUrl], username: turnUser, credential: turnPass });
+// Cache TURN credentials for 50 minutes (TURN expires in 1 hour)
+const CACHE_DURATION = 50 * 60 * 1000;
+
+export async function getIceServers(): Promise<RTCIceServer[]> {
+  // Return cached servers if they're still valid
+  if (cachedIceServers && cacheExpiration && Date.now() < cacheExpiration) {
+    console.log('Using cached ICE servers, expires in:', Math.round((cacheExpiration - Date.now()) / 1000), 'seconds');
+    return cachedIceServers;
   }
 
-  // Multiple STUN servers for better connectivity
-  servers.push(
-    { urls: ['stun:stun.l.google.com:19302'] },
-    { urls: ['stun:stun1.l.google.com:19302'] },
-    { urls: ['stun:stun2.l.google.com:19302'] },
-    { urls: ['stun:stun3.l.google.com:19302'] },
-    { urls: ['stun:stun4.l.google.com:19302'] }
-  );
+  console.log('Fetching fresh TURN credentials from Supabase...');
 
-  return servers;
+  try {
+    // Call Supabase Edge Function for TURN credentials
+    const { data, error } = await supabase.functions.invoke('get-turn-credentials');
+
+    if (error) {
+      console.warn('Failed to get TURN credentials, falling back to STUN only:', error);
+      // Fallback to STUN servers only
+      const fallbackServers = [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' },
+        { urls: 'stun:stun3.l.google.com:19302' },
+        { urls: 'stun:stun4.l.google.com:19302' }
+      ];
+      return fallbackServers;
+    }
+
+    if (!data?.iceServers) {
+      console.warn('No ICE servers returned, falling back to STUN only');
+      const fallbackServers = [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+      ];
+      return fallbackServers;
+    }
+
+    console.log('Successfully obtained TURN credentials:', data.iceServers.length, 'ICE servers');
+    console.log('ICE servers detail:', data.iceServers);
+
+    // Cache the servers
+    cachedIceServers = data.iceServers;
+    cacheExpiration = Date.now() + CACHE_DURATION;
+
+    return data.iceServers;
+
+  } catch (err) {
+    console.error('Error fetching TURN credentials:', err);
+    // Emergency fallback to STUN-only
+    const fallbackServers = [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' }
+    ];
+    return fallbackServers;
+  }
+}
+
+// Legacy sync function for backward compatibility (deprecated)
+export function getIceServersSync(): RTCIceServer[] {
+  console.warn('getIceServersSync() is deprecated and may not work properly. Use getIceServers() instead.');
+  // Emergency fallback servers
+  return [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' }
+  ];
 }
 
 export default getIceServers;
