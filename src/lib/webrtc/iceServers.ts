@@ -18,18 +18,28 @@ function normalizeUrls(urls: any): string[] {
   return []
 }
 
-export async function getIceServers(): Promise<RTCIceServer[]> {
+export async function getIceServers(matchId: string): Promise<RTCIceServer[]> {
+  if (!matchId) {
+    console.warn('getIceServers called without matchId — STUN fallback')
+    return STUN_FALLBACK
+  }
+
   if (!FORCE_FRESH && cachedIceServers && cacheExpiration && Date.now() < cacheExpiration) {
     return cachedIceServers
   }
 
-  console.log('Fetching TURN credentials from Supabase…')
+  console.log('Fetching TURN credentials from Supabase…', matchId)
 
   try {
-    const { data, error } = await supabase.functions.invoke('get-turn-credentials')
+    const { data, error } = await supabase.functions.invoke(
+      'get-turn-credentials',
+      {
+        body: { matchId },
+      }
+    )
 
     if (error || !data?.iceServers) {
-      console.warn('TURN failed — STUN fallback')
+      console.warn('TURN failed — STUN fallback', error)
       return STUN_FALLBACK
     }
 
@@ -39,12 +49,12 @@ export async function getIceServers(): Promise<RTCIceServer[]> {
     let credential: string | undefined
     let domain: string | undefined
 
-    // Extract credentials once
     for (const s of raw) {
       if (s.username && s.credential) {
         username = s.username
         credential = s.credential
       }
+
       const urls = normalizeUrls(s.urls)
       const turns = urls.find((u) => u.startsWith('turns:'))
       if (turns) {
@@ -58,7 +68,6 @@ export async function getIceServers(): Promise<RTCIceServer[]> {
       return STUN_FALLBACK
     }
 
-    // ✅ FORCE TCP/TLS TURN (this is the key fix)
     const iceServers: RTCIceServer[] = [
       { urls: `stun:stun.${domain}:80` },
       {

@@ -94,7 +94,7 @@ export function useWebRTC(userId: string | null) {
 
   const createPeer = async (initiator: boolean, matchId: string) => {
     const stream = await initLocalStream()
-    const iceServers = await getIceServers()
+    const iceServers = await getIceServers(matchId)
     const SimplePeer = (await import('simple-peer')).default
 
     const peer = new SimplePeer({
