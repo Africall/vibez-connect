@@ -1,88 +1,91 @@
 import { corsHeaders } from '../_shared/cors.ts'
 
-function base64(bytes: ArrayBuffer) {
-  const bin = String.fromCharCode(...new Uint8Array(bytes))
-  return btoa(bin)
+function base64Encode(bytes: Uint8Array) {
+  let binary = ''
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i])
+  return btoa(binary)
 }
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders })
-  }
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
 
   try {
     const METERED_SECRET_KEY = Deno.env.get('METERED_SECRET_KEY')
-    const METERED_DOMAIN = Deno.env.get('METERED_DOMAIN') // e.g. "mtaaloop.metered.live"
+    const METERED_DOMAIN = Deno.env.get('METERED_DOMAIN')
 
     if (!METERED_SECRET_KEY || !METERED_DOMAIN) {
       return new Response(
         JSON.stringify({
-          error: 'Missing TURN env vars',
           iceServers: [
-            { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' },
           ],
+          error: 'Missing TURN env vars',
         }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
       )
     }
 
-    // 2 hours
-    const expiry = Math.floor(Date.now() / 1000) + 7200
-
-    // If you want per-user, read JWT here; for now keep stable but unique-ish:
+    // ✅ IMPORTANT: use real user id when available (fine if anonymous for now)
     const userId = 'anonymous'
 
-    // Metered username: "<expiry>:<userId>"
+    // 2 hours
+    const expiry = Math.floor(Date.now() / 1000) + 7200
     const username = `${expiry}:${userId}`
 
-    // HMAC-SHA1(username, secret)
-    const encoder = new TextEncoder()
+    const enc = new TextEncoder()
     const key = await crypto.subtle.importKey(
       'raw',
-      encoder.encode(METERED_SECRET_KEY),
+      enc.encode(METERED_SECRET_KEY),
       { name: 'HMAC', hash: 'SHA-1' },
       false,
       ['sign']
     )
-    const sig = await crypto.subtle.sign('HMAC', key, encoder.encode(username))
-    const credential = base64(sig)
 
-    const iceServers: RTCIceServer[] = [
-      // ✅ Correct STUN ports
-      { urls: [`stun:stun.${METERED_DOMAIN}:3478`] },
+    const sig = await crypto.subtle.sign('HMAC', key, enc.encode(username))
+    const credential = base64Encode(new Uint8Array(sig))
 
-      // Optional public STUN backups
-      { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+    const stun = { urls: [`stun:stun.${METERED_DOMAIN}:80`] }
 
-      // ✅ TURN UDP + TCP (3478)
-      {
-        urls: [
-          `turn:turn.${METERED_DOMAIN}:3478?transport=udp`,
-          `turn:turn.${METERED_DOMAIN}:3478?transport=tcp`,
-        ],
-        username,
-        credential,
-      },
+    // ✅ CRITICAL: add TCP + TLS(443) transports explicitly
+    const turn: RTCIceServer = {
+      urls: [
+        `turn:turn.${METERED_DOMAIN}:80?transport=tcp`,
+        `turn:turn.${METERED_DOMAIN}:443?transport=tcp`,
+        `turns:turn.${METERED_DOMAIN}:443?transport=tcp`,
+      ],
+      username,
+      credential,
+    }
 
-      // ✅ TURNS over 443 (TCP) – critical for mobile networks / restrictive firewalls
-      {
-        urls: [`turns:turn.${METERED_DOMAIN}:443?transport=tcp`],
-        username,
-        credential,
-      },
-    ]
+    // (Optional) include UDP too, but TCP-only is usually best for mobile carriers
+    const turnUdp: RTCIceServer = {
+      urls: [
+        `turn:turn.${METERED_DOMAIN}:80?transport=udp`,
+        `turn:turn.${METERED_DOMAIN}:443?transport=udp`,
+      ],
+      username,
+      credential,
+    }
 
-    return new Response(
-      JSON.stringify({ iceServers, expires_at: expiry, domain: METERED_DOMAIN }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    )
-  } catch (error) {
     return new Response(
       JSON.stringify({
-        error: error instanceof Error ? error.message : String(error),
-        iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }],
+        iceServers: [stun, turn, turnUdp],
+        expires_at: expiry,
+        domain: METERED_DOMAIN,
       }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    )
+  } catch (err) {
+    return new Response(
+      JSON.stringify({
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+        ],
+        error: err instanceof Error ? err.message : String(err),
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
     )
   }
 })
