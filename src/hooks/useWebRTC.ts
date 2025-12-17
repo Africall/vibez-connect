@@ -271,7 +271,7 @@ export function useWebRTC(userId: string | null) {
     remoteStream,
     messages,
     sendMessage,
-    startCall,
+    startCall, 
     answerCall,
     hangup,
     initLocalStream,
