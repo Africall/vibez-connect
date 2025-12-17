@@ -1,4 +1,4 @@
-import React, { useRef, useState, forwardRef, useImperativeHandle } from 'react';
+import React, { useRef, useState, forwardRef, useImperativeHandle, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -180,6 +180,14 @@ const RandomMatcher = forwardRef(function RandomMatcher({ onMatched }: RandomMat
       channelRef.current = null;
     }
   };
+
+  // Auto-start searching when component mounts
+  useEffect(() => {
+    if (user && !loading && status === 'idle') {
+      console.log('RandomMatcher: Auto-starting search on mount');
+      startSearch();
+    }
+  }, [user, loading]); // Only run when user or loading state changes
 
   useImperativeHandle(ref, () => ({
     startSearch,
