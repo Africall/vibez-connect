@@ -28,20 +28,15 @@ const MtaaLoopChat = () => {
   const { localStream, remoteStream, startCall, answerCall, hangup, initLocalStream } = useWebRTC(user?.id || null);
 
   useEffect(() => {
-    console.log('MtaaLoopChat: Component mounted, user:', user?.id);
     // Initialize local stream when component mounts
     if (user) {
-      console.log('MtaaLoopChat: Initializing local stream for user:', user.id);
       initLocalStream().catch(err => {
-        console.error('Failed to initialize local stream:', err);
         toast({
           title: "Camera access denied",
           description: "Please allow camera access to use video chat",
           variant: "destructive"
         });
       });
-    } else {
-      console.log('MtaaLoopChat: No user found, skipping stream initialization');
     }
 
     return () => {
@@ -74,11 +69,8 @@ const MtaaLoopChat = () => {
         setIsMatching(true); // reset to allow retry
         return;
       }
-      console.log('Match records for matchId', matchId, ':', matchRecords);
-      console.log('Current user ID:', user?.id);
 
       const myRecord = matchRecords.find(r => r.initiator_user_id === user?.id);
-      console.log('My match record:', myRecord);
 
       if (!myRecord) {
         console.error('No match record for user');
@@ -95,12 +87,10 @@ const MtaaLoopChat = () => {
 
       // Fetch matched user profile
       const peerUserId = myRecord.peer_user_id;
-      console.log('Peer user ID:', peerUserId);
 
       // Safety check: don't match with self
       if (peerUserId === user?.id) {
         console.error('Self match detected - this should not happen with different accounts!');
-        console.error('Current user:', user?.id, 'Peer user:', peerUserId);
         handleNext();
         return;
       }
@@ -110,8 +100,6 @@ const MtaaLoopChat = () => {
         .select('*')
         .eq('user_id', peerUserId)
         .single();
-
-      console.log('Peer profile query result:', { data: peerProfile, error: profileError });
 
       if (profileError) {
         console.error('Failed to fetch peer profile:', profileError);
@@ -125,8 +113,6 @@ const MtaaLoopChat = () => {
         setIsMatching(true);
         return;
       }
-
-      console.log('Peer profile found:', peerProfile);
       setMatchedUser({
         name: peerProfile.full_name || "Neighbor",
         age: peerProfile.age || null,
@@ -175,19 +161,19 @@ const MtaaLoopChat = () => {
   const handleNext = () => {
     // Disconnect from current call
     hangup();
-    
-    toast({
-      title: "Finding another neighbor...",
-      description: "Looking for your next match"
-    });
-    
-    // Reset state and start new search
+
+    // Reset state and automatically start new search
     setMatchedUser(null);
     setCurrentMatchId(null);
     setIsMatching(true);
     setTimeRemaining(600);
-    
-    // RandomMatcher will automatically start searching again via useEffect
+
+    // Automatically start searching after a brief delay
+    setTimeout(() => {
+      if (matcherRef.current) {
+        matcherRef.current.startSearch();
+      }
+    }, 500); // Small delay to allow UI to update
   };
 
   const handleEnd = () => {
@@ -219,11 +205,7 @@ const MtaaLoopChat = () => {
             <h2 className="text-3xl font-bold text-foreground mb-2">Finding a neighbor...</h2>
             <p className="text-muted-foreground text-lg">Looking for someone nearby who matches your preferences</p>
 
-            {/* Temporarily visible RandomMatcher for debugging */}
-            <div className="mt-4 p-4 bg-card rounded-lg border">
-              <h3 className="text-sm font-semibold mb-2">Debug: Matching Status</h3>
-              <RandomMatcher ref={matcherRef} onMatched={handleMatched} />
-            </div>
+            <RandomMatcher ref={matcherRef} onMatched={handleMatched} />
 
             <Button
               variant="ghost"
@@ -277,10 +259,6 @@ const MtaaLoopChat = () => {
               isLocalVideoOff={isVideoOff}
               matchedUser={matchedUser}
             />
-            {/* Debug info */}
-            <div className="mt-2 text-xs text-muted-foreground text-center">
-              Remote stream: {remoteStream ? 'Connected' : 'Not connected'}
-            </div>
           </div>
 
           {/* Chat Sidebar */}

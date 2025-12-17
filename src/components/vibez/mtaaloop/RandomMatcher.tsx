@@ -10,19 +10,18 @@ const RandomMatcher = forwardRef(function RandomMatcher({ onMatched }: RandomMat
   const { user, loading } = useAuth();
   const [status, setStatus] = useState<'idle' | 'searching' | 'matched'>('idle');
   const channelRef = useRef<any | null>(null);
+  const notificationSentRef = useRef<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const startSearch = async () => {
-    console.log('RandomMatcher: Starting search...');
     setErrorMsg(null);
+    notificationSentRef.current = false; // Reset notification flag for new search
     if (loading) {
-      console.log('RandomMatcher: Auth still loading, skipping search');
       setErrorMsg('Auth still initializing — please wait a moment and try again.');
       return;
     }
 
     if (!user) {
-      console.log('RandomMatcher: User not authenticated, cannot start search');
       setErrorMsg('Please sign in to use random matching.');
       return;
     }
@@ -31,7 +30,6 @@ const RandomMatcher = forwardRef(function RandomMatcher({ onMatched }: RandomMat
     const urlParams = new URLSearchParams(window.location.search);
     const testUserId = urlParams.get('testUser');
     const currentUserId = testUserId || user.id;
-    console.log('RandomMatcher: Using userId:', currentUserId, testUserId ? '(from URL param)' : '');
 
     setStatus('searching');
 
@@ -39,9 +37,7 @@ const RandomMatcher = forwardRef(function RandomMatcher({ onMatched }: RandomMat
       // For random cross-estate matching, always use global (null estate filter)
       const estateId = null;
       const body = { userId: currentUserId, estateId, preferences: {} };
-      console.log('RandomMatcher: Invoking matchmaker with body:', body);
       const res = await supabase.functions.invoke('matchmaker', { body: JSON.stringify(body) });
-      console.log('RandomMatcher: Matchmaker response:', res);
 
       if (res.error) {
         console.error('RandomMatcher: Matchmaker error:', res.error);
@@ -103,8 +99,9 @@ const RandomMatcher = forwardRef(function RandomMatcher({ onMatched }: RandomMat
             console.log('Polling records for', matchId, ':', records);
             // Check if any record for this match became active
             const activeRecord = records.find(r => r.status === 'active');
-            if (activeRecord) {
+            if (activeRecord && !notificationSentRef.current) {
               console.log('RandomMatcher: Match activated via polling, matchId:', matchId);
+              notificationSentRef.current = true; // Prevent duplicate notifications
 
               // Show browser notification only on desktop (mobile browsers have different notification APIs)
               const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
@@ -113,17 +110,16 @@ const RandomMatcher = forwardRef(function RandomMatcher({ onMatched }: RandomMat
                 if (Notification.permission === 'default') {
                   Notification.requestPermission().then((permission) => {
                     if (permission === 'granted') {
-                  new Notification('Neighbor Match Found! 🎉', {
-                    body: 'A neighbor is ready to connect! Click to start your video chat.',
-                    requireInteraction: true
-                  });
-                  window.focus();
+                      new Notification('Neighbor Match Found! 🎉', {
+                        body: 'A neighbor is ready to connect! Click to start your video chat.',
+                        requireInteraction: true
+                      });
+                      window.focus();
                     }
                   });
                 } else if (Notification.permission === 'granted') {
                   new Notification('Neighbor Match Found! 🎉', {
                     body: 'A neighbor is ready to connect! Click to start your video chat.',
-                    icon: '/favicon.ico',
                     requireInteraction: true
                   });
                   window.focus();

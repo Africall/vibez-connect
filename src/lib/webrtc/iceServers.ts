@@ -3,8 +3,8 @@ import { supabase } from '@/integrations/supabase/client';
 let cachedIceServers: RTCIceServer[] | null = null;
 let cacheExpiration: number | null = null;
 
-// Cache TURN credentials for 50 minutes (TURN expires in 1 hour)
-const CACHE_DURATION = 50 * 60 * 1000;
+// Cache TURN credentials for 90 minutes (TURN expires in 2 hours)
+const CACHE_DURATION = 90 * 60 * 1000;
 
 export async function getIceServers(): Promise<RTCIceServer[]> {
   // Return cached servers if they're still valid
@@ -43,9 +43,6 @@ export async function getIceServers(): Promise<RTCIceServer[]> {
       return fallbackServers;
     }
 
-    console.log('Successfully obtained TURN credentials:', data.iceServers.length, 'ICE servers');
-    console.log('ICE servers detail:', JSON.stringify(data.iceServers, null, 2));
-
     // Validate ICE server format
     const validatedServers = data.iceServers.filter((server: any) => {
       if (!server.urls) {
@@ -58,10 +55,6 @@ export async function getIceServers(): Promise<RTCIceServer[]> {
       }
       return true;
     });
-
-    if (validatedServers.length !== data.iceServers.length) {
-      console.warn('Filtered out invalid ICE servers, original:', data.iceServers.length, 'valid:', validatedServers.length);
-    }
 
     // Cache the servers
     cachedIceServers = data.iceServers;
@@ -88,27 +81,6 @@ export function getIceServersSync(): RTCIceServer[] {
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:stun1.l.google.com:19302' }
   ];
-}
-
-// Test function to debug TURN credentials
-export async function testTurnCredentials() {
-  console.log('🔍 Testing TURN credentials function...');
-
-  try {
-    const { data, error } = await supabase.functions.invoke('get-turn-credentials');
-    console.log('🎯 TURN test result:', { data, error });
-
-    if (error) {
-      console.error('❌ TURN test failed:', error);
-      return { success: false, error, data: null };
-    }
-
-    console.log('✅ TURN test successful:', data);
-    return { success: true, error: null, data };
-  } catch (err) {
-    console.error('💥 TURN test exception:', err);
-    return { success: false, error: err, data: null };
-  }
 }
 
 export default getIceServers;

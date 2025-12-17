@@ -9,8 +9,8 @@ Deno.serve(async (req) => {
     // OPTIONAL: Verify user auth here
     const userId = "anonymous"; // or from Supabase auth
 
-    // Credentials valid for 1 hour
-    const expiry = Math.floor(Date.now() / 1000) + 3600;
+    // Credentials valid for 2 hours to ensure stability during calls
+    const expiry = Math.floor(Date.now() / 1000) + 7200;
 
     // Get environment variables
     const METERED_SECRET_KEY = Deno.env.get('METERED_SECRET_KEY');

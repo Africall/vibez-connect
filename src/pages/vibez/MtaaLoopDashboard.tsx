@@ -7,7 +7,6 @@ import NeighborGrid from '../../components/vibez/mtaaloop/NeighborGrid';
 import EventCard from '../../components/vibez/EventCard';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { testTurnCredentials } from '@/lib/webrtc/iceServers';
 
 interface Profile {
   id: string;
@@ -227,25 +226,6 @@ const MtaaLoopDashboard = () => {
                     <span className="text-muted-foreground">Events Joined</span>
                     <span className="text-2xl font-bold text-mtaaloop-online">0</span>
                   </div>
-                </div>
-                {/* Debug TURN Credentials */}
-                <div className="mt-4 pt-4 border-t border-border">
-                  <Button
-                    onClick={async () => {
-                      const result = await testTurnCredentials();
-                      toast({
-                        title: result.success ? "TURN Test Success" : "TURN Test Failed",
-                        description: result.success
-                          ? `Got ${result.data?.iceServers?.length || 0} ICE servers`
-                          : `Error: ${result.error?.message || 'Unknown error'}`,
-                      });
-                    }}
-                    variant="outline"
-                    size="sm"
-                    className="w-full"
-                  >
-                    🔍 Test TURN Credentials
-                  </Button>
                 </div>
               </div>
 
