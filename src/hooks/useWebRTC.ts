@@ -1,308 +1,282 @@
-import { useEffect, useRef, useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import { getIceServers } from '@/lib/webrtc/iceServers';
+import { useEffect, useRef, useState } from 'react'
+import { supabase } from '@/integrations/supabase/client'
+import { getIceServers } from '@/lib/webrtc/iceServers'
 
-type PeerInstance = any;
+type PeerInstance = any
 
 export function useWebRTC(userId: string | null) {
-  const [localStream, setLocalStream] = useState<MediaStream | null>(null);
-  const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
-  const [messages, setMessages] = useState<any[]>([]);
-  const [currentMatchId, setCurrentMatchId] = useState<string | null>(null);
+  const [localStream, setLocalStream] = useState<MediaStream | null>(null)
+  const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null)
+  const [messages, setMessages] = useState<any[]>([])
+  const [currentMatchId, setCurrentMatchId] = useState<string | null>(null)
 
-  const peerRef = useRef<PeerInstance | null>(null);
-  const channelRef = useRef<any | null>(null);
+  const peerRef = useRef<PeerInstance | null>(null)
+  const channelRef = useRef<any | null>(null)
 
-  // Avoid stale closures
-  const currentMatchIdRef = useRef<string | null>(null);
-  const userIdRef = useRef<string | null>(userId);
-
-  // Buffer early candidates until we create responder peer from offer
-  const pendingSignalsRef = useRef<any[]>([]);
+  // refs to avoid stale closures
+  const userIdRef = useRef<string | null>(userId)
+  const currentMatchIdRef = useRef<string | null>(null)
+  const pendingSignalsRef = useRef<any[]>([]) // candidates etc before peer exists
 
   useEffect(() => {
-    userIdRef.current = userId;
-  }, [userId]);
+    userIdRef.current = userId
+  }, [userId])
 
   useEffect(() => {
-    // Pre-warm ICE fetch (optional)
-    getIceServers().catch(() => null);
-
-    // Full cleanup on unmount
-    return () => {
-      fullCleanup();
-    };
+    // warm up TURN
+    getIceServers().catch(() => null)
+    return () => cleanup()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  /* -------------------- MEDIA -------------------- */
+  }, [])
 
   const initLocalStream = async () => {
-    if (localStream) return localStream;
-    const s = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-    setLocalStream(s);
-    return s;
-  };
+    if (localStream) return localStream
+    const s = await navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+    setLocalStream(s)
+    return s
+  }
 
-  /* -------------------- CHANNEL -------------------- */
-
-  const ensureSubscribed = (chan: any, timeout = 12000) =>
+  const ensureSubscribed = (chan: any, timeoutMs = 12000) =>
     new Promise<void>((resolve) => {
-      let done = false;
+      let done = false
       const t = setTimeout(() => {
         if (!done) {
-          console.warn('Realtime subscribe timeout – continuing');
-          resolve();
+          console.warn('Realtime subscribe timeout – continuing')
+          resolve()
         }
-      }, timeout);
+      }, timeoutMs)
 
       chan.subscribe((status: string) => {
-        console.log('Channel subscription status:', status);
+        console.log('Channel subscription status:', status)
         if (status === 'SUBSCRIBED') {
-          done = true;
-          clearTimeout(t);
-          resolve();
+          done = true
+          clearTimeout(t)
+          resolve()
         }
-      });
-    });
-
-  const leaveChannel = async () => {
-    if (!channelRef.current) return;
-    try {
-      await supabase.removeChannel(channelRef.current);
-    } catch {}
-    channelRef.current = null;
-  };
+      })
+    })
 
   const joinMatchChannel = async (matchId: string) => {
-    // If already joined same match channel, reuse it
-    if (channelRef.current && currentMatchIdRef.current === matchId) return channelRef.current;
+    // reuse if already on same match
+    if (channelRef.current && currentMatchIdRef.current === matchId) return channelRef.current
 
-    // Leave old channel cleanly
-    await leaveChannel();
+    // remove old channel
+    if (channelRef.current) {
+      try {
+        await supabase.removeChannel(channelRef.current)
+      } catch {}
+      channelRef.current = null
+    }
 
-    const chan = supabase.channel(`mtaaloop:match:${matchId}`);
-    console.log('Joining signaling channel:', `mtaaloop:match:${matchId}`);
+    const chan = supabase.channel(`mtaaloop:match:${matchId}`)
+    channelRef.current = chan
+
+    console.log('Joining signaling channel:', `mtaaloop:match:${matchId}`)
 
     chan.on('broadcast', { event: 'signal' }, async (payload: any) => {
-      const msg = payload?.payload;
-      if (!msg) return;
-
-      // ignore own
-      if (msg.from === userIdRef.current) return;
-
-      // ✅ IMPORTANT: do not reject correct match
+      const msg = payload?.payload
+      if (!msg) return
+      if (msg.from === userIdRef.current) return
       if (currentMatchIdRef.current !== matchId) {
-        console.log('Ignoring signal for different match', {
-          gotFor: matchId,
-          current: currentMatchIdRef.current,
-        });
-        return;
+        console.log('Ignoring signal for different match')
+        return
       }
 
-      const data = msg.data;
-      if (!data) return;
+      const data = msg.data
+      if (!data) return
 
-      // If we don't have a peer yet, buffer until offer arrives
+      // If peer not created yet, buffer signals
       if (!peerRef.current) {
         if (data.type === 'offer') {
-          console.log('📨 Got OFFER – creating responder peer…');
-
-          await createPeer(false, matchId);
+          console.log('📨 Got OFFER – creating responder peer…')
+          await createPeer(false, matchId)
 
           // Apply offer first
           try {
-            peerRef.current?.signal(data);
+            peerRef.current?.signal(data)
           } catch (e) {
-            console.warn('Failed to signal offer:', e);
+            console.warn('Failed to apply offer:', e)
           }
 
-          // Flush buffered candidates
-          for (const q of pendingSignalsRef.current) {
+          // Flush buffered candidates after peer exists
+          const queued = pendingSignalsRef.current
+          pendingSignalsRef.current = []
+          for (const s of queued) {
             try {
-              peerRef.current?.signal(q);
+              peerRef.current?.signal(s)
             } catch {}
           }
-          pendingSignalsRef.current = [];
         } else {
-          pendingSignalsRef.current.push(data);
-          console.log('Queued early signal:', data.type || 'candidate');
+          pendingSignalsRef.current.push(data)
+          // (candidates often arrive before offer on mobile)
         }
-        return;
+        return
       }
 
-      // Normal path
       try {
-        peerRef.current.signal(data);
+        peerRef.current.signal(data)
       } catch (e) {
-        console.warn('peer.signal failed:', e);
+        console.warn('peer.signal failed:', e)
       }
-    });
+    })
 
     chan.on('broadcast', { event: 'message' }, (payload: any) => {
-      const msg = payload?.payload;
-      if (!msg || msg.from === userIdRef.current) return;
-      setMessages((p) => [...p, { ...msg, sender: 'them' }]);
-    });
+      const msg = payload?.payload
+      if (!msg || msg.from === userIdRef.current) return
+      setMessages((p) => [
+        ...p,
+        { id: Date.now() + Math.random(), ...msg, sender: 'them', timestamp: new Date() },
+      ])
+    })
 
-    channelRef.current = chan;
-    await ensureSubscribed(chan);
-    return chan;
-  };
-
-  /* -------------------- SIGNAL -------------------- */
+    await ensureSubscribed(chan)
+    return chan
+  }
 
   const sendSignal = async (matchId: string, data: any) => {
-    const chan = channelRef.current || (await joinMatchChannel(matchId));
-    if (!chan) return;
+    const chan = channelRef.current || (await joinMatchChannel(matchId))
+    if (!chan) return
 
-    try {
-      await chan.send(
-        {
-          type: 'broadcast',
-          event: 'signal',
-          payload: {
-            from: userIdRef.current,
-            matchId,
-            data,
-          },
-        },
-        { method: 'httpSend' }
-      );
-    } catch (e) {
-      console.error('sendSignal failed:', e);
-    }
-  };
+    await chan.send(
+      {
+        type: 'broadcast',
+        event: 'signal',
+        payload: { from: userIdRef.current, matchId, data, ts: new Date().toISOString() },
+      },
+      { method: 'httpSend' }
+    )
+  }
 
-  /* -------------------- PEER -------------------- */
+  const createPeer = async (initiator: boolean, matchId: string) => {
+    const stream = await initLocalStream()
+    const iceServers = await getIceServers()
+    const SimplePeer = (await import('simple-peer')).default
 
-  const resetPeer = () => {
-    pendingSignalsRef.current = [];
-    setRemoteStream(null);
-
-    if (peerRef.current) {
-      try {
-        peerRef.current.destroy();
-      } catch {}
-      peerRef.current = null;
-    }
-  };
-
-  const createPeer = async (initiator: boolean, matchId: string, forceRelay = true) => {
-    const stream = await initLocalStream();
-    const iceServers = await getIceServers();
-
-    const SimplePeer = (await import('simple-peer')).default;
-
-    console.log('Creating SimplePeer', initiator ? '(initiator)' : '(responder)', 'relay:', forceRelay);
+    console.log(
+      'Creating SimplePeer - initiator:',
+      initiator,
+      'matchId:',
+      matchId,
+      'ICE:',
+      iceServers.length
+    )
 
     const peer = new SimplePeer({
       initiator,
-      trickle: true,
+      trickle: false, // ✅ stable
       stream,
       config: {
         iceServers,
-        iceTransportPolicy: forceRelay ? 'relay' : 'all',
+        iceTransportPolicy: 'all', // ✅ allow host/srflx/relay
       },
-    });
+    })
 
     peer.on('signal', (data: any) => {
-      console.log('WebRTC signal:', data.type || 'candidate');
-      sendSignal(matchId, data);
-    });
+      console.log('WebRTC: signal generated:', data.type || 'candidate')
+      sendSignal(matchId, data)
+    })
 
     peer.on('stream', (rs: MediaStream) => {
-      console.log('🎥 Remote stream received');
-      setRemoteStream(rs);
-    });
+      console.log('🎥 Remote stream received')
+      setRemoteStream(rs)
+    })
 
-    peer.on('connect', () => {
-      console.log('🎉 WebRTC CONNECTED');
-    });
+    peer.on('connect', () => console.log('🎉 WebRTC CONNECTED'))
 
-    peer.on('iceStateChange', (s: any) => {
-      console.log('🧊 ICE state:', s);
-    });
+    peer.on('iceStateChange', (s: any) => console.log('🧊 ICE state:', s))
 
-    peer.on('error', (err: any) => {
-      console.error('💥 Peer error:', err?.message || err);
-    });
+    peer.on('error', (err: any) => console.error('💥 Peer error:', err?.message || err))
 
     peer.on('close', () => {
-      console.log('Peer closed');
-      resetPeer();
-    });
+      console.log('Peer closed')
+      cleanup()
+    })
 
-    peerRef.current = peer;
-    return peer;
-  };
-
-  /* -------------------- PUBLIC API -------------------- */
+    peerRef.current = peer
+    return peer
+  }
 
   const startCall = async (matchId: string) => {
-    // ✅ FIRST: reset old peer/channel state but DO NOT wipe matchId
-    resetPeer();
-    await leaveChannel();
+    cleanup(false) // don’t stop local camera before starting again
+    currentMatchIdRef.current = matchId
+    setCurrentMatchId(matchId)
 
-    // ✅ THEN set match id
-    currentMatchIdRef.current = matchId;
-    setCurrentMatchId(matchId);
-
-    await joinMatchChannel(matchId);
-
-    // initiator creates peer immediately (creates offer)
-    await createPeer(true, matchId);
-  };
+    await joinMatchChannel(matchId)
+    await createPeer(true, matchId)
+  }
 
   const answerCall = async (matchId: string) => {
-    // ✅ FIRST: reset old peer/channel state but DO NOT wipe matchId
-    resetPeer();
-    await leaveChannel();
+    cleanup(false)
+    currentMatchIdRef.current = matchId
+    setCurrentMatchId(matchId)
 
-    // ✅ THEN set match id
-    currentMatchIdRef.current = matchId;
-    setCurrentMatchId(matchId);
+    await joinMatchChannel(matchId)
+    await initLocalStream()
 
-    await joinMatchChannel(matchId);
+    console.log('Responder ready – waiting for offer…')
+  }
 
-    // responder waits for offer (peer created on offer)
-    await initLocalStream();
-    console.log('Responder ready – waiting for offer…');
-  };
+  const sendMessage = async (matchId: string, text: string) => {
+    const chan = channelRef.current || (await joinMatchChannel(matchId))
+    if (!chan) return
 
-  const hangup = async () => {
-    // full hangup: peer + channel + streams
-    await fullCleanup();
-  };
+    await chan.send(
+      {
+        type: 'broadcast',
+        event: 'message',
+        payload: { from: userIdRef.current, matchId, text, ts: new Date().toISOString() },
+      },
+      { method: 'httpSend' }
+    )
 
-  const fullCleanup = async () => {
-    pendingSignalsRef.current = [];
-    currentMatchIdRef.current = null;
-    setCurrentMatchId(null);
+    setMessages((p) => [
+      ...p,
+      { id: Date.now() + Math.random(), from: userIdRef.current, text, sender: 'me', timestamp: new Date() },
+    ])
+  }
 
-    resetPeer();
-    await leaveChannel();
+  const hangup = () => cleanup(true)
 
-    if (localStream) {
+  const cleanup = (stopMedia = true) => {
+    pendingSignalsRef.current = []
+    currentMatchIdRef.current = null
+    setCurrentMatchId(null)
+
+    if (peerRef.current) {
       try {
-        localStream.getTracks().forEach((t) => t.stop());
+        peerRef.current.destroy()
       } catch {}
-      setLocalStream(null);
+      peerRef.current = null
     }
 
-    setRemoteStream(null);
-  };
+    if (channelRef.current) {
+      try {
+        supabase.removeChannel(channelRef.current)
+      } catch {}
+      channelRef.current = null
+    }
+
+    setRemoteStream(null)
+
+    if (stopMedia && localStream) {
+      try {
+        localStream.getTracks().forEach((t) => t.stop())
+      } catch {}
+      setLocalStream(null)
+    }
+  }
 
   return {
     localStream,
     remoteStream,
     messages,
+    sendMessage,
     startCall,
     answerCall,
     hangup,
     initLocalStream,
     currentMatchId,
-  };
+  }
 }
 
-export default useWebRTC;
+export default useWebRTC

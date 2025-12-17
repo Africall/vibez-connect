@@ -1,6 +1,18 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Mic, MicOff, Video, VideoOff, MessageSquare, SkipForward, X, AlertTriangle, UserPlus } from 'lucide-react';
+import {
+  ArrowLeft,
+  Mic,
+  MicOff,
+  Video,
+  VideoOff,
+  MessageSquare,
+  SkipForward,
+  X,
+  AlertTriangle,
+  UserPlus,
+} from 'lucide-react';
+
 import { Button } from '@/components/ui/button';
 import VideoChat from '../../components/vibez/mtaaloop/VideoChat';
 import ChatSidebar from '../../components/vibez/mtaaloop/ChatSidebar';
@@ -11,140 +23,71 @@ import { useAuth } from '@/hooks/useAuth';
 import { useWebRTC } from '@/hooks/useWebRTC';
 import { supabase } from '@/integrations/supabase/client';
 
-const MtaaLoopChat = () => {
+type MatchedUser = {
+  name: string;
+  age: number | null;
+  interests: string[];
+  estate: string;
+};
+
+const MtaaLoopChat: React.FC = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { user } = useAuth();
+
   const [isMatching, setIsMatching] = useState(true);
   const [isMuted, setIsMuted] = useState(false);
   const [isVideoOff, setIsVideoOff] = useState(false);
   const [showChat, setShowChat] = useState(false);
   const [showReport, setShowReport] = useState(false);
-  const [timeRemaining, setTimeRemaining] = useState(600); // 10 minutes in seconds
-  const [matchedUser, setMatchedUser] = useState<any>(null);
+  const [timeRemaining, setTimeRemaining] = useState(600);
+
+  const [matchedUser, setMatchedUser] = useState<MatchedUser | null>(null);
   const [currentMatchId, setCurrentMatchId] = useState<string | null>(null);
+
   const matcherRef = useRef<any>(null);
 
-  const { localStream, remoteStream, startCall, answerCall, hangup, initLocalStream } = useWebRTC(user?.id || null);
+  const {
+    localStream,
+    remoteStream,
+    startCall,
+    answerCall,
+    hangup,
+    initLocalStream,
+  } = useWebRTC(user?.id || null);
 
+  // --- init media on mount ---
   useEffect(() => {
-    // Initialize local stream when component mounts
-    if (user) {
-      initLocalStream().catch(err => {
-        toast({
-          title: "Camera access denied",
-          description: "Please allow camera access to use video chat",
-          variant: "destructive"
-        });
+    if (!user?.id) return;
+
+    initLocalStream().catch(() => {
+      toast({
+        title: 'Camera access denied',
+        description: 'Please allow camera + mic access to use video chat.',
+        variant: 'destructive',
       });
-    }
+    });
 
     return () => {
       hangup();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
-  // Handle mute toggle - control audio track
+  // --- mute toggle controls local audio track ---
   useEffect(() => {
-    if (localStream) {
-      const audioTrack = localStream.getAudioTracks()[0];
-      if (audioTrack) {
-        audioTrack.enabled = !isMuted;
-      }
-    }
+    if (!localStream) return;
+    const audioTrack = localStream.getAudioTracks()?.[0];
+    if (audioTrack) audioTrack.enabled = !isMuted;
   }, [isMuted, localStream]);
 
-  const handleMatched = async (matchId: string) => {
-    setCurrentMatchId(matchId);
-    setIsMatching(false);
-
-    try {
-      // Fetch match details to determine role
-      const { data: matchRecords, error } = await supabase
-        .from('matches')
-        .select('*')
-        .eq('match_id', matchId);
-      if (error) {
-        console.error('Failed to fetch match:', error);
-        setIsMatching(true); // reset to allow retry
-        return;
-      }
-
-      const myRecord = matchRecords.find(r => r.initiator_user_id === user?.id);
-
-      if (!myRecord) {
-        console.error('No match record for user');
-        setIsMatching(true);
-        return;
-      }
-      const isInitiator = myRecord.metadata?.role === 'initiator';
-
-      if (isInitiator) {
-        await startCall(matchId);
-      } else {
-        await answerCall(matchId);
-      }
-
-      // Fetch matched user profile
-      const peerUserId = myRecord.peer_user_id;
-
-      // Safety check: don't match with self
-      if (peerUserId === user?.id) {
-        console.error('Self match detected - this should not happen with different accounts!');
-        handleNext();
-        return;
-      }
-
-      const { data: peerProfile, error: profileError } = await supabase
-        .from('mtaaloop_profiles')
-        .select('*')
-        .eq('user_id', peerUserId)
-        .single();
-
-      if (profileError) {
-        console.error('Failed to fetch peer profile:', profileError);
-        setMatchedUser({
-          name: "Neighbor",
-          age: null,
-          interests: [],
-          estate: "Unknown Estate"
-        });
-        // Reset to allow retry
-        setIsMatching(true);
-        return;
-      }
-      setMatchedUser({
-        name: peerProfile.full_name || "Neighbor",
-        age: peerProfile.age || null,
-        interests: [],
-        estate: "Unknown Estate"
-      });
-
-      toast({
-        title: "Match found!",
-        description: "Say hi to your neighbor 👋"
-      });
-    } catch (err) {
-      console.error('Failed to start call:', err);
-      setIsMatching(true); // allow retry
-      toast({
-        title: "Connection failed",
-        description: "Could not establish connection. Please try again.",
-        variant: "destructive"
-      });
-    }
-  };
-
-
-
+  // --- timer countdown while matched ---
   useEffect(() => {
-    if (!isMatching && timeRemaining > 0) {
-      const timer = setInterval(() => {
-        setTimeRemaining(prev => prev - 1);
-      }, 1000);
+    if (isMatching) return;
+    if (timeRemaining <= 0) return;
 
-      return () => clearInterval(timer);
-    }
+    const t = setInterval(() => setTimeRemaining((p) => p - 1), 1000);
+    return () => clearInterval(t);
   }, [isMatching, timeRemaining]);
 
   const formatTime = (seconds: number) => {
@@ -153,38 +96,127 @@ const MtaaLoopChat = () => {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const handleNext = () => {
-    // Disconnect from current call
+  const handleEnd = useCallback(() => {
+    hangup();
+    if (matcherRef.current) matcherRef.current.stopSearch();
+    navigate('/vibez/mtaaloop/dashboard');
+  }, [hangup, navigate]);
+
+  const handleNext = useCallback(() => {
     hangup();
 
-    // Reset state and automatically start new search
     setMatchedUser(null);
     setCurrentMatchId(null);
     setIsMatching(true);
     setTimeRemaining(600);
 
-    // Automatically start searching after a brief delay
     setTimeout(() => {
-      if (matcherRef.current) {
-        matcherRef.current.startSearch();
-      }
-    }, 500); // Small delay to allow UI to update
-  };
+      matcherRef.current?.startSearch?.();
+    }, 350);
+  }, [hangup]);
 
-  const handleEnd = () => {
-    // Clean up connections before leaving
-    hangup();
-    if (matcherRef.current) {
-      matcherRef.current.stopSearch();
-    }
-    navigate('/vibez/mtaaloop/dashboard');
-  };
+  const handleMatched = useCallback(
+    async (matchId: string) => {
+      if (!user?.id) return;
+
+      setCurrentMatchId(matchId);
+      setIsMatching(false);
+
+      try {
+        // 1) Load match record (you must find YOUR row regardless of role)
+        const { data: matchRecords, error } = await supabase
+          .from('matches')
+          .select('*')
+          .eq('match_id', matchId);
+
+        if (error || !matchRecords?.length) {
+          console.error('Failed to fetch match:', error);
+          toast({
+            title: 'Match error',
+            description: 'Could not load match details. Retrying…',
+            variant: 'destructive',
+          });
+          setIsMatching(true);
+          return;
+        }
+
+        // ✅ FIX: find the record that involves me (initiator OR peer)
+        const myRecord = matchRecords.find(
+          (r: any) => r.initiator_user_id === user.id || r.peer_user_id === user.id
+        );
+
+        if (!myRecord) {
+          console.error('No match record involving user');
+          setIsMatching(true);
+          return;
+        }
+
+        // Determine peer user id based on which side I am
+        const iAmInitiator = myRecord.initiator_user_id === user.id;
+        const peerUserId = iAmInitiator ? myRecord.peer_user_id : myRecord.initiator_user_id;
+
+        // Safety: prevent self match
+        if (peerUserId === user.id) {
+          console.error('Self match detected');
+          handleNext();
+          return;
+        }
+
+        // 2) Start WebRTC
+        // ✅ Initiator starts immediately
+        // ✅ Responder joins channel & waits for offer
+        if (iAmInitiator) {
+          await startCall(matchId);
+        } else {
+          await answerCall(matchId);
+        }
+
+        // 3) Fetch peer profile
+        const { data: peerProfile, error: profileError } = await supabase
+          .from('mtaaloop_profiles')
+          .select('*')
+          .eq('user_id', peerUserId)
+          .single();
+
+        if (profileError) {
+          console.warn('Peer profile missing:', profileError);
+          setMatchedUser({
+            name: 'Neighbor',
+            age: null,
+            interests: [],
+            estate: 'Unknown Estate',
+          });
+        } else {
+          setMatchedUser({
+            name: peerProfile.full_name || 'Neighbor',
+            age: peerProfile.age ?? null,
+            interests: [],
+            estate: peerProfile.estate || 'Unknown Estate',
+          });
+        }
+
+        toast({
+          title: 'Match found!',
+          description: 'Say hi to your neighbor 👋',
+        });
+      } catch (err) {
+        console.error('Failed to start call:', err);
+        toast({
+          title: 'Connection failed',
+          description: 'Could not establish connection. Please try again.',
+          variant: 'destructive',
+        });
+        setIsMatching(true);
+      }
+    },
+    [user?.id, startCall, answerCall, toast, handleNext]
+  );
 
   const handleReport = (reason: string, details: string) => {
     console.log('Report submitted:', reason, details);
     toast({
-      title: "Report submitted",
-      description: "Thank you for keeping our community safe."
+      title: 'Report submitted',
+      description: 'Thank you for keeping our community safe.',
     });
     setShowReport(false);
     handleEnd();
@@ -196,9 +228,11 @@ const MtaaLoopChat = () => {
       {isMatching && (
         <div className="absolute inset-0 bg-black/50 flex items-center justify-center z-10">
           <div className="text-center bg-background/90 p-8 rounded-lg">
-            <div className="w-24 h-24 bg-gradient-to-br from-mtaaloop-coral to-mtaaloop-teal rounded-full animate-pulse mx-auto mb-6"></div>
+            <div className="w-24 h-24 bg-gradient-to-br from-mtaaloop-coral to-mtaaloop-teal rounded-full animate-pulse mx-auto mb-6" />
             <h2 className="text-3xl font-bold text-foreground mb-2">Finding a neighbor...</h2>
-            <p className="text-muted-foreground text-lg">Looking for someone nearby who matches your preferences</p>
+            <p className="text-muted-foreground text-lg">
+              Looking for someone nearby who matches your preferences
+            </p>
 
             <RandomMatcher ref={matcherRef} onMatched={handleMatched} />
 
@@ -206,9 +240,7 @@ const MtaaLoopChat = () => {
               variant="ghost"
               className="mt-6"
               onClick={() => {
-                if (matcherRef.current) {
-                  matcherRef.current.stopSearch();
-                }
+                matcherRef.current?.stopSearch?.();
                 hangup();
                 navigate('/vibez/mtaaloop/dashboard');
               }}
@@ -222,21 +254,25 @@ const MtaaLoopChat = () => {
       {/* Header */}
       <div className="bg-card border-b border-border px-4 py-3">
         <div className="container mx-auto flex items-center justify-between">
-          <button 
+          <button
             onClick={handleEnd}
             className="flex items-center text-muted-foreground hover:text-foreground transition-colors"
           >
             <ArrowLeft className="w-5 h-5 mr-2" />
             Back
           </button>
+
           <div className="text-center">
             <h1 className="text-lg font-bold text-card-foreground">MtaaLoop Connect</h1>
             {matchedUser && (
               <p className="text-sm text-muted-foreground">
-                {matchedUser.name}, {matchedUser.age} • {matchedUser.interests.join(", ")}
+                {matchedUser.name}
+                {matchedUser.age ? `, ${matchedUser.age}` : ''}{' '}
+                {matchedUser.interests.length ? `• ${matchedUser.interests.join(', ')}` : ''}
               </p>
             )}
           </div>
+
           <div className="text-lg font-mono font-bold text-mtaaloop-coral">
             {formatTime(timeRemaining)}
           </div>
@@ -246,17 +282,15 @@ const MtaaLoopChat = () => {
       {/* Video Chat Area */}
       <div className="container mx-auto px-4 py-4">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          {/* Main Video */}
           <div className="lg:col-span-2">
             <VideoChat
               localStream={localStream}
               remoteStream={remoteStream}
               isLocalVideoOff={isVideoOff}
-              matchedUser={matchedUser}
+              matchedUser={matchedUser || undefined}
             />
           </div>
 
-          {/* Chat Sidebar */}
           {showChat && (
             <div className="lg:col-span-1">
               <ChatSidebar />
@@ -268,8 +302,8 @@ const MtaaLoopChat = () => {
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <Button
             size="lg"
-            variant={isMuted ? "destructive" : "secondary"}
-            onClick={() => setIsMuted(!isMuted)}
+            variant={isMuted ? 'destructive' : 'secondary'}
+            onClick={() => setIsMuted((v) => !v)}
             className="rounded-full"
           >
             {isMuted ? <MicOff className="w-5 h-5 mr-2" /> : <Mic className="w-5 h-5 mr-2" />}
@@ -278,18 +312,22 @@ const MtaaLoopChat = () => {
 
           <Button
             size="lg"
-            variant={isVideoOff ? "destructive" : "secondary"}
-            onClick={() => setIsVideoOff(!isVideoOff)}
+            variant={isVideoOff ? 'destructive' : 'secondary'}
+            onClick={() => setIsVideoOff((v) => !v)}
             className="rounded-full"
           >
-            {isVideoOff ? <VideoOff className="w-5 h-5 mr-2" /> : <Video className="w-5 h-5 mr-2" />}
+            {isVideoOff ? (
+              <VideoOff className="w-5 h-5 mr-2" />
+            ) : (
+              <Video className="w-5 h-5 mr-2" />
+            )}
             {isVideoOff ? 'Turn On' : 'Turn Off'}
           </Button>
 
           <Button
             size="lg"
             variant="secondary"
-            onClick={() => setShowChat(!showChat)}
+            onClick={() => setShowChat((v) => !v)}
             className="rounded-full"
           >
             <MessageSquare className="w-5 h-5 mr-2" />
@@ -305,22 +343,12 @@ const MtaaLoopChat = () => {
             Add Friend
           </Button>
 
-          <Button
-            size="lg"
-            variant="secondary"
-            onClick={handleNext}
-            className="rounded-full"
-          >
+          <Button size="lg" variant="secondary" onClick={handleNext} className="rounded-full">
             <SkipForward className="w-5 h-5 mr-2" />
             Next
           </Button>
 
-          <Button
-            size="lg"
-            variant="destructive"
-            onClick={handleEnd}
-            className="rounded-full"
-          >
+          <Button size="lg" variant="destructive" onClick={handleEnd} className="rounded-full">
             <X className="w-5 h-5 mr-2" />
             End
           </Button>
@@ -337,12 +365,7 @@ const MtaaLoopChat = () => {
         </div>
       </div>
 
-      {/* Report Modal */}
-      <ReportModal 
-        isOpen={showReport}
-        onClose={() => setShowReport(false)}
-        onSubmit={handleReport}
-      />
+      <ReportModal isOpen={showReport} onClose={() => setShowReport(false)} onSubmit={handleReport} />
     </div>
   );
 };
