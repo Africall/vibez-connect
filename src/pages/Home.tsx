@@ -132,6 +132,27 @@ const Home = () => {
 
   // Fetch vendors from database
   useEffect(() => {
+    const fetchMinimarts = async () => {
+      try {
+        let query = supabase
+          .from('vendor_profiles')
+          .select('*')
+          .eq('is_approved', true)
+          .eq('is_active', true)
+          .eq('operational_category', 'minimart');
+
+        if (currentApartment && currentApartment.id !== 'general-location') {
+          query = query.eq('estate_id', currentApartment.id);
+        }
+
+        const { data, error } = await query.limit(3);
+        if (error) throw error;
+        setMinimarts(data || []);
+      } catch (error) {
+        console.error('Failed to load minimarts:', error);
+      }
+    };
+
     const fetchVendors = async () => {
       try {
         setLoadingVendors(true);
@@ -176,27 +197,6 @@ const Home = () => {
       fetchMinimarts();
     }
   }, [currentApartment, loadingPref]);
-
-  const fetchMinimarts = async () => {
-    try {
-      let query = supabase
-        .from('vendor_profiles')
-        .select('*')
-        .eq('is_approved', true)
-        .eq('is_active', true)
-        .eq('operational_category', 'minimart');
-
-      if (currentApartment && currentApartment.id !== 'general-location') {
-        query = query.eq('estate_id', currentApartment.id);
-      }
-
-      const { data, error } = await query.limit(3);
-      if (error) throw error;
-      setMinimarts(data || []);
-    } catch (error) {
-      console.error('Failed to load minimarts:', error);
-    }
-  };
 
   // Fetch available categories based on vendors in user's location
   useEffect(() => {

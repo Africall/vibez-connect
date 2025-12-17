@@ -201,7 +201,7 @@ const MtaaLoopElectronics = () => {
 
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchTerm, setSearchTerm] = useState("");
-  const [cartItems, setCartItems] = useState<any[]>([]);
+  const [cartItems, setCartItems] = useState<Array<{ id: string | number; name: string; base_price: number; quantity: number; stock_quantity?: number; unit?: string; [key: string]: unknown }>>([]);
 
   // Create categories array with "All" option
   const categories = ["All", ...categoriesData.map(cat => cat.name)];
@@ -234,7 +234,7 @@ const MtaaLoopElectronics = () => {
     return matchesCategory && matchesSearch;
   });
 
-  const addToCart = (product: any) => {
+  const addToCart = (product: { id: string | number; name: string; base_price: number; stock_quantity?: number }) => {
     const existingItem = cartItems.find(item => item.id === product.id);
     if (existingItem) {
       setCartItems(cartItems.map(item =>
@@ -248,7 +248,7 @@ const MtaaLoopElectronics = () => {
     toast.success(`${product.name} added to cart`);
   };
 
-  const updateQuantity = (productId: string, newQuantity: number) => {
+  const updateQuantity = (productId: string | number, newQuantity: number) => {
     if (newQuantity === 0) {
       setCartItems(cartItems.filter(item => item.id !== productId));
     } else {

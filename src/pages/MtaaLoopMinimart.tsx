@@ -186,7 +186,7 @@ const MtaaLoopMinimart = () => {
   const [products] = useState(mockProducts);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchTerm, setSearchTerm] = useState("");
-  const [cartItems, setCartItems] = useState<any[]>([]);
+  const [cartItems, setCartItems] = useState<Array<{ id: string | number; name: string; base_price: number; quantity: number; stock_quantity?: number; price?: number; image?: string; brand?: string; size?: string; stock?: number }>>([]);
 
   const categories = ["All", "Grains & Flour", "Dairy", "Cooking Essentials", "Spices & Seasonings", "Beverages", "Household", "Snacks"];
 
@@ -197,7 +197,7 @@ const MtaaLoopMinimart = () => {
     return matchesCategory && matchesSearch;
   });
 
-  const addToCart = (product: any) => {
+  const addToCart = (product: { id: string | number; name: string; base_price: number; stock_quantity?: number }) => {
     const existingItem = cartItems.find(item => item.id === product.id);
     if (existingItem) {
       setCartItems(cartItems.map(item =>
@@ -211,7 +211,7 @@ const MtaaLoopMinimart = () => {
     toast.success(`${product.name} added to cart`);
   };
 
-  const updateQuantity = (productId: number, newQuantity: number) => {
+  const updateQuantity = (productId: string | number, newQuantity: number) => {
     if (newQuantity === 0) {
       setCartItems(cartItems.filter(item => item.id !== productId));
     } else {
@@ -224,7 +224,7 @@ const MtaaLoopMinimart = () => {
   };
 
   const getTotalItems = () => cartItems.reduce((sum, item) => sum + item.quantity, 0);
-  const getTotalPrice = () => cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+  const getTotalPrice = () => cartItems.reduce((sum, item) => sum + (Number(item.price || item.base_price) * item.quantity), 0);
 
   const getCategoryIcon = (category: string) => {
     switch (category) {
@@ -363,7 +363,7 @@ const MtaaLoopMinimart = () => {
                         ) : (
                           <Button
                             className="w-full"
-                            onClick={() => addToCart(product)}
+                            onClick={() => addToCart({ ...product, base_price: product.price, stock_quantity: product.stock })}
                             disabled={product.stock === 0}
                           >
                             {product.stock === 0 ? "Out of Stock" : "Add to Cart"}
@@ -417,7 +417,7 @@ const MtaaLoopMinimart = () => {
                               size="sm"
                               variant="outline"
                               onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                              disabled={item.quantity >= item.stock}
+                              disabled={item.quantity >= Number(item.stock || item.stock_quantity || 0)}
                             >
                               <Plus className="w-4 h-4" />
                             </Button>

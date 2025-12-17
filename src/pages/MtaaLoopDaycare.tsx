@@ -128,7 +128,7 @@ const MtaaLoopDaycare = () => {
   const { data: categoriesData = [], isLoading: categoriesLoading } = useProductCategories(businessType?.id);
   const { data: services = [], isLoading: servicesLoading } = useProductsServices(businessType?.id);
 
-  const [bookings, setBookings] = useState<{ id: string; name: string; base_price: number; quantity: number }[]>([]);
+  const [bookings, setBookings] = useState<{ id: string | number; name: string; base_price: number; quantity: number }[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -164,7 +164,7 @@ const MtaaLoopDaycare = () => {
     return matchesCategory && matchesSearch;
   });
 
-  const addToBookings = (service: any) => {
+  const addToBookings = (service: { id: string | number; name: string; base_price: number }) => {
     const existing = bookings.find(item => item.id === service.id);
     if (existing) {
       setBookings(bookings.map(item =>
@@ -177,7 +177,7 @@ const MtaaLoopDaycare = () => {
     }
   };
 
-  const updateQuantity = (id: string, change: number) => {
+  const updateQuantity = (id: string | number, change: number) => {
     setBookings(bookings.map(item => {
       if (item.id === id) {
         const newQuantity = Math.max(0, item.quantity + change);

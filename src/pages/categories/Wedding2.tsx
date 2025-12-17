@@ -86,7 +86,7 @@ const Wedding2 = () => {
         });
       }
 
-      const withoutSub = vendors?.filter(v => !vendorsWithSubs.has(v.id)) || [];
+      const withoutSub = vendors?.filter(v => !vendorsWithSub.has(v.id)) || [];
       const groupsArray = Object.entries(subGroups).map(([subcategory, vendors]) => ({
         subcategory,
         vendors,
