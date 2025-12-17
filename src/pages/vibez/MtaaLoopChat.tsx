@@ -271,12 +271,16 @@ const MtaaLoopChat = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           {/* Main Video */}
           <div className="lg:col-span-2">
-            <VideoChat 
+            <VideoChat
               localStream={localStream}
               remoteStream={remoteStream}
               isLocalVideoOff={isVideoOff}
               matchedUser={matchedUser}
             />
+            {/* Debug info */}
+            <div className="mt-2 text-xs text-muted-foreground text-center">
+              Remote stream: {remoteStream ? 'Connected' : 'Not connected'}
+            </div>
           </div>
 
           {/* Chat Sidebar */}

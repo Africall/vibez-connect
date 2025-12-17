@@ -61,27 +61,46 @@ export function useWebRTC(userId: string | null) {
           return; // ignore own messages
         }
         console.log('Processing signal from user:', msg.from, 'to:', userId);
+
+        // Only process signals if we have a peer for this match
+        if (currentMatchId !== matchId) {
+          console.log('Ignoring signal for different match:', matchId, 'current:', currentMatchId);
+          return;
+        }
+
         try {
           if (peerRef.current) {
+            // Check peer state before signaling
+            const peerState = peerRef.current._pc?.connectionState || 'unknown';
+            console.log('Peer connection state before signaling:', peerState);
+
+            // Only signal if peer is in appropriate state
+            if (peerState === 'closed' || peerState === 'failed') {
+              console.log('Peer is closed/failed, ignoring signal');
+              return;
+            }
+
             // signal the peer with the raw data object
             console.log('Signaling existing peer with data:', msg.data);
             peerRef.current.signal(msg.data);
           } else {
-            // create a peer and then signal
-            console.log('Creating peer and signaling with data:', msg.data);
-            createPeer(false, matchId).then(() => {
-              if (peerRef.current) {
-                try {
-                  peerRef.current.signal(msg.data);
-                } catch (signalError) {
-                  console.error('Signal error after peer creation:', signalError);
+            console.log('No peer exists, creating one and signaling with data:', msg.data);
+            // Only create peer if we're the responder (received offer)
+            if (msg.data.type === 'offer') {
+              createPeer(false, matchId).then(() => {
+                if (peerRef.current) {
+                  try {
+                    peerRef.current.signal(msg.data);
+                  } catch (signalError) {
+                    console.error('Signal error after peer creation:', signalError);
+                  }
                 }
-              }
-            });
+              });
+            }
           }
         } catch (signalError) {
           console.warn('Signal error (likely duplicate/misfired state):', signalError.message);
-          // Ignore signaling errors as they may be due to race conditions or duplicate signals
+          // Don't destroy peer on signaling errors, just log and continue
         }
       } catch (e) {
         console.error('signal handler error', e);
