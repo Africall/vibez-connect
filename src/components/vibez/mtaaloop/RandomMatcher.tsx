@@ -187,22 +187,8 @@ const RandomMatcher = forwardRef(function RandomMatcher({ onMatched }: RandomMat
     getStatus: () => status,
   }));
 
-  return (
-    <div className="space-y-2">
-      <div className="text-sm">Status: {status}</div>
-      {errorMsg && <div className="text-sm text-destructive">Error: {errorMsg}</div>}
-      {status === 'idle' && (
-        <button className="btn" onClick={startSearch}>
-          Find a neighbor
-        </button>
-      )}
-      {status === 'searching' && (
-        <button className="btn" onClick={stopSearch}>
-          Stop searching
-        </button>
-      )}
-    </div>
-  );
+  // Invisible component - handles matching logic automatically
+  return null;
 });
 
 export default RandomMatcher;
