@@ -11,7 +11,7 @@ Deno.serve(async (req) => {
     return new Response('ok', { headers: corsHeaders })
   }
 
-  // ✅ MUST read body or Supabase returns 400
+  // Supabase requires body read or it returns 400
   const body = await req.json().catch(() => ({}))
   const matchId = body?.matchId || 'anonymous'
 
@@ -25,17 +25,13 @@ Deno.serve(async (req) => {
           error: 'Missing TURN env vars',
           iceServers: [
             { urls: 'stun:stun.l.google.com:19302' },
-            { urls: 'stun:stun1.l.google.com:19302' },
           ],
         }),
-        {
-          status: 500,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        }
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
 
-    // 🔑 TURN auth
+    // 2 hour expiry
     const expiry = Math.floor(Date.now() / 1000) + 7200
     const username = `${expiry}:${matchId}`
 
@@ -51,11 +47,16 @@ Deno.serve(async (req) => {
     const sig = await crypto.subtle.sign('HMAC', key, enc.encode(username))
     const credential = base64Encode(new Uint8Array(sig))
 
+    // ✅ FINAL ICE CONFIG (DO NOT ADD MORE)
     const iceServers = [
-  {
-    urls: [`turns:turn.${METERED_DOMAIN}:443`],
-    username,
-    credential,
+      // STUN first (fast, local, same network)
+      { urls: 'stun:stun.l.google.com:19302' },
+
+      // TURN fallback (cross-network, mobile, CGNAT)
+      {
+        urls: [`turns:turn.${METERED_DOMAIN}:443`],
+        username,
+        credential,
       },
     ]
 
@@ -65,19 +66,15 @@ Deno.serve(async (req) => {
         expires_at: expiry,
         domain: METERED_DOMAIN,
       }),
-      {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      }
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
   } catch (err) {
     return new Response(
       JSON.stringify({
         error: err instanceof Error ? err.message : String(err),
+        iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
       }),
-      {
-        status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      }
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
   }
 })

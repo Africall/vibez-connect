@@ -13,36 +13,62 @@ export function useWebRTC(userId: string | null) {
   const peerRef = useRef<PeerInstance | null>(null)
   const channelRef = useRef<any | null>(null)
 
+  // 🔒 refs to avoid stale closures
   const userIdRef = useRef<string | null>(userId)
   const matchIdRef = useRef<string | null>(null)
+  const pendingSignalsRef = useRef<any[]>([])
+
+  /* -------------------- LIFECYCLE -------------------- */
 
   useEffect(() => {
     userIdRef.current = userId
   }, [userId])
 
   useEffect(() => {
+    // warm up TURN early
     getIceServers().catch(() => null)
     return () => hangup()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  /* ---------------- MEDIA ---------------- */
+  /* -------------------- MEDIA -------------------- */
 
   const initLocalStream = async () => {
     if (localStream) return localStream
-    const s = await navigator.mediaDevices.getUserMedia({ video: true, audio: true })
-    setLocalStream(s)
-    return s
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: true,
+      audio: true,
+    })
+    setLocalStream(stream)
+    return stream
   }
 
-  /* ---------------- CHANNEL ---------------- */
+  /* -------------------- CHANNEL -------------------- */
+
+  const ensureSubscribed = (chan: any, timeout = 10000) =>
+    new Promise<void>((resolve) => {
+      let done = false
+      const t = setTimeout(() => resolve(), timeout)
+
+      chan.subscribe((status: string) => {
+        console.log('Channel subscription status:', status)
+        if (status === 'SUBSCRIBED' && !done) {
+          done = true
+          clearTimeout(t)
+          resolve()
+        }
+      })
+    })
 
   const joinMatchChannel = async (matchId: string) => {
-    if (channelRef.current && matchIdRef.current === matchId) return channelRef.current
+    if (channelRef.current && matchIdRef.current === matchId) {
+      return channelRef.current
+    }
 
+    // cleanup old channel
     if (channelRef.current) {
       try {
-        supabase.removeChannel(channelRef.current)
+        await supabase.removeChannel(channelRef.current)
       } catch {}
       channelRef.current = null
     }
@@ -58,10 +84,23 @@ export function useWebRTC(userId: string | null) {
       const data = payload.data
       if (!data) return
 
+      // 🧠 peer not ready → buffer
       if (!peerRef.current) {
-        if (data.type !== 'offer') return
-        const peer = await createPeer(false, matchId)
-        peer.signal(data)
+        if (data.type === 'offer') {
+          console.log('📨 Got OFFER – creating responder peer')
+          const peer = await createPeer(false, matchId)
+
+          // apply offer first
+          peer.signal(data)
+
+          // flush buffered candidates
+          for (const queued of pendingSignalsRef.current) {
+            peer.signal(queued)
+          }
+          pendingSignalsRef.current = []
+        } else {
+          pendingSignalsRef.current.push(data)
+        }
         return
       }
 
@@ -71,59 +110,101 @@ export function useWebRTC(userId: string | null) {
     chan.on('broadcast', { event: 'message' }, ({ payload }: any) => {
       if (!payload || payload.from === userIdRef.current) return
       if (payload.matchId !== matchIdRef.current) return
-      setMessages(p => [...p, { ...payload, sender: 'them' }])
+
+      setMessages((p) => [
+        ...p,
+        {
+          id: Date.now() + Math.random(),
+          ...payload,
+          sender: 'them',
+          timestamp: new Date(),
+        },
+      ])
     })
 
-    chan.subscribe()
+    await ensureSubscribed(chan)
     return chan
   }
 
   const sendSignal = async (matchId: string, data: any) => {
     if (!channelRef.current) return
+
     await channelRef.current.send(
       {
         type: 'broadcast',
         event: 'signal',
-        payload: { from: userIdRef.current, matchId, data },
+        payload: {
+          from: userIdRef.current,
+          matchId,
+          data,
+          ts: new Date().toISOString(),
+        },
       },
       { method: 'httpSend' }
     )
   }
 
-  /* ---------------- PEER ---------------- */
+  /* -------------------- PEER -------------------- */
 
   const createPeer = async (initiator: boolean, matchId: string) => {
     const stream = await initLocalStream()
-    const iceServers = await getIceServers(matchId)
+    const iceServers = await getIceServers()
     const SimplePeer = (await import('simple-peer')).default
+
+    console.log('Creating SimplePeer', {
+      initiator,
+      iceServers: iceServers.length,
+    })
 
     const peer = new SimplePeer({
       initiator,
-      trickle: true, // ✅ MUST be true
+      trickle: true, // ✅ REQUIRED
       stream,
       config: {
         iceServers,
-        iceTransportPolicy: 'relay', // 🔥 FORCE TURN ONLY
+        iceTransportPolicy: 'all', // STUN → TURN fallback
       },
     })
 
-    peer.on('signal', (data: any) => sendSignal(matchId, data))
-    peer.on('stream', (rs: MediaStream) => setRemoteStream(rs))
-    peer.on('connect', () => console.log('🎉 CONNECTED'))
-    peer.on('iceStateChange', (s: any) => console.log('🧊 ICE:', s))
-    peer.on('error', (e: any) => console.error('💥 Peer error:', e))
-    peer.on('close', () => (peerRef.current = null))
+    peer.on('signal', (data: any) => {
+      console.log('WebRTC: signal generated:', data.type || 'candidate')
+      sendSignal(matchId, data)
+    })
+
+    peer.on('stream', (rs: MediaStream) => {
+      console.log('🎥 Remote stream received')
+      setRemoteStream(rs)
+    })
+
+    peer.on('connect', () => {
+      console.log('🎉 WEBRTC CONNECTED')
+    })
+
+    peer.on('iceStateChange', (s: any) => {
+      console.log('🧊 ICE:', s)
+    })
+
+    peer.on('error', (e: any) => {
+      console.error('💥 Peer error:', e?.message || e)
+    })
+
+    peer.on('close', () => {
+      console.log('Peer closed')
+      peerRef.current = null
+    })
 
     peerRef.current = peer
     return peer
   }
 
-  /* ---------------- PUBLIC API ---------------- */
+  /* -------------------- PUBLIC API -------------------- */
 
   const startCall = async (matchId: string) => {
     softReset(false)
     matchIdRef.current = matchId
     setCurrentMatchId(matchId)
+    pendingSignalsRef.current = []
+
     await joinMatchChannel(matchId)
     await createPeer(true, matchId)
   }
@@ -132,8 +213,12 @@ export function useWebRTC(userId: string | null) {
     softReset(false)
     matchIdRef.current = matchId
     setCurrentMatchId(matchId)
+    pendingSignalsRef.current = []
+
     await joinMatchChannel(matchId)
     await initLocalStream()
+
+    console.log('Responder ready — waiting for offer…')
   }
 
   const softReset = (stopMedia: boolean) => {
@@ -152,9 +237,11 @@ export function useWebRTC(userId: string | null) {
     setRemoteStream(null)
 
     if (stopMedia && localStream) {
-      localStream.getTracks().forEach(t => t.stop())
+      localStream.getTracks().forEach((t) => t.stop())
       setLocalStream(null)
     }
+
+    setMessages([])
   }
 
   const hangup = () => {
