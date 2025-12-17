@@ -3,12 +3,15 @@ import { supabase } from '@/integrations/supabase/client';
 let cachedIceServers: RTCIceServer[] | null = null;
 let cacheExpiration: number | null = null;
 
+// Force fresh credentials for debugging
+const FORCE_FRESH = true;
+
 // Cache TURN credentials for 90 minutes (TURN expires in 2 hours)
 const CACHE_DURATION = 90 * 60 * 1000;
 
 export async function getIceServers(): Promise<RTCIceServer[]> {
-  // Return cached servers if they're still valid
-  if (cachedIceServers && cacheExpiration && Date.now() < cacheExpiration) {
+  // Force fresh credentials for debugging (bypass cache)
+  if (!FORCE_FRESH && cachedIceServers && cacheExpiration && Date.now() < cacheExpiration) {
     console.log('Using cached ICE servers, expires in:', Math.round((cacheExpiration - Date.now()) / 1000), 'seconds');
     return cachedIceServers;
   }

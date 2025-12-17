@@ -50,18 +50,36 @@ Deno.serve(async (req) => {
     const credential = btoa(String.fromCharCode(...new Uint8Array(signature)));
     console.log('TURN: Generated credential (base64):', credential);
 
-    const iceServers = [
-      {
+    // Check if TURN credentials are valid (basic validation)
+    const isTurnValid = METERED_SECRET_KEY && METERED_SECRET_KEY.length > 10 && METERED_DOMAIN;
+
+    const iceServers = [];
+
+    // Always include STUN servers (free)
+    iceServers.push({
+      urls: [`stun:stun.${METERED_DOMAIN}:80`]
+    });
+
+    // Only include TURN servers if credentials appear valid
+    if (isTurnValid) {
+      iceServers.push({
         urls: [
-          `stun:stun.${METERED_DOMAIN}:80`,
           `turn:turn.${METERED_DOMAIN}:80`,
           `turn:turn.${METERED_DOMAIN}:443`,
           `turns:turn.${METERED_DOMAIN}:443`
         ],
         username,
         credential
-      }
-    ];
+      });
+      console.log('✅ TURN servers included in ICE configuration');
+    } else {
+      console.log('⚠️ TURN servers skipped - invalid credentials, using STUN only');
+      // Add fallback public STUN servers
+      iceServers.push(
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+      );
+    }
 
     console.log('✅ TURN credentials generated successfully');
     console.log('🔑 Username:', username);

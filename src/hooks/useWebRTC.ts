@@ -192,8 +192,8 @@ export function useWebRTC(userId: string | null) {
 
   const createPeer = async (initiator: boolean, matchId: string) => {
     const stream = await initLocalStream();
-    // Use pre-fetched ICE servers or fetch fresh ones as fallback
-    const serversToUse = iceServers.length > 0 ? iceServers : await getIceServers();
+    // Always fetch fresh ICE servers to ensure validity
+    const serversToUse = await getIceServers();
     console.log('Creating SimplePeer - initiator:', initiator, 'matchId:', matchId, 'ICE servers:', serversToUse.length);
     console.log('ICE servers being used:', serversToUse);
 
@@ -255,6 +255,25 @@ export function useWebRTC(userId: string | null) {
 
     peer.on('signalStateChange', (state: any) => {
       console.log('📡 Signal state:', state);
+    });
+
+    peer.on('iceCandidate', (candidate: any) => {
+      console.log('🏔️ ICE candidate generated:', candidate ? 'Yes' : 'No candidate');
+      if (candidate) {
+        console.log('🏔️ Candidate details:', {
+          type: candidate.type,
+          protocol: candidate.protocol,
+          address: candidate.address
+        });
+      }
+    });
+
+    peer.on('iceTimeout', () => {
+      console.log('⏰ ICE timeout - connection may fail');
+    });
+
+    peer.on('iceComplete', () => {
+      console.log('✅ ICE gathering complete');
     });
 
     peer.on('close', () => {
