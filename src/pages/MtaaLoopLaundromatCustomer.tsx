@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -18,9 +18,17 @@ import {
   Package,
   Shirt,
   Wind,
-  Sparkles
+  Sparkles,
+  Loader2
 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  useBusinessType,
+  useProductCategories,
+  useProductsServices,
+  getBusinessTypeDisplayName,
+  getBusinessTypeDescription
+} from "@/hooks/useManagementData";
 
 const mockServices = [
   {
@@ -170,16 +178,47 @@ const mockServices = [
 ];
 
 const MtaaLoopLaundromatCustomer = () => {
-  const [cart, setCart] = useState<{ [key: number]: number }>({});
+  // Get business type from URL or default to 'laundromat'
+  const businessTypeName = 'laundry'; // This could come from URL params in a real app
+
+  // Database hooks
+  const { data: businessType, isLoading: businessTypeLoading } = useBusinessType(businessTypeName);
+  const { data: categoriesData = [], isLoading: categoriesLoading } = useProductCategories(businessType?.id);
+  const { data: services = [], isLoading: servicesLoading } = useProductsServices(businessType?.id);
+
+  const [cart, setCart] = useState<{ [key: string]: number }>({});
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
 
-  const categories = ["All", "Washing", "Cleaning", "Pressing", "Express", "Repairs"];
+  // Create categories array with "All" option
+  const categories = ["All", ...categoriesData.map(cat => cat.name)];
 
-  const filteredServices = mockServices.filter(service => {
+  // Loading state
+  if (businessTypeLoading || categoriesLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4" />
+          <p>Loading laundromat...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!businessType) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-600">Business type not found</p>
+        </div>
+      </div>
+    );
+  }
+
+  const filteredServices = services.filter(service => {
     const matchesSearch = service.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                          service.description.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCategory = selectedCategory === "All" || service.category === selectedCategory;
+                         service.description.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesCategory = selectedCategory === "All" || service.category?.name === selectedCategory;
     return matchesSearch && matchesCategory;
   });
 
@@ -210,8 +249,8 @@ const MtaaLoopLaundromatCustomer = () => {
 
   const getTotalPrice = () => {
     return Object.entries(cart).reduce((sum, [id, qty]) => {
-      const service = mockServices.find(s => s.id === parseInt(id));
-      return sum + (service?.price || 0) * qty;
+      const service = services.find(s => s.id === id);
+      return sum + (service?.base_price || 0) * qty;
     }, 0);
   };
 
@@ -289,70 +328,41 @@ const MtaaLoopLaundromatCustomer = () => {
                 <Card key={service.id} className="group hover:shadow-xl transition-all duration-300 hover:-translate-y-1 bg-white">
                   <CardHeader className="pb-4">
                     <div className="flex items-start justify-between">
-                      <div className="text-5xl mb-2">{service.image}</div>
+                      <div className="text-5xl mb-2">{service.images?.[0] || "🧺"}</div>
                       <Badge className="bg-blue-100 text-blue-600 hover:bg-blue-200">
-                        {service.category}
+                        {service.category?.name || 'Laundry'}
                       </Badge>
                     </div>
                     <CardTitle className="text-lg">{service.name}</CardTitle>
-                    <p className="text-sm text-muted-foreground line-clamp-2">
-                      {service.description}
-                    </p>
+                    <CardDescription className="mb-3">{service.description}</CardDescription>
+                    <div className="text-sm text-muted-foreground mb-2">
+                      <div>Unit: {service.unit}</div>
+                      <div>Stock: {service.stock_quantity || 0} available</div>
+                    </div>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div className="flex items-center justify-between">
                       <div>
                         <div className="text-2xl font-bold text-blue-600">
-                          KSh {service.price}
+                          KSh {service.base_price}
                         </div>
                         <div className="text-xs text-muted-foreground">{service.unit}</div>
                       </div>
                       <Badge variant="outline" className="flex items-center gap-1">
                         <Clock className="w-3 h-3" />
-                        {service.deliveryTime}
+                        Same day
                       </Badge>
                     </div>
 
                     <div className="flex items-center gap-2 text-sm">
                       <div className="flex items-center">
                         <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-                        <span className="ml-1 font-semibold">{service.rating}</span>
+                        <span className="ml-1 font-semibold">{service.average_rating}</span>
                       </div>
-                      <span className="text-muted-foreground">({service.reviews} reviews)</span>
+                      <span className="text-muted-foreground">({service.review_count} reviews)</span>
                     </div>
 
-                    <div className="flex items-center gap-2">
-                      {cart[service.id] > 0 ? (
-                        <div className="flex items-center gap-2 w-full">
-                          <Button
-                            variant="outline"
-                            size="icon"
-                            onClick={() => removeFromCart(service.id)}
-                            className="h-10 w-10"
-                          >
-                            <Minus className="h-4 w-4" />
-                          </Button>
-                          <div className="flex-1 text-center font-bold text-lg">
-                            {cart[service.id]}
-                          </div>
-                          <Button
-                            size="icon"
-                            onClick={() => addToCart(service.id)}
-                            className="h-10 w-10 bg-blue-600 hover:bg-blue-700"
-                          >
-                            <Plus className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      ) : (
-                        <Button
-                          className="w-full bg-blue-600 hover:bg-blue-700"
-                          onClick={() => addToCart(service.id)}
-                        >
-                          <ShoppingCart className="w-4 h-4 mr-2" />
-                          Add to Cart
-                        </Button>
-                      )}
-                    </div>
+
                   </CardContent>
                 </Card>
               ))}

@@ -291,7 +291,11 @@ const App = () => (
                 <MtaaLoopMart />
               </ProtectedRoute>
             } />
-            <Route path="/mtaaloop-laundromat" element={<MtaaLoopLaundromatCustomer />} />
+            <Route path="/mtaaloop-laundromat" element={
+              <ProtectedRoute>
+                <MtaaLoopLaundromatCustomer />
+              </ProtectedRoute>
+            } />
             
             {/* Management Routes for all businesses */}
             <Route path="/management/laundry" element={
