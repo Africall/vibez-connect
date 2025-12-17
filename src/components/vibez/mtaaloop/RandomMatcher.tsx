@@ -63,11 +63,10 @@ const RandomMatcher = forwardRef(function RandomMatcher({ onMatched }: RandomMat
           if (Notification.permission === 'default') {
             Notification.requestPermission().then((permission) => {
               if (permission === 'granted') {
-                new Notification('Neighbor Match Found! 🎉', {
-                  body: 'A neighbor is ready to connect! Click to start your video chat.',
-                  icon: '/favicon.ico',
-                  requireInteraction: true
-                });
+              new Notification('Neighbor Match Found! 🎉', {
+                body: 'A neighbor is ready to connect! Click to start your video chat.',
+                requireInteraction: true
+              });
               }
             });
           } else if (Notification.permission === 'granted') {
@@ -114,12 +113,11 @@ const RandomMatcher = forwardRef(function RandomMatcher({ onMatched }: RandomMat
                 if (Notification.permission === 'default') {
                   Notification.requestPermission().then((permission) => {
                     if (permission === 'granted') {
-                      new Notification('Neighbor Match Found! 🎉', {
-                        body: 'A neighbor is ready to connect! Click to start your video chat.',
-                        icon: '/favicon.ico',
-                        requireInteraction: true
-                      });
-                      window.focus();
+                  new Notification('Neighbor Match Found! 🎉', {
+                    body: 'A neighbor is ready to connect! Click to start your video chat.',
+                    requireInteraction: true
+                  });
+                  window.focus();
                     }
                   });
                 } else if (Notification.permission === 'granted') {

@@ -42,7 +42,7 @@ export async function getIceServers(): Promise<RTCIceServer[]> {
     }
 
     console.log('Successfully obtained TURN credentials:', data.iceServers.length, 'ICE servers');
-    console.log('ICE servers detail:', data.iceServers);
+    console.log('ICE servers detail:', JSON.stringify(data.iceServers, null, 2));
 
     // Cache the servers
     cachedIceServers = data.iceServers;

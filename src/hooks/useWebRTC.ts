@@ -10,6 +10,7 @@ export function useWebRTC(userId: string | null) {
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
   const [messages, setMessages] = useState<any[]>([]);
   const [iceServers, setIceServers] = useState<RTCIceServer[]>([]);
+  const [currentMatchId, setCurrentMatchId] = useState<string | null>(null);
   const peerRef = useRef<PeerInstance | null>(null);
   const channelRef = useRef<any | null>(null);
 
@@ -215,14 +216,42 @@ export function useWebRTC(userId: string | null) {
   };
 
   const startCall = async (matchId: string) => {
+    // Prevent multiple calls for the same match
+    if (currentMatchId === matchId && peerRef.current) {
+      console.log('WebRTC: Call already started for match:', matchId);
+      return;
+    }
+
     console.log('WebRTC: Starting call as initiator for match:', matchId);
+    setCurrentMatchId(matchId);
+
+    // Clean up any existing connection first
+    if (peerRef.current) {
+      console.log('WebRTC: Cleaning up existing peer before starting new call');
+      hangup();
+    }
+
     // Join signaling channel first
     joinMatchChannel(matchId);
     await createPeer(true, matchId);
   };
 
   const answerCall = async (matchId: string) => {
+    // Prevent multiple calls for the same match
+    if (currentMatchId === matchId && peerRef.current) {
+      console.log('WebRTC: Call already answered for match:', matchId);
+      return;
+    }
+
     console.log('WebRTC: Answering call for match:', matchId);
+    setCurrentMatchId(matchId);
+
+    // Clean up any existing connection first
+    if (peerRef.current) {
+      console.log('WebRTC: Cleaning up existing peer before answering call');
+      hangup();
+    }
+
     // Join signaling channel first
     joinMatchChannel(matchId);
     await createPeer(false, matchId);
@@ -241,6 +270,8 @@ export function useWebRTC(userId: string | null) {
   };
 
   const cleanup = () => {
+    setCurrentMatchId(null);
+
     if (channelRef.current) {
       try {
         // Remove channel asynchronously without blocking
