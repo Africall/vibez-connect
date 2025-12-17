@@ -50,20 +50,30 @@ Deno.serve(async (req) => {
     const credential = btoa(String.fromCharCode(...new Uint8Array(signature)));
     console.log('TURN: Generated credential (base64):', credential);
 
+    const iceServers = [
+      {
+        urls: [
+          `stun:stun.${METERED_DOMAIN}:80`,
+          `turn:turn.${METERED_DOMAIN}:80`,
+          `turn:turn.${METERED_DOMAIN}:443`,
+          `turns:turn.${METERED_DOMAIN}:443`
+        ],
+        username,
+        credential
+      }
+    ];
+
+    console.log('✅ TURN credentials generated successfully');
+    console.log('🔑 Username:', username);
+    console.log('🔐 Credential length:', credential.length);
+    console.log('🌐 Domain:', METERED_DOMAIN);
+    console.log('🕐 Expires:', new Date(expiry * 1000).toISOString());
+
     return new Response(
       JSON.stringify({
-        iceServers: [
-          {
-            urls: [
-              `stun:stun.${METERED_DOMAIN}:80`,
-              `turn:turn.${METERED_DOMAIN}:80`,
-              `turn:turn.${METERED_DOMAIN}:443`,
-              `turns:turn.${METERED_DOMAIN}:443`
-            ],
-            username,
-            credential
-          }
-        ]
+        iceServers,
+        expires_at: expiry,
+        domain: METERED_DOMAIN
       }),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }

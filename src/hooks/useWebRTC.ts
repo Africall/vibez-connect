@@ -138,8 +138,13 @@ export function useWebRTC(userId: string | null) {
 
   const sendSignal = async (matchId: string, data: any) => {
     const chan = channelRef.current || joinMatchChannel(matchId);
-    if (!chan) return;
+    if (!chan) {
+      console.error('No signaling channel available');
+      return;
+    }
+
     try {
+      // Use httpSend() explicitly to avoid the deprecation warning
       await chan.send({
         type: 'broadcast',
         event: 'signal',
@@ -149,9 +154,10 @@ export function useWebRTC(userId: string | null) {
           data,
           ts: new Date().toISOString(),
         },
-      });
+      }, { method: 'httpSend' }); // Explicitly use HTTP for reliability
+      console.log('Signal sent successfully via HTTP');
     } catch (e) {
-      console.error('sendSignal error', e);
+      console.error('sendSignal error:', e);
     }
   };
 
@@ -168,7 +174,7 @@ export function useWebRTC(userId: string | null) {
           text,
           ts: new Date().toISOString(),
         },
-      });
+      }, { method: 'httpSend' }); // Explicitly use HTTP for reliability
       // Add to local messages as 'me'
       setMessages(prev => [...prev, {
         id: Date.now() + Math.random(),
@@ -177,7 +183,7 @@ export function useWebRTC(userId: string | null) {
         timestamp: new Date(),
         sender: 'me'
       }]);
-      console.log('Chat message sent and added locally:', text);
+      console.log('Chat message sent successfully via HTTP:', text);
     } catch (e) {
       console.error('sendMessage error', e);
     }
@@ -209,25 +215,46 @@ export function useWebRTC(userId: string | null) {
     });
 
     peer.on('connect', () => {
-      console.log('WebRTC: Peer connected successfully');
+      console.log('🎉 WebRTC: Peer connected successfully!');
     });
 
     peer.on('stream', (remoteStream: MediaStream) => {
-      console.log('WebRTC: Received remote stream');
-      console.log('WebRTC: Remote stream tracks:', {
-        video: remoteStream.getVideoTracks().length,
-        audio: remoteStream.getAudioTracks().length
+      console.log('🎥 WebRTC: Received remote stream!');
+      const videoTracks = remoteStream.getVideoTracks();
+      const audioTracks = remoteStream.getAudioTracks();
+      console.log('📊 Remote stream tracks:', {
+        video: videoTracks.length,
+        audio: audioTracks.length,
+        videoEnabled: videoTracks[0]?.enabled,
+        audioEnabled: audioTracks[0]?.enabled
       });
+
+      if (videoTracks.length > 0) {
+        console.log('✅ Video track available:', videoTracks[0].label);
+      } else {
+        console.log('❌ No video tracks in remote stream');
+      }
+
+      if (audioTracks.length > 0) {
+        console.log('✅ Audio track available:', audioTracks[0].label);
+      } else {
+        console.log('❌ No audio tracks in remote stream');
+      }
+
       setRemoteStream(remoteStream);
     });
 
     peer.on('error', (err) => {
-      console.error('WebRTC: Peer error', err);
-      // Try to reconnect after a short delay
-      setTimeout(() => {
-        console.log('WebRTC: Attempting to reconnect...');
-        // Force a new peer creation if connection fails
-      }, 2000);
+      console.error('💥 WebRTC: Peer error:', err.message);
+      console.error('Error details:', err);
+    });
+
+    peer.on('iceStateChange', (state: any) => {
+      console.log('🧊 ICE connection state:', state);
+    });
+
+    peer.on('signalStateChange', (state: any) => {
+      console.log('📡 Signal state:', state);
     });
 
     peer.on('close', () => {
