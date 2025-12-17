@@ -1,114 +1,114 @@
-import { corsHeaders } from '../_shared/cors.ts'
+// supabase/functions/get-turn-credentials/index.ts
+import { corsHeaders } from '../_shared/cors.ts';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders })
+    return new Response('ok', { headers: corsHeaders });
   }
 
   try {
-    // OPTIONAL: Verify user auth here
-    const userId = "anonymous"; // or from Supabase auth
+    const userId = 'anonymous';
 
-    // Credentials valid for 2 hours to ensure stability during calls
+    // Valid for 2 hours
     const expiry = Math.floor(Date.now() / 1000) + 7200;
 
-    // Get environment variables
     const METERED_SECRET_KEY = Deno.env.get('METERED_SECRET_KEY');
     const METERED_DOMAIN = Deno.env.get('METERED_DOMAIN');
 
     if (!METERED_SECRET_KEY || !METERED_DOMAIN) {
-      console.error('Missing Metered TURN configuration');
-      return new Response(JSON.stringify({
-        error: 'TURN service configuration error',
-        iceServers: [
-          { urls: 'stun:stun.l.google.com:19302' },
-          { urls: 'stun:stun1.l.google.com:19302' }
-        ]
-      }), {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 500,
-      });
+      return new Response(
+        JSON.stringify({
+          error: 'TURN configuration missing',
+          iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' },
+          ],
+        }),
+        {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 500,
+        }
+      );
     }
 
-    // Metered username format
-    const username = expiry + ":" + userId;
-    console.log('TURN: Generating credentials for user:', userId, 'expiry:', expiry);
-    console.log('TURN: Username:', username);
+    // TURN REST API username format
+    const username = `${expiry}:${userId}`;
 
-    // Generate HMAC password using Web Crypto API (Deno/Node.js compatible)
+    // Generate HMAC-SHA1 credential
     const encoder = new TextEncoder();
-    const keyData = encoder.encode(METERED_SECRET_KEY);
     const key = await crypto.subtle.importKey(
       'raw',
-      keyData,
+      encoder.encode(METERED_SECRET_KEY),
       { name: 'HMAC', hash: 'SHA-1' },
       false,
       ['sign']
     );
-    const messageData = encoder.encode(username);
-    const signature = await crypto.subtle.sign('HMAC', key, messageData);
-    const credential = btoa(String.fromCharCode(...new Uint8Array(signature)));
-    console.log('TURN: Generated credential (base64):', credential);
 
-    // Check if TURN credentials are valid (basic validation)
-    const isTurnValid = METERED_SECRET_KEY && METERED_SECRET_KEY.length > 10 && METERED_DOMAIN;
+    const signature = await crypto.subtle.sign(
+      'HMAC',
+      key,
+      encoder.encode(username)
+    );
 
-    const iceServers = [];
+    const credential = btoa(
+      String.fromCharCode(...new Uint8Array(signature))
+    );
 
-    // Always include STUN servers (free)
-    iceServers.push({
-      urls: [`stun:stun.${METERED_DOMAIN}:80`]
-    });
+    // ✅ CORRECT ICE SERVERS
+    const iceServers = [
+      // Public STUN (required)
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'stun:stun2.l.google.com:19302' },
 
-    // Only include TURN servers if credentials appear valid
-    if (isTurnValid) {
-      iceServers.push({
-        urls: [
-          `turn:turn.${METERED_DOMAIN}:80`,
-          `turn:turn.${METERED_DOMAIN}:443`,
-          `turns:turn.${METERED_DOMAIN}:443`
-        ],
+      // TURN UDP (primary – mobile networks)
+      {
+        urls: `turn:turn.${METERED_DOMAIN}:3478?transport=udp`,
         username,
-        credential
-      });
-      console.log('✅ TURN servers included in ICE configuration');
-    } else {
-      console.log('⚠️ TURN servers skipped - invalid credentials, using STUN only');
-      // Add fallback public STUN servers
-      iceServers.push(
-        { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' }
-      );
-    }
+        credential,
+      },
 
-    console.log('✅ TURN credentials generated successfully');
-    console.log('🔑 Username:', username);
-    console.log('🔐 Credential length:', credential.length);
-    console.log('🌐 Domain:', METERED_DOMAIN);
-    console.log('🕐 Expires:', new Date(expiry * 1000).toISOString());
+      // TURN TCP fallback
+      {
+        urls: `turn:turn.${METERED_DOMAIN}:80?transport=tcp`,
+        username,
+        credential,
+      },
+
+      // TURN TLS (best for restrictive networks)
+      {
+        urls: `turns:turn.${METERED_DOMAIN}:443?transport=tcp`,
+        username,
+        credential,
+      },
+    ];
 
     return new Response(
       JSON.stringify({
         iceServers,
         expires_at: expiry,
-        domain: METERED_DOMAIN
+        domain: METERED_DOMAIN,
       }),
       {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 200,
       }
     );
   } catch (error) {
-    console.error('TURN credentials error:', error);
-    return new Response(JSON.stringify({
-      error: error instanceof Error ? error.message : String(error),
-      iceServers: [
-        // Fallback to public STUN servers only
-        { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' }
-      ]
-    }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      status: 500,
-    });
+    console.error('TURN error:', error);
+
+    return new Response(
+      JSON.stringify({
+        error: 'TURN credential generation failed',
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+        ],
+      }),
+      {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 500,
+      }
+    );
   }
-})
+});
