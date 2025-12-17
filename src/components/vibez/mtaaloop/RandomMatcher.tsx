@@ -181,13 +181,14 @@ const RandomMatcher = forwardRef(function RandomMatcher({ onMatched }: RandomMat
     }
   };
 
-  // Auto-start searching when component mounts
+  // Auto-start searching when component mounts and becomes ready
   useEffect(() => {
+    // Only auto-start once when user becomes available and we're idle
     if (user && !loading && status === 'idle') {
       console.log('RandomMatcher: Auto-starting search on mount');
       startSearch();
     }
-  }, [user, loading]); // Only run when user or loading state changes
+  }, [user?.id, loading, status]); // Include status to prevent re-running after search starts
 
   useImperativeHandle(ref, () => ({
     startSearch,

@@ -37,8 +37,25 @@ const VideoChat: React.FC<VideoChatProps> = ({
   // Attach remote stream to video element
   useEffect(() => {
     if (remoteVideoRef.current && remoteStream) {
+      console.log('VideoChat: Attaching remote stream to video element');
       remoteVideoRef.current.srcObject = remoteStream;
+
+      // Ensure remote audio tracks are enabled
+      const audioTracks = remoteStream.getAudioTracks();
+      audioTracks.forEach(track => {
+        console.log('VideoChat: Enabling remote audio track:', track.label);
+        track.enabled = true;
+      });
+
+      // Log stream details
+      console.log('VideoChat: Remote stream tracks:', {
+        videoTracks: remoteStream.getVideoTracks().length,
+        audioTracks: remoteStream.getAudioTracks().length,
+        videoEnabled: remoteStream.getVideoTracks()[0]?.enabled,
+        audioEnabled: remoteStream.getAudioTracks()[0]?.enabled
+      });
     } else if (remoteVideoRef.current && !remoteStream) {
+      console.log('VideoChat: Clearing remote video srcObject');
       remoteVideoRef.current.srcObject = null;
     }
   }, [remoteStream]);

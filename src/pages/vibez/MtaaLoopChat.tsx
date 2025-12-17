@@ -135,12 +135,7 @@ const MtaaLoopChat = () => {
     }
   };
 
-  useEffect(() => {
-    // Auto-start matching when component mounts
-    if (matcherRef.current && isMatching) {
-      matcherRef.current.startSearch();
-    }
-  }, [isMatching]);
+
 
   useEffect(() => {
     if (!isMatching && timeRemaining > 0) {
