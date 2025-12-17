@@ -11,27 +11,32 @@ Deno.serve(async (req) => {
     return new Response('ok', { headers: corsHeaders })
   }
 
+  // ✅ MUST read body or Supabase returns 400
+  const body = await req.json().catch(() => ({}))
+  const matchId = body?.matchId || 'anonymous'
+
   try {
-    const { matchId } = await req.json().catch(() => ({}))
-
-    if (!matchId) {
-      return new Response(
-        JSON.stringify({ error: 'matchId required' }),
-        { status: 400, headers: corsHeaders }
-      )
-    }
-
     const METERED_SECRET_KEY = Deno.env.get('METERED_SECRET_KEY')
     const METERED_DOMAIN = Deno.env.get('METERED_DOMAIN')
 
     if (!METERED_SECRET_KEY || !METERED_DOMAIN) {
-      throw new Error('Missing TURN env vars')
+      return new Response(
+        JSON.stringify({
+          error: 'Missing TURN env vars',
+          iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' },
+          ],
+        }),
+        {
+          status: 500,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      )
     }
 
-    // 🔒 FIXED 2-hour bucket (rounded)
-    const expiry = Math.floor(Date.now() / 1000 / 3600) * 3600 + 7200
-
-    // 🔑 MATCH-SCOPED username (same for both peers)
+    // 🔑 TURN auth
+    const expiry = Math.floor(Date.now() / 1000) + 7200
     const username = `${expiry}:${matchId}`
 
     const enc = new TextEncoder()
@@ -46,35 +51,11 @@ Deno.serve(async (req) => {
     const sig = await crypto.subtle.sign('HMAC', key, enc.encode(username))
     const credential = base64Encode(new Uint8Array(sig))
 
-    const iceServers: RTCIceServer[] = [
-      // STUN
-      { urls: `stun:stun.${METERED_DOMAIN}:80` },
-
-      // TURN UDP (fastest)
-      {
-        urls: [
-          `turn:turn.${METERED_DOMAIN}:80?transport=udp`,
-          `turn:turn.${METERED_DOMAIN}:443?transport=udp`,
-        ],
-        username,
-        credential,
-      },
-
-      // TURN TCP
-      {
-        urls: [
-          `turn:turn.${METERED_DOMAIN}:80?transport=tcp`,
-          `turn:turn.${METERED_DOMAIN}:443?transport=tcp`,
-        ],
-        username,
-        credential,
-      },
-
-      // TURN TLS 443 (fallback)
-      {
-        urls: `turns:turn.${METERED_DOMAIN}:443?transport=tcp`,
-        username,
-        credential,
+    const iceServers = [
+  {
+    urls: [`turns:turn.${METERED_DOMAIN}:443`],
+    username,
+    credential,
       },
     ]
 
@@ -82,16 +63,21 @@ Deno.serve(async (req) => {
       JSON.stringify({
         iceServers,
         expires_at: expiry,
+        domain: METERED_DOMAIN,
       }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
     )
   } catch (err) {
     return new Response(
       JSON.stringify({
         error: err instanceof Error ? err.message : String(err),
-        iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
       }),
-      { status: 500, headers: corsHeaders }
+      {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
     )
   }
 })

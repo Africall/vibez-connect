@@ -103,7 +103,7 @@ export function useWebRTC(userId: string | null) {
       stream,
       config: {
         iceServers,
-        iceTransportPolicy: 'all', // ✅ allow host → srflx → relay
+        iceTransportPolicy: 'relay', // 🔥 FORCE TURN ONLY
       },
     })
 
