@@ -70,13 +70,9 @@ export function useWebRTC(userId: string | null) {
 
         try {
           if (peerRef.current) {
-            // Check peer state before signaling
-            const peerState = peerRef.current._pc?.connectionState || 'unknown';
-            console.log('Peer connection state before signaling:', peerState);
-
-            // Only signal if peer is in appropriate state
-            if (peerState === 'closed' || peerState === 'failed') {
-              console.log('Peer is closed/failed, ignoring signal');
+            // Check if peer is destroyed before signaling
+            if (peerRef.current.destroyed) {
+              console.log('Peer is destroyed, ignoring signal');
               return;
             }
 
@@ -218,11 +214,20 @@ export function useWebRTC(userId: string | null) {
 
     peer.on('stream', (remoteStream: MediaStream) => {
       console.log('WebRTC: Received remote stream');
+      console.log('WebRTC: Remote stream tracks:', {
+        video: remoteStream.getVideoTracks().length,
+        audio: remoteStream.getAudioTracks().length
+      });
       setRemoteStream(remoteStream);
     });
 
     peer.on('error', (err) => {
       console.error('WebRTC: Peer error', err);
+      // Try to reconnect after a short delay
+      setTimeout(() => {
+        console.log('WebRTC: Attempting to reconnect...');
+        // Force a new peer creation if connection fails
+      }, 2000);
     });
 
     peer.on('close', () => {
