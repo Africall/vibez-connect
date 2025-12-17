@@ -161,39 +161,46 @@ export function useWebRTC(userId: string | null) {
       iceServers.length
     )
 
-    const peer = new SimplePeer({
-      initiator,
-      trickle: false, // ✅ stable
-      stream,
-      config: {
-        iceServers,
-        iceTransportPolicy: 'all', // ✅ allow host/srflx/relay
-      },
-    })
+    const createPeer = async (initiator: boolean, matchId: string) => {
+  const stream = await initLocalStream()
+  const iceServers = await getIceServers()
+  const SimplePeer = (await import('simple-peer')).default
 
-    peer.on('signal', (data: any) => {
-      console.log('WebRTC: signal generated:', data.type || 'candidate')
-      sendSignal(matchId, data)
-    })
+  console.log('Creating SimplePeer - initiator:', initiator, 'ICE:', iceServers.length)
 
-    peer.on('stream', (rs: MediaStream) => {
-      console.log('🎥 Remote stream received')
-      setRemoteStream(rs)
-    })
+  const peer = new SimplePeer({
+    initiator,
+    trickle: true, // ✅ keep true
+    stream,
+    config: {
+      iceServers,
+      iceTransportPolicy: 'relay', // ✅ FORCE TURN for BOTH sides
+    },
+  })
 
-    peer.on('connect', () => console.log('🎉 WebRTC CONNECTED'))
+  peer.on('signal', (data: any) => {
+    sendSignal(matchId, data)
+  })
 
-    peer.on('iceStateChange', (s: any) => console.log('🧊 ICE state:', s))
+  peer.on('stream', (rs: MediaStream) => {
+    console.log('🎥 Remote stream received')
+    setRemoteStream(rs)
+  })
 
-    peer.on('error', (err: any) => console.error('💥 Peer error:', err?.message || err))
+  peer.on('connect', () => console.log('🎉 CONNECTED'))
 
-    peer.on('close', () => {
-      console.log('Peer closed')
-      cleanup()
-    })
+  peer.on('iceStateChange', (s: any) => console.log('🧊 ICE state:', s))
 
-    peerRef.current = peer
-    return peer
+  peer.on('error', (err: any) => console.error('💥 Peer error:', err?.message || err))
+
+  peer.on('close', () => {
+    console.log('Peer closed')
+    peerRef.current = null
+  })
+
+  peerRef.current = peer
+  return peer
+}
   }
 
   const startCall = async (matchId: string) => {
@@ -271,7 +278,7 @@ export function useWebRTC(userId: string | null) {
     remoteStream,
     messages,
     sendMessage,
-    startCall, 
+    startCall,
     answerCall,
     hangup,
     initLocalStream,
