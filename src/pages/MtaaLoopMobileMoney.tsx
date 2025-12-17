@@ -74,7 +74,7 @@ const MtaaLoopMobileMoney = () => {
     return matchesCategory && matchesSearch;
   });
 
-  const initiateService = (service: any) => {
+  const initiateService = (service: { id: string | number; name: string; base_price: number }) => {
     toast.success(`Initiating ${service.name}...`);
   };
 

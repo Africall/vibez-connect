@@ -40,7 +40,7 @@ const MtaaLoopBarbershop = () => {
 
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchTerm, setSearchTerm] = useState("");
-  const [bookings, setBookings] = useState<any[]>([]);
+  const [bookings, setBookings] = useState<Array<{ id: string | number; name: string; base_price: number; quantity: number; bookingId?: number; unit?: string; [key: string]: unknown }>>([]);
 
   // Create categories array with "All" option
   const categories = ["All", ...categoriesData.map(cat => cat.name)];
@@ -73,17 +73,17 @@ const MtaaLoopBarbershop = () => {
     return matchesCategory && matchesSearch;
   });
 
-  const bookService = (service: any) => {
+  const bookService = (service: { id: string | number; name: string; base_price: number }) => {
     const existingBooking = bookings.find(item => item.id === service.id);
     if (existingBooking) {
       toast.error("Service already booked");
       return;
     }
-    setBookings([...bookings, service]);
+    setBookings([...bookings, { ...service, quantity: 1 }]);
     toast.success(`${service.name} booked`);
   };
 
-  const removeBooking = (serviceId: string) => {
+  const removeBooking = (serviceId: string | number) => {
     setBookings(bookings.filter(item => item.id !== serviceId));
     toast.info("Booking removed");
   };

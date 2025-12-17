@@ -172,7 +172,7 @@ const MtaaLoopSalon = () => {
 
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchTerm, setSearchTerm] = useState("");
-  const [bookings, setBookings] = useState<any[]>([]);
+  const [bookings, setBookings] = useState<Array<{ id: string | number; name: string; base_price: number; quantity: number; bookingId?: number; unit?: string; [key: string]: unknown }>>([]);
 
   // Create categories array with "All" option
   const categories = ["All", ...categoriesData.map(cat => cat.name)];
@@ -205,8 +205,8 @@ const MtaaLoopSalon = () => {
     return matchesCategory && matchesSearch;
   });
 
-  const bookService = (service: any) => {
-    setBookings([...bookings, { ...service, bookingId: Date.now() }]);
+  const bookService = (service: { id: string | number; name: string; base_price: number }) => {
+    setBookings([...bookings, { ...service, bookingId: Date.now(), quantity: 1 }]);
     toast.success(`${service.name} added to bookings`);
   };
 

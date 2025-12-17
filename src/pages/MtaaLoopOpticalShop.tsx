@@ -42,7 +42,7 @@ const MtaaLoopOpticalShop = () => {
 
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchTerm, setSearchTerm] = useState("");
-  const [cartItems, setCartItems] = useState<any[]>([]);
+  const [cartItems, setCartItems] = useState<Array<{ id: string | number; name: string; base_price: number; quantity: number; description?: string }>>([]);
 
   // Create categories array with "All" option
   const categories = ["All", ...categoriesData.map(cat => cat.name)];
@@ -75,17 +75,17 @@ const MtaaLoopOpticalShop = () => {
     return matchesCategory && matchesSearch;
   });
 
-  const addToCart = (service: any) => {
+  const addToCart = (service: { id: string | number; name: string; base_price: number }) => {
     const existingItem = cartItems.find(item => item.id === service.id);
     if (existingItem) {
       toast.error("Item already in cart");
       return;
     }
-    setCartItems([...cartItems, service]);
+    setCartItems([...cartItems, { ...service, quantity: 1 }]);
     toast.success(`${service.name} added to cart`);
   };
 
-  const removeFromCart = (serviceId: string) => {
+  const removeFromCart = (serviceId: string | number) => {
     setCartItems(cartItems.filter(item => item.id !== serviceId));
     toast.info("Item removed");
   };

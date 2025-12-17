@@ -198,7 +198,7 @@ const MtaaLoopGym = () => {
 
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchTerm, setSearchTerm] = useState("");
-  const [cart, setCart] = useState<any[]>([]);
+  const [cart, setCart] = useState<Array<{ id: string | number; name: string; base_price: number; quantity?: number; unit?: string; [key: string]: unknown }>>([]);
 
   // Create categories array with "All" option
   const categories = ["All", ...categoriesData.map(cat => cat.name)];
@@ -231,7 +231,7 @@ const MtaaLoopGym = () => {
     return matchesCategory && matchesSearch;
   });
 
-  const addToCart = (item: any) => {
+  const addToCart = (item: { id: string | number; name: string; base_price: number }) => {
     if (cart.some(c => c.id === item.id)) {
       toast.error("Already in cart");
       return;
@@ -240,7 +240,7 @@ const MtaaLoopGym = () => {
     toast.success(`${item.name} added to cart`);
   };
 
-  const removeFromCart = (id: number) => {
+  const removeFromCart = (id: string | number) => {
     setCart(cart.filter(c => c.id !== id));
   };
 

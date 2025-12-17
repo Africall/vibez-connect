@@ -119,7 +119,7 @@ const MtaaLoopFlorist = () => {
   const { data: categoriesData = [], isLoading: categoriesLoading } = useProductCategories(businessType?.id);
   const { data: products = [], isLoading: productsLoading } = useProductsServices(businessType?.id);
 
-  const [cart, setCart] = useState<{ id: string; name: string; base_price: number; quantity: number }[]>([]);
+  const [cart, setCart] = useState<{ id: string | number; name: string; base_price: number; quantity: number }[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -155,7 +155,7 @@ const MtaaLoopFlorist = () => {
     return matchesCategory && matchesSearch;
   });
 
-  const addToCart = (product: any) => {
+  const addToCart = (product: { id: string | number; name: string; base_price: number; stock_quantity?: number }) => {
     const existing = cart.find(item => item.id === product.id);
     if (existing) {
       setCart(cart.map(item =>
@@ -168,7 +168,7 @@ const MtaaLoopFlorist = () => {
     }
   };
 
-  const updateQuantity = (id: string, change: number) => {
+  const updateQuantity = (id: string | number, change: number) => {
     setCart(cart.map(item => {
       if (item.id === id) {
         const newQuantity = Math.max(0, item.quantity + change);

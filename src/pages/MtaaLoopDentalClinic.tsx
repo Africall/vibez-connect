@@ -35,7 +35,7 @@ const MtaaLoopDentalClinic = () => {
   const [services] = useState(mockServices);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchTerm, setSearchTerm] = useState("");
-  const [bookings, setBookings] = useState<any[]>([]);
+  const [bookings, setBookings] = useState<Array<{ id: string | number; name: string; base_price: number; quantity: number; unit?: string }>>([]);
 
   const categories = ["All", "Checkup", "Cleaning", "Cosmetic", "Restoration", "Surgery", "Orthodontics", "Diagnostic", "Treatment", "Emergency"];
 
@@ -45,22 +45,22 @@ const MtaaLoopDentalClinic = () => {
     return matchesCategory && matchesSearch;
   });
 
-  const bookService = (service: any) => {
+  const bookService = (service: { id: string | number; name: string; base_price: number }) => {
     const existingBooking = bookings.find(item => item.id === service.id);
     if (existingBooking) {
       toast.error("Service already booked");
       return;
     }
-    setBookings([...bookings, service]);
+    setBookings([...bookings, { ...service, quantity: 1 }]);
     toast.success(`${service.name} appointment booked`);
   };
 
-  const removeBooking = (serviceId: number) => {
+  const removeBooking = (serviceId: string | number) => {
     setBookings(bookings.filter(item => item.id !== serviceId));
     toast.info("Booking removed");
   };
 
-  const getTotalPrice = () => bookings.reduce((sum, item) => sum + item.price, 0);
+  const getTotalPrice = () => bookings.reduce((sum, item) => sum + item.base_price, 0);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -130,7 +130,7 @@ const MtaaLoopDentalClinic = () => {
                         {isBooked ? (
                           <Button variant="outline" className="w-full border-teal-600 text-teal-600" onClick={() => removeBooking(service.id)}>Cancel</Button>
                         ) : (
-                          <Button className="w-full bg-teal-600 hover:bg-teal-700" onClick={() => bookService(service)}>Book Appointment</Button>
+                          <Button className="w-full bg-teal-600 hover:bg-teal-700" onClick={() => bookService({ ...service, base_price: service.price })}>Book Appointment</Button>
                         )}
                       </div>
                     </CardContent>

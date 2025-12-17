@@ -42,7 +42,7 @@ const MtaaLoopCybercafe = () => {
 
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchTerm, setSearchTerm] = useState("");
-  const [cartItems, setCartItems] = useState<any[]>([]);
+  const [cartItems, setCartItems] = useState<Array<{ id: string | number; name: string; base_price: number; quantity: number; stock_quantity?: number; [key: string]: unknown }>>([]);
 
   // Create categories array with "All" option
   const categories = ["All", ...categoriesData.map(cat => cat.name)];
@@ -75,7 +75,7 @@ const MtaaLoopCybercafe = () => {
     return matchesCategory && matchesSearch;
   });
 
-  const addToCart = (service: any) => {
+  const addToCart = (service: { id: string | number; name: string; base_price: number }) => {
     const existingItem = cartItems.find(item => item.id === service.id);
     if (existingItem) {
       setCartItems(cartItems.map(item => item.id === service.id ? { ...item, quantity: item.quantity + 1 } : item));
@@ -85,7 +85,7 @@ const MtaaLoopCybercafe = () => {
     toast.success(`${service.name} added`);
   };
 
-  const updateQuantity = (serviceId: string, newQuantity: number) => {
+  const updateQuantity = (serviceId: string | number, newQuantity: number) => {
     if (newQuantity === 0) {
       setCartItems(cartItems.filter(item => item.id !== serviceId));
     } else {
