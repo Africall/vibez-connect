@@ -13,15 +13,16 @@ export function useWebRTC(userId: string | null) {
   const peerRef = useRef<PeerInstance | null>(null)
   const channelRef = useRef<any | null>(null)
 
+  // Refs to avoid stale closures
   const userIdRef = useRef<string | null>(userId)
   const matchIdRef = useRef<string | null>(null)
-  const pendingSignalsRef = useRef<any[]>([])
 
   useEffect(() => {
     userIdRef.current = userId
   }, [userId])
 
   useEffect(() => {
+    // warm up TURN
     getIceServers().catch(() => null)
     return () => hangup()
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -42,7 +43,10 @@ export function useWebRTC(userId: string | null) {
     new Promise<void>((resolve) => {
       let done = false
       const t = setTimeout(() => {
-        if (!done) resolve()
+        if (!done) {
+          console.warn('Realtime subscribe timeout – continuing anyway')
+          resolve()
+        }
       }, timeoutMs)
 
       chan.subscribe((status: string) => {
@@ -56,10 +60,10 @@ export function useWebRTC(userId: string | null) {
     })
 
   const joinMatchChannel = async (matchId: string) => {
-    if (channelRef.current && matchIdRef.current === matchId) {
-      return channelRef.current
-    }
+    // reuse if already in same match
+    if (channelRef.current && matchIdRef.current === matchId) return channelRef.current
 
+    // remove old channel
     if (channelRef.current) {
       try {
         supabase.removeChannel(channelRef.current)
@@ -70,35 +74,62 @@ export function useWebRTC(userId: string | null) {
     const chan = supabase.channel(`mtaaloop:match:${matchId}`)
     channelRef.current = chan
 
-    chan.on('broadcast', { event: 'signal' }, async ({ payload }: any) => {
-      if (!payload) return
-      if (payload.from === userIdRef.current) return
-      if (payload.matchId !== matchIdRef.current) return
+    console.log('Joining signaling channel:', `mtaaloop:match:${matchId}`)
 
-      const data = payload.data
+    // --- SIGNALS ---
+    chan.on('broadcast', { event: 'signal' }, async ({ payload }: any) => {
+      const msg = payload
+      if (!msg) return
+      if (msg.from === userIdRef.current) return
+      if (msg.matchId !== matchIdRef.current) return
+
+      const data = msg.data
       if (!data) return
 
+      // If peer doesn't exist yet, responder creates peer ONLY on offer
       if (!peerRef.current) {
-        if (data.type === 'offer') {
-          await createPeer(false, matchId)
-          peerRef.current?.signal(data)
-
-          for (const s of pendingSignalsRef.current) {
-            peerRef.current?.signal(s)
-          }
-          pendingSignalsRef.current = []
-        } else {
-          pendingSignalsRef.current.push(data)
+        if (data.type !== 'offer') {
+          // With trickle:false, we expect offer first anyway
+          console.log('No peer yet; ignoring non-offer signal:', data.type)
+          return
         }
+
+        console.log('📨 Got OFFER - creating responder peer…')
+        const peer = await createPeer(false, matchId)
+
+        // Apply offer immediately
+        try {
+          peer.signal(data)
+        } catch (e) {
+          console.warn('Failed to apply offer:', e)
+        }
+
         return
       }
 
-      peerRef.current.signal(data)
+      // Normal path: peer exists
+      try {
+        peerRef.current.signal(data)
+      } catch (e) {
+        console.warn('peer.signal failed:', e)
+      }
     })
 
+    // --- CHAT ---
     chan.on('broadcast', { event: 'message' }, ({ payload }: any) => {
-      if (!payload || payload.from === userIdRef.current) return
-      setMessages((p) => [...p, { ...payload, sender: 'them' }])
+      const msg = payload
+      if (!msg || msg.from === userIdRef.current) return
+      if (msg.matchId !== matchIdRef.current) return
+
+      setMessages((p) => [
+        ...p,
+        {
+          id: Date.now() + Math.random(),
+          ...msg,
+          sender: 'them',
+          timestamp: new Date(),
+        },
+      ])
     })
 
     await ensureSubscribed(chan)
@@ -106,21 +137,61 @@ export function useWebRTC(userId: string | null) {
   }
 
   const sendSignal = async (matchId: string, data: any) => {
-    const chan = channelRef.current
+    const chan = channelRef.current || (await joinMatchChannel(matchId))
     if (!chan) return
 
-    await chan.send(
-      {
-        type: 'broadcast',
-        event: 'signal',
-        payload: {
+    try {
+      await chan.send(
+        {
+          type: 'broadcast',
+          event: 'signal',
+          payload: {
+            from: userIdRef.current,
+            matchId,
+            data,
+            ts: new Date().toISOString(),
+          },
+        },
+        { method: 'httpSend' }
+      )
+    } catch (e) {
+      console.error('sendSignal failed:', e)
+    }
+  }
+
+  const sendMessage = async (matchId: string, text: string) => {
+    const chan = channelRef.current || (await joinMatchChannel(matchId))
+    if (!chan) return
+
+    try {
+      await chan.send(
+        {
+          type: 'broadcast',
+          event: 'message',
+          payload: {
+            from: userIdRef.current,
+            matchId,
+            text,
+            ts: new Date().toISOString(),
+          },
+        },
+        { method: 'httpSend' }
+      )
+
+      setMessages((p) => [
+        ...p,
+        {
+          id: Date.now() + Math.random(),
           from: userIdRef.current,
           matchId,
-          data,
+          text,
+          sender: 'me',
+          timestamp: new Date(),
         },
-      },
-      { method: 'httpSend' }
-    )
+      ])
+    } catch (e) {
+      console.error('sendMessage failed:', e)
+    }
   }
 
   /* ---------------- PEER ---------------- */
@@ -134,20 +205,32 @@ export function useWebRTC(userId: string | null) {
 
     const peer = new SimplePeer({
       initiator,
-      trickle: true,
+      trickle: false, // ✅ CRITICAL: stable on mobile + cross-network
       stream,
       config: {
         iceServers,
-        iceTransportPolicy: 'relay', // 🔥 FORCE TURN
+        iceTransportPolicy: 'relay', // ✅ force TURN for cross-network reliability
       },
     })
 
-    peer.on('signal', (data: any) => sendSignal(matchId, data))
-    peer.on('stream', (rs: MediaStream) => setRemoteStream(rs))
+    peer.on('signal', (data: any) => {
+      console.log('WebRTC: signal generated:', data?.type || 'candidate')
+      sendSignal(matchId, data)
+    })
+
+    peer.on('stream', (rs: MediaStream) => {
+      console.log('🎥 Remote stream received')
+      setRemoteStream(rs)
+    })
+
     peer.on('connect', () => console.log('🎉 CONNECTED'))
     peer.on('iceStateChange', (s: any) => console.log('🧊 ICE:', s))
-    peer.on('error', (e: any) => console.error('💥 Peer error:', e))
-    peer.on('close', () => (peerRef.current = null))
+    peer.on('error', (e: any) => console.error('💥 Peer error:', e?.message || e))
+
+    peer.on('close', () => {
+      console.log('Peer closed')
+      peerRef.current = null
+    })
 
     peerRef.current = peer
     return peer
@@ -156,30 +239,36 @@ export function useWebRTC(userId: string | null) {
   /* ---------------- PUBLIC API ---------------- */
 
   const startCall = async (matchId: string) => {
+    // cleanup previous but keep camera
+    softReset(false)
+
     matchIdRef.current = matchId
     setCurrentMatchId(matchId)
-    pendingSignalsRef.current = []
 
     await joinMatchChannel(matchId)
     await createPeer(true, matchId)
   }
 
   const answerCall = async (matchId: string) => {
+    softReset(false)
+
     matchIdRef.current = matchId
     setCurrentMatchId(matchId)
-    pendingSignalsRef.current = []
 
     await joinMatchChannel(matchId)
     await initLocalStream()
+
+    console.log('Responder ready — waiting for offer...')
   }
 
-  const hangup = () => {
+  const softReset = (stopMedia: boolean) => {
+    // destroy peer
     try {
       peerRef.current?.destroy()
     } catch {}
-
     peerRef.current = null
 
+    // remove channel
     if (channelRef.current) {
       try {
         supabase.removeChannel(channelRef.current)
@@ -187,13 +276,20 @@ export function useWebRTC(userId: string | null) {
       channelRef.current = null
     }
 
-    if (localStream) {
-      localStream.getTracks().forEach((t) => t.stop())
+    setRemoteStream(null)
+
+    if (stopMedia && localStream) {
+      try {
+        localStream.getTracks().forEach((t) => t.stop())
+      } catch {}
       setLocalStream(null)
     }
 
-    setRemoteStream(null)
-    pendingSignalsRef.current = []
+    setMessages([])
+  }
+
+  const hangup = () => {
+    softReset(true)
     matchIdRef.current = null
     setCurrentMatchId(null)
   }
@@ -202,6 +298,7 @@ export function useWebRTC(userId: string | null) {
     localStream,
     remoteStream,
     messages,
+    sendMessage,
     startCall,
     answerCall,
     hangup,
