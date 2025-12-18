@@ -237,8 +237,9 @@ const Checkout = () => {
 
     const mtaaLoopMartItems = items.filter((item) => item.vendorId === "MtaaLoopMart");
     const minimartItems = items.filter((item) => item.category === "Minimart");
+    const mtaaLoopManagedItems = items.filter((item) => item.isMtaaLoopManaged && item.vendorId !== "MtaaLoopMart");
     const otherItems = items.filter(
-      (item) => item.vendorId !== "MtaaLoopMart" && item.category !== "Minimart"
+      (item) => item.vendorId !== "MtaaLoopMart" && item.category !== "Minimart" && !item.isMtaaLoopManaged
     );
 
     if (mtaaLoopMartItems.length > 0) {
@@ -247,6 +248,10 @@ const Checkout = () => {
 
     if (minimartItems.length > 0) {
       await handleMinimartOrder(minimartItems);
+    }
+
+    if (mtaaLoopManagedItems.length > 0) {
+      await handleMtaaLoopOrder(mtaaLoopManagedItems);
     }
 
     if (otherItems.length > 0) {
@@ -380,6 +385,75 @@ const Checkout = () => {
       setShowAnimation(true);
     } catch (error: any) {
       toast.error(`Failed to place minimart order: ${error.message}`);
+    }
+  };
+
+  const handleMtaaLoopOrder = async (mtaaLoopItems: any[]) => {
+    if (!user) {
+      toast.error("You must be logged in to place an order.");
+      return;
+    }
+
+    const orderId = crypto.randomUUID();
+    const totalAmount = mtaaLoopItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    const businessTypeId = mtaaLoopItems[0]?.businessTypeId;
+
+    try {
+      // Create order with MtaaLoop-specific fields
+      const { data: newOrder, error: orderError } = await supabase
+        .from("orders")
+        .insert([
+          {
+            id: orderId,
+            customer_id: user.id,
+            business_type_id: businessTypeId,
+            is_mtaaloop_managed: true,
+            estate_id: estateId,
+            total_amount: totalAmount + deliveryFee,
+            delivery_address: `${deliveryAddress.estate_name}, ${deliveryAddress.house_number}`,
+            customer_notes: instructions,
+            house: deliveryAddress.house_number,
+            full_name: fullName,
+            status: "pending",
+          },
+        ])
+        .select("*")
+        .single();
+
+      if (orderError) throw orderError;
+
+      // Create order items with product_service_id
+      const orderItems = mtaaLoopItems.map((item) => ({
+        order_id: orderId,
+        product_service_id: item.productServiceId,
+        product_name: item.name,
+        quantity: item.quantity,
+        price: item.price,
+      }));
+
+      const { error: itemError } = await supabase.from("order_items").insert(orderItems);
+      if (itemError) throw itemError;
+
+      // Create MtaaLoop delivery record
+      const { error: deliveryError } = await supabase.from("mtaaloop_deliveries").insert({
+        order_id: orderId,
+        business_type_id: businessTypeId,
+        estate_id: estateId,
+        status: "pending",
+        delivery_address: `${deliveryAddress.estate_name}, ${deliveryAddress.house_number}`,
+        delivery_instructions: instructions,
+        delivery_fee: deliveryFee,
+      });
+
+      if (deliveryError) throw deliveryError;
+
+      toast.success("Order placed successfully!");
+      mtaaLoopItems.forEach((item) => removeItem(item.id));
+      setLastOrderId(orderId);
+      setShowAnimation(true);
+    } catch (error: any) {
+      toast.error(`Failed to place order: ${error.message}`);
+      console.error("MtaaLoop order error:", error);
     }
   };
 

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +23,7 @@ import {
   Loader2
 } from "lucide-react";
 import { toast } from "sonner";
+import { useCart } from "@/contexts/CartContext";
 import {
   useBusinessType,
   useProductCategories,
@@ -148,17 +149,21 @@ const mockProducts = [
 ];
 
 const MtaaLoopLiquorStore = () => {
-  // Get business type from URL or default to 'liquor_store'
-  const businessTypeName = 'liquor_store'; // This could come from URL params in a real app
+  const navigate = useNavigate();
+  
+  // Get business type from URL or default to 'liquor-store'
+  const businessTypeName = 'liquor_store';
 
   // Database hooks
   const { data: businessType, isLoading: businessTypeLoading } = useBusinessType(businessTypeName);
   const { data: categoriesData = [], isLoading: categoriesLoading } = useProductCategories(businessType?.id);
   const { data: products = [], isLoading: productsLoading } = useProductsServices(businessType?.id);
 
+  // Use global cart context
+  const { items: cartItems, addItem, updateQuantity: updateCartQuantity, getTotal } = useCart();
+
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchTerm, setSearchTerm] = useState("");
-  const [cartItems, setCartItems] = useState([]);
 
   // Create categories array with "All" option
   const categories = ["All", ...categoriesData.map(cat => cat.name)];
@@ -191,34 +196,32 @@ const MtaaLoopLiquorStore = () => {
     return matchesCategory && matchesSearch;
   });
 
-  const addToCart = (product) => {
-    const existingItem = cartItems.find(item => item.id === product.id);
-    if (existingItem) {
-      setCartItems(cartItems.map(item =>
-        item.id === product.id
-          ? { ...item, quantity: item.quantity + 1 }
-          : item
-      ));
-    } else {
-      setCartItems([...cartItems, { ...product, quantity: 1 }]);
-    }
+  const handleAddToCart = (product) => {
+    // Format product for cart with MtaaLoop-specific metadata
+    const cartItem = {
+      id: product.id,
+      name: product.name,
+      price: product.base_price,
+      quantity: 1,
+      image: "🍺", // Default icon for liquor
+      vendorId: "MtaaLoopLiquorStore",
+      vendorName: "MtaaLoop Liquor Store",
+      category: "Liquor Store",
+      businessTypeId: businessType?.id,
+      isMtaaLoopManaged: true,
+      productServiceId: product.id, // Reference to products_services table
+    };
+    
+    addItem(cartItem);
     toast.success(`${product.name} added to cart`);
   };
 
-  const updateQuantity = (productId, newQuantity) => {
-    if (newQuantity === 0) {
-      setCartItems(cartItems.filter(item => item.id !== productId));
-    } else {
-      setCartItems(cartItems.map(item =>
-        item.id === productId
-          ? { ...item, quantity: newQuantity }
-          : item
-      ));
-    }
+  const handleUpdateQuantity = (productId, newQuantity) => {
+    updateCartQuantity(productId, newQuantity);
   };
 
   const getTotalItems = () => cartItems.reduce((sum, item) => sum + item.quantity, 0);
-  const getTotalPrice = () => cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+  const getTotalPrice = () => getTotal();
 
   const getCategoryIcon = (category) => {
     switch (category) {
@@ -353,7 +356,7 @@ const MtaaLoopLiquorStore = () => {
                               <Button
                                 size="sm"
                                 variant="outline"
-                                onClick={() => updateQuantity(product.id, quantity - 1)}
+                                onClick={() => handleUpdateQuantity(product.id, quantity - 1)}
                               >
                                 <Minus className="w-4 h-4" />
                               </Button>
@@ -361,7 +364,7 @@ const MtaaLoopLiquorStore = () => {
                               <Button
                                 size="sm"
                                 variant="outline"
-                                onClick={() => updateQuantity(product.id, quantity + 1)}
+                                onClick={() => handleUpdateQuantity(product.id, quantity + 1)}
                                 disabled={quantity >= (product.stock_quantity || 0)}
                               >
                                 <Plus className="w-4 h-4" />
@@ -370,7 +373,7 @@ const MtaaLoopLiquorStore = () => {
                           ) : (
                             <Button
                               className="w-full"
-                              onClick={() => addToCart(product)}
+                              onClick={() => handleAddToCart(product)}
                               disabled={(product.stock_quantity || 0) === 0}
                             >
                               {(product.stock_quantity || 0) === 0 ? "Out of Stock" : "Add to Cart"}
@@ -412,7 +415,7 @@ const MtaaLoopLiquorStore = () => {
                           <div className="text-3xl">{item.image}</div>
                           <div>
                             <h3 className="font-semibold">{item.name}</h3>
-                            <p className="text-sm text-muted-foreground">{item.brand} • {item.size}</p>
+                            <p className="text-sm text-muted-foreground">{item.vendorName}</p>
                             <p className="text-sm font-medium">KSh {item.price.toLocaleString()} each</p>
                           </div>
                         </div>
@@ -421,7 +424,7 @@ const MtaaLoopLiquorStore = () => {
                             <Button
                               size="sm"
                               variant="outline"
-                              onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                              onClick={() => handleUpdateQuantity(item.id, item.quantity - 1)}
                             >
                               <Minus className="w-4 h-4" />
                             </Button>
@@ -429,8 +432,7 @@ const MtaaLoopLiquorStore = () => {
                             <Button
                               size="sm"
                               variant="outline"
-                              onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                              disabled={item.quantity >= item.stock}
+                              onClick={() => handleUpdateQuantity(item.id, item.quantity + 1)}
                             >
                               <Plus className="w-4 h-4" />
                             </Button>
@@ -458,7 +460,11 @@ const MtaaLoopLiquorStore = () => {
                         <span>KSh {(getTotalPrice() + 200).toLocaleString()}</span>
                       </div>
                     </div>
-                    <Button className="w-full mt-4" size="lg">
+                    <Button 
+                      className="w-full mt-4" 
+                      size="lg"
+                      onClick={() => navigate('/checkout')}
+                    >
                       Proceed to Checkout
                     </Button>
                   </CardContent>
