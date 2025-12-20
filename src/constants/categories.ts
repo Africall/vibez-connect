@@ -64,7 +64,8 @@ export const SUBCATEGORY_OPTIONS: Record<string, string[]> = {
     "Pet Food & Supplies",
     "Frozen Foods",
     "Snacks & Beverages",
-    "Organic Products"
+    "Organic Products",
+    "Gas"
   ],
   "Health & Wellness": [
     "Pharmacy",
