@@ -11,6 +11,12 @@ import { Upload, MapPin, Eye, EyeOff, Lock, Loader2, CheckCircle2 } from 'lucide
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
+// Types for Mapbox geocoding response
+interface MapboxContextItem {
+  id: string;
+  text: string;
+}
+
 // Custom geolocation hook
 const useGeolocation = () => {
   const getCurrentPosition = (): Promise<{ latitude: number; longitude: number }> => {
@@ -76,7 +82,7 @@ const detectLocation = async (latitude: number, longitude: number): Promise<{
     let estate = '';
 
     // Extract neighborhood and locality from context
-    context.forEach((ctx: any) => {
+    context.forEach((ctx: MapboxContextItem) => {
       if (ctx.id?.includes('neighborhood')) {
         neighborhood = ctx.text;
       } else if (ctx.id?.includes('locality')) {
@@ -305,7 +311,7 @@ const RegistrationSteps = ({ onComplete }: { onComplete: () => void }) => {
           toast({
             title: "Photo Upload Failed",
             description: "Profile photo upload failed, but account created successfully.",
-            variant: "destructive" as any
+            variant: "destructive"
           });
         } else {
           const { data } = supabase.storage
@@ -600,8 +606,8 @@ const RegistrationSteps = ({ onComplete }: { onComplete: () => void }) => {
 
                   setLocationDetected(true);
                   console.log(`📍 Found you at ${location.estate}! ${location.confidence === 'high' ? '🎯' : '📌'}`);
-                } catch (error: any) {
-                  console.error(error.message || 'Could not detect location 😢');
+                } catch (error: unknown) {
+                  console.error((error as Error).message || 'Could not detect location 😢');
                 } finally {
                   setLocationDetecting(false);
                 }

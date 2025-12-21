@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import MtaaLoopHeader from '../../components/vibez/mtaaloop/MtaaLoopHeader';
 import { Camera, Sparkles, Heart, Zap, Music, Gamepad2, Coffee, Dumbbell, Book, Palette, Code, Film, Save, X, MapPin, Loader2, CheckCircle2 } from 'lucide-react';
@@ -69,9 +69,9 @@ const MtaaLoopProfile = () => {
 
   useEffect(() => {
     fetchProfile();
-  }, []);
+  }, [fetchProfile]);
 
-  const fetchProfile = async () => {
+  const fetchProfile = useCallback(async () => {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       
@@ -111,7 +111,7 @@ const MtaaLoopProfile = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [navigate]);
 
   const handleInterestToggle = (interestId: string) => {
     setFormData(prev => ({
@@ -521,8 +521,8 @@ const MtaaLoopProfile = () => {
                       
                       toast.success(`📍 Location updated to ${location.estate}! 🎯`);
                       fetchProfile(); // Refresh profile data
-                    } catch (error: any) {
-                      toast.error(error.message || 'Could not update location 😢');
+                    } catch (error: unknown) {
+                      toast.error((error as Error).message || 'Could not update location 😢');
                     } finally {
                       setLocationDetecting(false);
                     }

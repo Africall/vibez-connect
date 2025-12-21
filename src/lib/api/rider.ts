@@ -1,6 +1,34 @@
 import { supabase } from '@/lib/supabaseClient';
 import type { RiderStatus, RiderLocation, ActiveDelivery } from '@/store/riderStore';
 
+// Types for API responses
+interface DeliveryOffer {
+  id: string;
+  delivery_order_id: string;
+  rider_id: string;
+  expires_at: string;
+  created_at: string;
+  delivery_order: {
+    id: string;
+    public_id: string;
+    pickup_address: string;
+    dropoff_address: string;
+    distance_km: number;
+    value_kes: number;
+    created_at: string;
+  };
+}
+
+interface RiderTransaction {
+  id: string;
+  rider_id: string;
+  amount_kes: number;
+  type: string;
+  description: string;
+  created_at: string;
+  reference: string | null;
+}
+
 // Rider Status API
 export const riderStatusApi = {
   async getStatus(riderId: string): Promise<RiderStatus | null> {
@@ -128,7 +156,7 @@ export const deliveryApi = {
     };
   },
 
-  async getDeliveryOffers(riderId: string): Promise<any[]> {
+  async getDeliveryOffers(riderId: string): Promise<DeliveryOffer[]> {
     const { data, error } = await supabase
       .from('delivery_offer')
       .select(`
@@ -168,9 +196,9 @@ export const deliveryApi = {
   async updateDeliveryStatus(
     deliveryId: string,
     status: string,
-    updates: Record<string, any> = {}
+    updates: Record<string, unknown> = {}
   ): Promise<void> {
-    const statusUpdates: Record<string, any> = {
+    const statusUpdates: Record<string, unknown> = {
       status,
       updated_at: new Date().toISOString(),
     };
@@ -263,7 +291,7 @@ export const walletApi = {
     return data?.balance_kes || 0;
   },
 
-  async getTransactions(riderId: string, limit = 50): Promise<any[]> {
+  async getTransactions(riderId: string, limit = 50): Promise<RiderTransaction[]> {
     const { data, error } = await supabase
       .from('rider_wallet_txn')
       .select('*')

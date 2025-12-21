@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -46,9 +46,9 @@ export default function OrdersManagement({ vendorId }: OrdersManagementProps) {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [vendorId]);
+  }, [vendorId, fetchOrders]);
 
-  const fetchOrders = async () => {
+  const fetchOrders = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('orders')
@@ -63,7 +63,7 @@ export default function OrdersManagement({ vendorId }: OrdersManagementProps) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [vendorId]);
 
   const updateOrderStatus = async (orderId: string, newStatus: string) => {
     try {
@@ -75,7 +75,7 @@ export default function OrdersManagement({ vendorId }: OrdersManagementProps) {
       if (error) throw error;
       toast.success(`Order ${newStatus}`);
       fetchOrders();
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast.error('Failed to update order');
     }
   };
@@ -86,7 +86,7 @@ export default function OrdersManagement({ vendorId }: OrdersManagementProps) {
       accepted: 'default',
       rejected: 'destructive',
     };
-    return <Badge variant={statusColors[status] as any}>{status.replace('_', ' ').toUpperCase()}</Badge>;
+    return <Badge variant={statusColors[status] as "secondary" | "default" | "destructive"}>{status.replace('_', ' ').toUpperCase()}</Badge>;
   };
 
   const filterOrders = (status: string) => {

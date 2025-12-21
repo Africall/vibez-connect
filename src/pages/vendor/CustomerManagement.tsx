@@ -132,8 +132,8 @@ export default function CustomerManagement() {
 
     // 5. Build final list
     const enriched: Customer[] = Array.from(agg.values()).map(c => {
-      const lastOrder = c.orders.sort((a: any, b: any) =>
-        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      const lastOrder = c.orders.sort((a: Record<string, unknown>, b: Record<string, unknown>) =>
+        new Date(b.created_at as string).getTime() - new Date(a.created_at as string).getTime()
       )[0];
 
       const info = userMap.get(c.id) || {

@@ -11,7 +11,7 @@ interface MatchPreferencesProps {
     ageRange: [number, number];
     interests: string[];
   };
-  onPreferencesChange: (preferences: any) => void;
+  onPreferencesChange: (preferences: Preferences) => void;
 }
 
 const MatchPreferences: React.FC<MatchPreferencesProps> = ({ preferences, onPreferencesChange }) => {

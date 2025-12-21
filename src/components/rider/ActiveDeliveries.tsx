@@ -51,9 +51,9 @@ export function ActiveDeliveries({ riderId }: ActiveDeliveriesProps) {
       toast.success(`${type === 'trash' ? 'Trash collection' : 'Delivery'} status updated to ${nextStatus.replace('_', ' ').toUpperCase()}`);
       // Refresh the list
       await loadDeliveries();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Failed to update delivery status:', error);
-      toast.error('Failed to update delivery status');
+      toast.error(`Failed to update delivery status: ${error instanceof Error ? error.message : 'Unknown error'}`);
     } finally {
       setUpdating(null);
     }

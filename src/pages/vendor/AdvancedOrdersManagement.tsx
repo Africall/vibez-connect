@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
@@ -94,9 +94,9 @@ export default function AdvancedOrdersManagement() {
         supabase.removeChannel(channel);
       };
     }
-  }, [user, dateFilter]);
+  }, [user, dateFilter, fetchOrders]);
 
-  const fetchOrders = async () => {
+  const fetchOrders = useCallback(async () => {
     if (!user) return;
     setLoading(true);
     try {
@@ -151,10 +151,10 @@ export default function AdvancedOrdersManagement() {
       if (error) throw error;
 
       setOrders(
-        (data || []).map((order: any) => ({
+        (data || []).map((order: Record<string, unknown>) => ({
           ...order,
           deliveries: order.deliveries
-            ? order.deliveries.map((delivery: any) => ({
+            ? (order.deliveries as Record<string, unknown>[]).map((delivery: Record<string, unknown>) => ({
                 ...delivery,
                 rider_profiles: Array.isArray(delivery.rider_profiles)
                   ? delivery.rider_profiles[0] || null
@@ -169,7 +169,7 @@ export default function AdvancedOrdersManagement() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user, dateFilter]);
 
   const getStatusCounts = () => {
     return {
@@ -232,7 +232,7 @@ export default function AdvancedOrdersManagement() {
           <CardContent className="p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold">📊 REAL-TIME STATISTICS</h2>
-              <Select value={dateFilter} onValueChange={(v: any) => setDateFilter(v)}>
+              <Select value={dateFilter} onValueChange={(v: string) => setDateFilter(v)}>
                 <SelectTrigger className="w-32">
                   <SelectValue />
                 </SelectTrigger>

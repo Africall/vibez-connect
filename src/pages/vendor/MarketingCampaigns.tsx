@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -46,7 +46,7 @@ export default function MarketingCampaigns() {
     if (user) {
       fetchCampaigns();
     }
-  }, [user]);
+  }, [user, fetchCampaigns]);
 
   useEffect(() => {
     const loadVendor = async () => {
@@ -65,7 +65,7 @@ export default function MarketingCampaigns() {
     loadVendor();
   }, [user]);
 
-  const fetchCampaigns = async () => {
+  const fetchCampaigns = useCallback(async () => {
     try {
       // 1) get the vendor profile for this logged-in user
       const { data: vendorProfile, error: vpError } = await supabase
@@ -98,7 +98,7 @@ export default function MarketingCampaigns() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user]);
 
 
   const getCampaignStats = () => {

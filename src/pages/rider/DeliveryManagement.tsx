@@ -79,7 +79,7 @@ export default function DeliveryManagement({ riderId }: DeliveryManagementProps)
 
   const updateDeliveryStatus = async (deliveryId: string, newStatus: string) => {
     try {
-      const updates: any = { status: newStatus };
+      const updates: Record<string, unknown> = { status: newStatus };
       
       if (newStatus === 'picked_up') {
         updates.pickup_time = new Date().toISOString();
@@ -95,7 +95,7 @@ export default function DeliveryManagement({ riderId }: DeliveryManagementProps)
       if (error) throw error;
       toast.success(`Delivery status updated to ${newStatus.replace('_', ' ')}`);
       fetchDeliveries();
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast.error('Failed to update delivery');
     }
   };
@@ -107,7 +107,7 @@ export default function DeliveryManagement({ riderId }: DeliveryManagementProps)
       in_transit: 'default',
       delivered: 'default',
     };
-    return <Badge variant={statusColors[status] as any}>{status.replace('_', ' ').toUpperCase()}</Badge>;
+    return <Badge variant={statusColors[status] as "secondary" | "default"}>{status.replace('_', ' ').toUpperCase()}</Badge>;
   };
 
   const activeDeliveries = deliveries.filter(d => ['assigned', 'picked_up', 'in_transit'].includes(d.status));

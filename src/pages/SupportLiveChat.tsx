@@ -7,6 +7,7 @@ import { Send, Loader2, Check, CheckCheck, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
+import type { User } from '@supabase/supabase-js';
 
 type Msg = {
   id: string;
@@ -18,12 +19,18 @@ type Msg = {
   created_at: string;
 };
 
+interface ChatMessageRecord {
+  sender_id: string;
+  content: string;
+  created_at: string;
+}
+
 export default function SupportLiveChat() {
   const navigate = useNavigate();
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [role, setRole] = useState<'customer' | 'vendor' | 'admin'>('customer');
   const [chatId, setChatId] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -121,7 +128,7 @@ export default function SupportLiveChat() {
         .order('created_at');
       if (!msgs) return setMessages([]);
       const enriched = await Promise.all(
-        msgs.map(async (m: any) => ({
+        msgs.map(async (m: ChatMessageRecord) => ({
           ...m,
           user_name: await getName(m.sender_id),
           user_id: m.sender_id,

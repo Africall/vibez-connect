@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -41,9 +41,9 @@ export default function RiderCustomerManagement() {
     if (user) {
       fetchCustomers();
     }
-  }, [user]);
+  }, [user, fetchCustomers]);
 
-  const fetchCustomers = async () => {
+  const fetchCustomers = useCallback(async () => {
     try {
       // Get deliveries completed by this rider
       const { data: deliveries } = await supabase
@@ -65,7 +65,7 @@ export default function RiderCustomerManagement() {
         .select('id, customer_id, total_amount, created_at')
         .in('id', orderIds);
 
-      const customerMap = new Map<string, any>();
+      const customerMap = new Map<string, unknown>();
 
       orders?.forEach(order => {
         const customerId = order.customer_id;
@@ -93,7 +93,7 @@ export default function RiderCustomerManagement() {
 
       const enrichedCustomers = customerProfiles?.map(profile => {
         const stats = customerMap.get(profile.id);
-        const lastOrder = stats.orders.sort((a: any, b: any) =>
+        const lastOrder = stats.orders.sort((a: unknown, b: unknown) =>
           new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
         )[0];
 
@@ -111,7 +111,7 @@ export default function RiderCustomerManagement() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user]);
 
   const filterCustomers = () => {
     if (!searchTerm) return customers;

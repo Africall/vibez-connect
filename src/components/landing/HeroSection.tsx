@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Building2, LogIn, ChevronDown, Sparkles, Video } from "lucide-react";
+import { LogIn, ChevronDown, Sparkles, Video } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { FloatingIcons } from "./FloatingIcons";
@@ -84,7 +84,11 @@ export const HeroSection = () => {
         className="absolute top-0 w-full py-4 px-6 flex justify-between items-center z-20"
       >
         <div className="flex items-center gap-2">
-          <Building2 className="h-8 w-8 text-primary" />
+          <img 
+            src="/logo.png" 
+            alt="Mtaaloop Logo" 
+            className="h-16 w-16 object-contain" 
+          />
           <span className="text-2xl font-bold text-gray-900">Mtaaloop</span>
         </div>
         <div className="flex gap-3">

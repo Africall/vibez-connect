@@ -43,8 +43,8 @@ export default function StaffFormDialog({ vendorId, onClose, onSuccess }: StaffF
       setInviteLink(url);
       toast.success('Invite created. Copy the link and send to your staff.');
       onSuccess();
-    } catch (err: any) {
-      toast.error('Failed to create invite', { description: err.message });
+    } catch (err: unknown) {
+      toast.error('Failed to create invite', { description: (err as Error).message });
     } finally {
       setLoading(false);
     }

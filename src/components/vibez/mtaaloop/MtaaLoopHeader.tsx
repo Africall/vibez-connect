@@ -40,7 +40,7 @@ const MtaaLoopHeader = ({ showBackArrow = true }: { showBackArrow?: boolean }) =
   }, []);
 
   const checkAdminStatus = async (userId: string) => {
-    const { data } = await supabase.rpc('has_role' as any, { _user_id: userId, _role: 'admin' });
+    const { data } = await supabase.rpc('has_role', { _user_id: userId, _role: 'admin' });
     setIsAdmin(data === true);
   };
 

@@ -5,7 +5,7 @@ export interface ReportPayload {
   reportedUserId: string;
   matchId?: string | null;
   reason: string;
-  details?: Record<string, any> | string;
+  details?: Record<string, unknown> | string;
 }
 
 export async function submitReport(payload: ReportPayload) {

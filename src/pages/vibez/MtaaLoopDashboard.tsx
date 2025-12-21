@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import MtaaLoopHeader from '../../components/vibez/mtaaloop/MtaaLoopHeader';
 import { Button } from '@/components/ui/button';
@@ -62,9 +62,9 @@ const MtaaLoopDashboard = () => {
       channel.unsubscribe();
       window.removeEventListener('beforeunload', handleBeforeUnload);
     };
-  }, []);
+  }, [checkAuthAndFetchProfile]);
 
-  const checkAuthAndFetchProfile = async () => {
+  const checkAuthAndFetchProfile = useCallback(async () => {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       
@@ -108,7 +108,7 @@ const MtaaLoopDashboard = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [navigate, toast]);
 
   const updateOnlineStatus = async (isOnline: boolean) => {
     const { data: { user } } = await supabase.auth.getUser();

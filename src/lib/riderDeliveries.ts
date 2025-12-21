@@ -193,7 +193,7 @@ export async function fetchAvailableDeliveries(): Promise<AvailableDelivery[]> {
     fetchAvailableTrashDeliveries(riderProfile.estate_id),
   ]);
 
-  const allDeliveries = [...normalDeliveries, ...premiumDeliveries, ...trashDeliveries as any];
+  const allDeliveries = [...normalDeliveries, ...premiumDeliveries, ...trashDeliveries];
 
   allDeliveries.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
@@ -308,7 +308,7 @@ export async function fetchActiveDeliveries(riderProfileId: string): Promise<Act
     fetchActiveTrashDeliveries(riderProfileId),
   ]);
 
-  const allDeliveries = [...normalDeliveries, ...premiumDeliveries, ...trashDeliveries as any];
+  const allDeliveries = [...normalDeliveries, ...premiumDeliveries, ...trashDeliveries];
 
   allDeliveries.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
@@ -343,7 +343,7 @@ export async function acceptDelivery(deliveryId: string, type: 'normal' | 'premi
 export async function updateDeliveryStatus(deliveryId: string, nextStatus: string, type: 'normal' | 'premium' | 'trash'): Promise<void> {
   const tableName = type === 'normal' ? 'deliveries' : type === 'premium' ? 'premium_deliveries' : 'trash_deliveries';
   
-  const updateData: any = { status: nextStatus };
+  const updateData: Record<string, unknown> = { status: nextStatus };
   
   // Add timestamps for trash deliveries
   if (type === 'trash') {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -58,10 +58,10 @@ export default function NewVendorDashboard() {
       }, 60000);
       return () => clearInterval(timer);
     }
-  }, [user]);
+  }, [user, fetchProfile]);
 
   // fetch profile first, then fetch stats using the vendor_profile.id
-  const fetchProfile = async () => {
+  const fetchProfile = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('vendor_profiles')
@@ -101,7 +101,7 @@ export default function NewVendorDashboard() {
       console.error('Error fetching profile:', error);
       setLoading(false);
     }
-  };
+  }, [user]);
 
   // use vendor_profile_id here, not auth user id
   const fetchStats = async (vendorProfileId: string) => {

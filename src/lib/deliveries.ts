@@ -50,7 +50,7 @@ export async function updateDeliveryStatus(
   deliveryId: string,
   currentStatus: DeliveryStatus,
   nextStatus: DeliveryStatus,
-  extra?: Record<string, any>
+  extra?: Record<string, unknown>
 ) {
   const allowed = ALLOWED_NEXT[currentStatus] || [];
   if (!allowed.includes(nextStatus)) {

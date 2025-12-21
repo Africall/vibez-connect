@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -8,16 +8,37 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { toast } from 'sonner';
 import { TrendingUp, TrendingDown, DollarSign, ShoppingCart, Users, Star, Calendar, Download } from 'lucide-react';
 
+interface TopVendor {
+  vendor: {
+    business_name: string;
+    business_type: string;
+  };
+  orders: number;
+  revenue: number;
+}
+
+interface RevenueByCategory {
+  category: string;
+  revenue: number;
+  orders: number;
+}
+
+interface MonthlyStat {
+  month: string;
+  orders: number;
+  revenue: number;
+}
+
 interface AnalyticsData {
   totalRevenue: number;
   totalOrders: number;
   averageOrderValue: number;
   activeVendors: number;
   activeResidents: number;
-  topVendors: any[];
-  recentOrders: any[];
-  revenueByCategory: any[];
-  monthlyStats: any[];
+  topVendors: TopVendor[];
+  recentOrders: Record<string, unknown>[];
+  revenueByCategory: RevenueByCategory[];
+  monthlyStats: MonthlyStat[];
 }
 
 interface AnalyticsProps {
@@ -41,9 +62,9 @@ export default function Analytics({ estateId }: AnalyticsProps) {
 
   useEffect(() => {
     fetchAnalytics();
-  }, [estateId, timeRange]);
+  }, [estateId, timeRange, fetchAnalytics]);
 
-  const fetchAnalytics = async () => {
+  const fetchAnalytics = useCallback(async () => {
     try {
       // Get date range
       const endDate = new Date();
@@ -97,10 +118,10 @@ export default function Analytics({ estateId }: AnalyticsProps) {
         acc[vendorId].orders += 1;
         acc[vendorId].revenue += order.final_amount || 0;
         return acc;
-      }, {} as any);
+      }, {} as Record<string, TopVendor>);
 
       const topVendors = Object.values(vendorStats || {})
-        .sort((a: any, b: any) => b.revenue - a.revenue)
+        .sort((a: TopVendor, b: TopVendor) => b.revenue - a.revenue)
         .slice(0, 5);
 
       // Get revenue by category
@@ -112,10 +133,10 @@ export default function Analytics({ estateId }: AnalyticsProps) {
         acc[category].revenue += order.final_amount || 0;
         acc[category].orders += 1;
         return acc;
-      }, {} as any);
+      }, {} as Record<string, RevenueByCategory>);
 
       const revenueByCategory = Object.values(categoryStats || [])
-        .sort((a: any, b: any) => b.revenue - a.revenue);
+        .sort((a: RevenueByCategory, b: RevenueByCategory) => b.revenue - a.revenue);
 
       // Get monthly stats for the last 6 months
       const monthlyStats = [];
@@ -159,7 +180,7 @@ export default function Analytics({ estateId }: AnalyticsProps) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [estateId, timeRange]);
 
   const exportData = () => {
     const data = {
@@ -279,7 +300,7 @@ export default function Analytics({ estateId }: AnalyticsProps) {
           <CardContent>
             {analytics.topVendors.length > 0 ? (
               <div className="space-y-4">
-                {analytics.topVendors.map((vendor: any, index) => (
+                {analytics.topVendors.map((vendor: TopVendor, index) => (
                   <div key={index} className="flex items-center justify-between">
                     <div>
                       <p className="font-medium">{vendor.vendor?.business_name}</p>
@@ -306,7 +327,7 @@ export default function Analytics({ estateId }: AnalyticsProps) {
           <CardContent>
             {analytics.revenueByCategory.length > 0 ? (
               <div className="space-y-4">
-                {analytics.revenueByCategory.map((category: any, index) => (
+                {analytics.revenueByCategory.map((category: RevenueByCategory, index) => (
                   <div key={index} className="flex items-center justify-between">
                     <div>
                       <p className="font-medium">{category.category}</p>

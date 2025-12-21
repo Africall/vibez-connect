@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode, useCallback, useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -18,15 +18,7 @@ export function ProtectedRoute({
   const [approvalStatus, setApprovalStatus] = useState<boolean | null>(null);
   const [checkingApproval, setCheckingApproval] = useState(requireApproval);
 
-  useEffect(() => {
-    if (requireApproval && user && requiredRole) {
-      checkApprovalStatus();
-    } else {
-      setCheckingApproval(false);
-    }
-  }, [requireApproval, user, requiredRole]);
-
-  const checkApprovalStatus = async () => {
+  const checkApprovalStatus = useCallback(async () => {
     if (!user) return;
 
     try {
@@ -62,7 +54,15 @@ export function ProtectedRoute({
     } finally {
       setCheckingApproval(false);
     }
-  };
+  }, [user, requiredRole]);
+
+  useEffect(() => {
+    if (requireApproval && user && requiredRole) {
+      checkApprovalStatus();
+    } else {
+      setCheckingApproval(false);
+    }
+  }, [requireApproval, user, requiredRole, checkApprovalStatus]);
 
   if (loading || checkingApproval) {
     return (

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -24,11 +24,7 @@ export default function CampaignAnalytics({ campaignId, onClose }: CampaignAnaly
   const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchCampaignAnalytics();
-  }, [campaignId]);
-
-  const fetchCampaignAnalytics = async () => {
+  const fetchCampaignAnalytics = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('marketing_campaigns')
@@ -43,7 +39,11 @@ export default function CampaignAnalytics({ campaignId, onClose }: CampaignAnaly
     } finally {
       setLoading(false);
     }
-  };
+  }, [campaignId]);
+
+  useEffect(() => {
+    fetchCampaignAnalytics();
+  }, [fetchCampaignAnalytics]);
 
   if (loading || !campaign) {
     return (

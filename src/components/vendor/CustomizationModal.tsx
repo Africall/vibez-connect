@@ -53,7 +53,7 @@ export const CustomizationModal = ({
   };
 
   const handleAddToCart = () => {
-    const customizations: any = {};
+    const customizations: Record<string, unknown> = {};
     
     if (spiceLevel) customizations.spiceLevel = spiceLevel;
     if (selectedProteins.length > 0) customizations.protein = selectedProteins;

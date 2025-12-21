@@ -5,8 +5,14 @@ import {
   type DeliveryStatus,
 } from "../lib/deliveries";
 
+interface Delivery {
+  id: string;
+  status: DeliveryStatus;
+  // Add other properties as needed
+}
+
 export function useActiveDelivery() {
-  const [delivery, setDelivery] = useState<any | null>(null);
+  const [delivery, setDelivery] = useState<Delivery | null>(null);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -17,9 +23,9 @@ export function useActiveDelivery() {
       const data = await getActiveDelivery();
       setDelivery(data);
       setError(null);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      setError(err.message ?? "Failed to load delivery");
+      setError(err instanceof Error ? err.message : "Failed to load delivery");
     } finally {
       setLoading(false);
     }
@@ -30,7 +36,7 @@ export function useActiveDelivery() {
   }, [load]);
 
   const advance = useCallback(
-    async (nextStatus: DeliveryStatus, extra?: Record<string, any>) => {
+    async (nextStatus: DeliveryStatus, extra?: Record<string, unknown>) => {
       if (!delivery) return;
       if (updating) return;
       setUpdating(true);
@@ -38,9 +44,9 @@ export function useActiveDelivery() {
       try {
         await updateDeliveryStatus(delivery.id, delivery.status, nextStatus, extra);
         await load();
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error(err);
-        setError(err.message ?? "Failed to update delivery status");
+        setError(err instanceof Error ? err.message : "Failed to update delivery status");
       } finally {
         setUpdating(false);
       }

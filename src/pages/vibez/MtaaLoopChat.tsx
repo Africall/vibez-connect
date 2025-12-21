@@ -18,6 +18,19 @@ import VideoChat from '../../components/vibez/mtaaloop/VideoChat';
 import ChatSidebar from '../../components/vibez/mtaaloop/ChatSidebar';
 import ReportModal from '../../components/vibez/mtaaloop/ReportModal';
 import RandomMatcher from '../../components/vibez/mtaaloop/RandomMatcher';
+
+// Types for database records
+interface MatchRecord {
+  id: string;
+  match_id: string;
+  estate_id: string;
+  initiator_user_id: string;
+  peer_user_id: string | null;
+  status: string;
+  metadata: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+}
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { useWebRTC } from '@/hooks/useWebRTC';
@@ -45,7 +58,7 @@ const MtaaLoopChat: React.FC = () => {
   const [matchedUser, setMatchedUser] = useState<MatchedUser | null>(null);
   const [currentMatchId, setCurrentMatchId] = useState<string | null>(null);
 
-  const matcherRef = useRef<any>(null);
+  const matcherRef = useRef<unknown>(null);
 
   const {
     localStream,
@@ -142,7 +155,7 @@ const MtaaLoopChat: React.FC = () => {
 
         // ✅ FIX: find the record that involves me (initiator OR peer)
         const myRecord = matchRecords.find(
-          (r: any) => r.initiator_user_id === user.id || r.peer_user_id === user.id
+          (r: MatchRecord) => r.initiator_user_id === user.id || r.peer_user_id === user.id
         );
 
         if (!myRecord) {

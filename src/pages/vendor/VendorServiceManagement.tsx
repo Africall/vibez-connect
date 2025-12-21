@@ -1,5 +1,5 @@
 // src/pages/vendor/VendorServiceManagement.tsx
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -34,15 +34,15 @@ export default function VendorServiceManagement() {
 
   useEffect(() => {
     checkCategories();
-  }, []);
+  }, [checkCategories]);
 
   useEffect(() => {
     if (hasCategories) {
       fetchServices();
     }
-  }, [hasCategories]);
+  }, [hasCategories, fetchServices]);
 
-  const checkCategories = async () => {
+  const checkCategories = useCallback(async () => {
     try {
       setCheckingCategories(true);
       const vendorProfileId =
@@ -77,9 +77,9 @@ export default function VendorServiceManagement() {
       setCheckingCategories(false);
       setLoading(false);
     }
-  };
+  }, [navigate]);
 
-  const fetchServices = async () => {
+  const fetchServices = useCallback(async () => {
     try {
       const vendorProfileId =
         typeof window !== "undefined"
@@ -106,7 +106,7 @@ export default function VendorServiceManagement() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   const filtered = services.filter((s) =>
     s.name.toLowerCase().includes(searchTerm.toLowerCase()) ||

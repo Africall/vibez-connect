@@ -44,8 +44,8 @@ const MtaaLoopMartAdminView = () => {
       setItems(data || []);
       const uniqueCategories = [...new Set(data?.map((item) => item.category).filter(Boolean) as string[])];
       setCategories(uniqueCategories);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      setError((err as Error).message);
     } finally {
       setLoading(false);
     }

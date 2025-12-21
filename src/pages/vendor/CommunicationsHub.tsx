@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -55,15 +55,15 @@ export default function CommunicationsHub() {
       fetchConversations();
       setupRealtimeSubscription();
     }
-  }, [user]);
+  }, [user, fetchConversations, setupRealtimeSubscription]);
 
   useEffect(() => {
     if (selectedConversation) {
       fetchMessages(selectedConversation);
     }
-  }, [selectedConversation]);
+  }, [selectedConversation, fetchMessages]);
 
-  const setupRealtimeSubscription = () => {
+  const setupRealtimeSubscription = useCallback(() => {
     const channel = supabase
       .channel('messages')
       .on('postgres_changes', {
@@ -82,9 +82,9 @@ export default function CommunicationsHub() {
     return () => {
       supabase.removeChannel(channel);
     };
-  };
+  }, [user, selectedConversation, fetchConversations, fetchMessages]);
 
-  const fetchConversations = async () => {
+  const fetchConversations = useCallback(async () => {
     try {
       const { data: messagesData } = await supabase
         .from('messages')
@@ -127,9 +127,9 @@ export default function CommunicationsHub() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user]);
 
-  const fetchMessages = async (customerId: string) => {
+  const fetchMessages = useCallback(async (customerId: string) => {
     try {
       const { data } = await supabase
         .from('messages')
@@ -154,7 +154,7 @@ export default function CommunicationsHub() {
     } catch (error) {
       console.error('Error fetching messages:', error);
     }
-  };
+  }, [user, fetchConversations]);
 
   const sendMessage = async () => {
     if (!newMessage.trim() || !selectedConversation) return;

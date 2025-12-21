@@ -1,22 +1,36 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '@/integrations/supabase/client'
 import { getIceServers } from '@/lib/webrtc/iceServers'
+import type Peer from 'simple-peer'
 
-type PeerInstance = any
+interface Message {
+  id: string;
+  text: string;
+  sender: string;
+  timestamp: Date;
+}
+
+interface SignalData {
+  type: string;
+  sdp?: string;
+  candidate?: RTCIceCandidate;
+}
+
+type PeerInstance = Peer
 
 export function useWebRTC(userId: string | null) {
   const [localStream, setLocalStream] = useState<MediaStream | null>(null)
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null)
-  const [messages, setMessages] = useState<any[]>([])
+  const [messages, setMessages] = useState<Message[]>([])
   const [currentMatchId, setCurrentMatchId] = useState<string | null>(null)
 
   const peerRef = useRef<PeerInstance | null>(null)
-  const channelRef = useRef<any | null>(null)
+  const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null)
 
   // 🔒 refs to avoid stale closures
   const userIdRef = useRef<string | null>(userId)
   const matchIdRef = useRef<string | null>(null)
-  const pendingSignalsRef = useRef<any[]>([])
+  const pendingSignalsRef = useRef<SignalData[]>([])
 
   /* -------------------- LIFECYCLE -------------------- */
 
@@ -45,7 +59,7 @@ export function useWebRTC(userId: string | null) {
 
   /* -------------------- CHANNEL -------------------- */
 
-  const ensureSubscribed = (chan: any, timeout = 10000) =>
+  const ensureSubscribed = (chan: ReturnType<typeof supabase.channel>, timeout = 10000) =>
     new Promise<void>((resolve) => {
       let done = false
       const t = setTimeout(() => resolve(), timeout)
@@ -69,14 +83,16 @@ export function useWebRTC(userId: string | null) {
     if (channelRef.current) {
       try {
         await supabase.removeChannel(channelRef.current)
-      } catch {}
+      } catch {
+        // ignore
+      }
       channelRef.current = null
     }
 
     const chan = supabase.channel(`mtaaloop:match:${matchId}`)
     channelRef.current = chan
 
-    chan.on('broadcast', { event: 'signal' }, async ({ payload }: any) => {
+    chan.on('broadcast', { event: 'signal' }, async ({ payload }: { payload: { from: string; matchId: string; data: SignalData } }) => {
       if (!payload) return
       if (payload.from === userIdRef.current) return
       if (payload.matchId !== matchIdRef.current) return
@@ -107,7 +123,7 @@ export function useWebRTC(userId: string | null) {
       peerRef.current.signal(data)
     })
 
-    chan.on('broadcast', { event: 'message' }, ({ payload }: any) => {
+    chan.on('broadcast', { event: 'message' }, ({ payload }: { payload: { from: string; matchId: string; message: Message } }) => {
       if (!payload || payload.from === userIdRef.current) return
       if (payload.matchId !== matchIdRef.current) return
 
@@ -126,7 +142,7 @@ export function useWebRTC(userId: string | null) {
     return chan
   }
 
-  const sendSignal = async (matchId: string, data: any) => {
+  const sendSignal = async (matchId: string, data: SignalData) => {
     if (!channelRef.current) return
 
     await channelRef.current.send(
@@ -166,7 +182,7 @@ export function useWebRTC(userId: string | null) {
       },
     })
 
-    peer.on('signal', (data: any) => {
+    peer.on('signal', (data: SignalData) => {
       console.log('WebRTC: signal generated:', data.type || 'candidate')
       sendSignal(matchId, data)
     })
@@ -180,11 +196,11 @@ export function useWebRTC(userId: string | null) {
       console.log('🎉 WEBRTC CONNECTED')
     })
 
-    peer.on('iceStateChange', (s: any) => {
+    peer.on('iceStateChange', (s: string) => {
       console.log('🧊 ICE:', s)
     })
 
-    peer.on('error', (e: any) => {
+    peer.on('error', (e: Error) => {
       console.error('💥 Peer error:', e?.message || e)
     })
 
@@ -224,13 +240,17 @@ export function useWebRTC(userId: string | null) {
   const softReset = (stopMedia: boolean) => {
     try {
       peerRef.current?.destroy()
-    } catch {}
+    } catch {
+      // ignore
+    }
     peerRef.current = null
 
     if (channelRef.current) {
       try {
         supabase.removeChannel(channelRef.current)
-      } catch {}
+      } catch {
+        // ignore
+      }
       channelRef.current = null
     }
 

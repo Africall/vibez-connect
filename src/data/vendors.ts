@@ -25,7 +25,7 @@ export interface VendorCategory {
   slug: string;
   name: string;
   description?: string;
-  icon: any;
+  icon: string;
   productCount: number;
   subcategories?: VendorSubcategory[];
 }
@@ -34,7 +34,7 @@ export interface VendorSubcategory {
   id: string;
   slug: string;
   name: string;
-  icon: any;
+  icon: string;
   productCount: number;
   filters?: VendorFilter[];
 }

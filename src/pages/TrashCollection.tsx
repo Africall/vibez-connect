@@ -154,9 +154,9 @@ const TrashCollection = () => {
       // Navigate directly to tracking page
       navigate(`/trash-tracking/${newOrder.id}`);
 
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Error placing trash collection order:", error);
-      toast.error(`Failed to place order: ${error.message}`);
+      toast.error(`Failed to place order: ${(error as Error).message}`);
     } finally {
       setIsProcessing(false);
     }

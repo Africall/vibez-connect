@@ -11,7 +11,7 @@ const STUN_FALLBACK: RTCIceServer[] = [
   { urls: 'stun:stun1.l.google.com:19302' },
 ]
 
-function normalizeUrls(urls: any): string[] {
+function normalizeUrls(urls: unknown): string[] {
   if (!urls) return []
   if (Array.isArray(urls)) return urls.filter(Boolean)
   if (typeof urls === 'string') return [urls]

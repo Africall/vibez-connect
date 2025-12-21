@@ -13,7 +13,7 @@ interface BookingViewProps {
 
 export function BookingView({ vendor, products }: BookingViewProps) {
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
-  const [bookingSlots, setBookingSlots] = useState<any[]>([]);
+  const [bookingSlots, setBookingSlots] = useState<unknown[]>([]);
   const [loading, setLoading] = useState(true);
   const { addItem } = useCart();
   const { toast } = useToast();
@@ -41,7 +41,7 @@ export function BookingView({ vendor, products }: BookingViewProps) {
     };
 
     fetchBookingSlots();
-  }, [products]);
+  }, [products, bookings]);
 
   return (
     <div>

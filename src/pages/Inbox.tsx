@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Send, ArrowLeft, Loader2, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
+import type { User } from '@supabase/supabase-js';
 
 interface Message {
   id: string;
@@ -27,7 +28,7 @@ interface PrivateChat {
 export default function Inbox() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [role, setRole] = useState<'customer' | 'vendor' | 'admin'>('customer');
   const [selectedChat, setSelectedChat] = useState<PrivateChat | null>(null);
   const [loading, setLoading] = useState(true);

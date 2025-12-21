@@ -1,7 +1,7 @@
 // NOTE: This rider flow uses `deliveries` (orders → deliveries).
 // Do NOT use `delivery_order` here. That is a separate workflow.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useRiderStore } from '../../store/riderStore';
 import { useRiderStatusStore } from '../../store/riderStatusStore';
 import { useLocationTracking } from '../../hooks/useLocationTracking';
@@ -94,11 +94,11 @@ export default function RiderDashboard() {
   const [loadingActive, setLoadingActive] = useState(false);
 
   // Today's deliveries state
-  const [todaysDeliveriesList, setTodaysDeliveriesList] = useState<any[]>([]);
+  const [todaysDeliveriesList, setTodaysDeliveriesList] = useState<unknown[]>([]);
   const [loadingTodays, setLoadingTodays] = useState(false);
 
   // Recent deliveries state
-  const [recentDeliveries, setRecentDeliveries] = useState<any[]>([]);
+  const [recentDeliveries, setRecentDeliveries] = useState<Record<string, unknown>[]>([]);
   const [loadingRecent, setLoadingRecent] = useState(false);
 
   // Real stats state
@@ -242,9 +242,9 @@ export default function RiderDashboard() {
       loadRecentDeliveries();
       loadRiderStats();
     }
-  }, [riderProfileId]);
+  }, [riderProfileId, loadActiveDeliveries, loadRecentDeliveries, loadRiderStats]);
 
-  const loadActiveDeliveries = async () => {
+  const loadActiveDeliveries = useCallback(async () => {
     if (!riderProfileId) return;
     setLoadingActive(true);
     try {
@@ -255,9 +255,9 @@ export default function RiderDashboard() {
     } finally {
       setLoadingActive(false);
     }
-  };
+  }, [riderProfileId]);
 
-  const loadRecentDeliveries = async () => {
+  const loadRecentDeliveries = useCallback(async () => {
     if (!riderProfileId) return;
     setLoadingRecent(true);
     try {
@@ -291,9 +291,9 @@ export default function RiderDashboard() {
     } finally {
       setLoadingRecent(false);
     }
-  };
+  }, [riderProfileId]);
 
-  const loadRiderStats = async () => {
+  const loadRiderStats = useCallback(async () => {
     if (!riderProfileId) return;
     setLoadingStats(true);
     try {
@@ -304,7 +304,7 @@ export default function RiderDashboard() {
     } finally {
       setLoadingStats(false);
     }
-  };
+  }, [riderProfileId]);
 
   // Mock profile data for now
   const profile = {
@@ -646,7 +646,7 @@ export default function RiderDashboard() {
                         <p className="text-sm text-muted-foreground dark:text-gray-400">Loading...</p>
                       ) : recentDeliveries.length > 0 ? (
                         <div className="space-y-3">
-                          {recentDeliveries.slice(0, 3).map((delivery: any) => (
+                          {recentDeliveries.slice(0, 3).map((delivery: Record<string, unknown>) => (
                             <div key={delivery.id} className="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-700 rounded-lg">
                               <div className="flex-1 min-w-0">
                                 <p className="text-sm font-medium truncate dark:text-gray-100">

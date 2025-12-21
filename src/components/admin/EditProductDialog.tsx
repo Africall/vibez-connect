@@ -60,10 +60,10 @@ const EditProductDialog = ({ item, isOpen, onClose, onSave }: EditProductDialogP
       });
       onSave(editedItem);
       onClose();
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast({
         title: "Error",
-        description: `Failed to update item: ${err.message}`,
+        description: `Failed to update item: ${err instanceof Error ? err.message : 'Unknown error'}`,
         variant: "destructive",
       });
     }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -34,6 +34,28 @@ export default function ActiveOrdersPanel({ vendorId }: ActiveOrdersPanelProps) 
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const fetchActiveOrders = useCallback(async () => {
+    try {
+      const { data, error } = await supabase
+        .from('orders')
+        .select(`
+          *,
+          customers (first_name, last_name, phone),
+          order_items (product_name, quantity)
+        `)
+        .eq('vendor_id', vendorId)
+        .in('status', ['pending', 'accepted', 'preparing', 'ready', 'out_for_delivery'])
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setOrders(data || []);
+    } catch (error) {
+      console.error('Error fetching orders:', error);
+    } finally {
+      setLoading(false);
+    }
+  }, [vendorId]);
+
   useEffect(() => {
     fetchActiveOrders();
 
@@ -56,34 +78,12 @@ export default function ActiveOrdersPanel({ vendorId }: ActiveOrdersPanelProps) 
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [vendorId]);
-
-  const fetchActiveOrders = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('orders')
-        .select(`
-          *,
-          customers (first_name, last_name, phone),
-          order_items (product_name, quantity)
-        `)
-        .eq('vendor_id', vendorId)
-        .in('status', ['pending', 'accepted', 'preparing', 'ready', 'out_for_delivery'])
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-      setOrders(data || []);
-    } catch (error) {
-      console.error('Error fetching orders:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  }, [vendorId, fetchActiveOrders]);
 
   const updateOrderStatus = async (orderId: string, newStatus: string) => {
     try {
       const statusField = `${newStatus}_at`;
-      const updates: any = { status: newStatus };
+      const updates: Record<string, string | Date> = { status: newStatus };
       if (['accepted', 'preparing', 'ready', 'out_for_delivery', 'delivered'].includes(newStatus)) {
         updates[statusField] = new Date().toISOString();
       }

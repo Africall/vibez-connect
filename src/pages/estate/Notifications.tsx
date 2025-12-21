@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -14,7 +14,7 @@ interface Notification {
   message: string;
   is_read: boolean;
   created_at: string;
-  metadata?: any;
+  metadata?: unknown;
 }
 
 interface NotificationsProps {
@@ -28,9 +28,9 @@ export default function Notifications({ estateId }: NotificationsProps) {
   useEffect(() => {
     fetchNotifications();
     setupRealtimeSubscription();
-  }, [estateId]);
+  }, [estateId, fetchNotifications, setupRealtimeSubscription]);
 
-  const fetchNotifications = async () => {
+  const fetchNotifications = useCallback(async () => {
     try {
       // For now, we'll simulate notifications based on recent activity
       // In a real app, you'd have a notifications table
@@ -110,9 +110,9 @@ export default function Notifications({ estateId }: NotificationsProps) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [estateId]);
 
-  const setupRealtimeSubscription = () => {
+  const setupRealtimeSubscription = useCallback(() => {
     // Set up realtime subscriptions for live updates
     const residentsSubscription = supabase
       .channel('estate_residents_changes')
@@ -155,7 +155,7 @@ export default function Notifications({ estateId }: NotificationsProps) {
       vendorsSubscription.unsubscribe();
       ordersSubscription.unsubscribe();
     };
-  };
+  }, [estateId, fetchNotifications]);
 
   const markAsRead = async (notificationId: string) => {
     setNotifications(prev =>

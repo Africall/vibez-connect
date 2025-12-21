@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { VendorCategory, VendorSubcategory } from '@/types/database';
 import { toast } from 'sonner';
@@ -17,7 +17,7 @@ export const useVendorCategories = (vendorId: string | null): UseVendorCategorie
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchCategories = async () => {
+  const fetchCategories = useCallback(async () => {
     if (!vendorId) {
       setLoading(false);
       return;
@@ -49,18 +49,18 @@ export const useVendorCategories = (vendorId: string | null): UseVendorCategorie
 
       setCategories(categoriesData || []);
       setSubcategories(subcategoriesData || []);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error fetching vendor categories:', err);
-      setError(err.message);
+      setError(err instanceof Error ? err.message : 'Unknown error');
       toast.error('Failed to load categories');
     } finally {
       setLoading(false);
     }
-  };
+  }, [vendorId]);
 
   useEffect(() => {
     fetchCategories();
-  }, [vendorId]);
+  }, [fetchCategories]);
 
   return {
     categories,

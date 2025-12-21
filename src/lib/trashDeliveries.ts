@@ -245,7 +245,7 @@ export async function acceptTrashDelivery(deliveryId: string): Promise<void> {
 }
 
 export async function updateTrashDeliveryStatus(deliveryId: string, nextStatus: string): Promise<void> {
-  const updateData: any = { status: nextStatus };
+  const updateData: Record<string, unknown> = { status: nextStatus };
   
   if (nextStatus === 'picked_up') {
     updateData.pickup_time = new Date().toISOString();

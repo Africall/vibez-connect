@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -10,6 +10,17 @@ import {
   TrendingUp, DollarSign, ShoppingBag, Users, Star,
   Download, Calendar, BarChart3, PieChart, Activity, ArrowLeft
 } from 'lucide-react';
+
+interface TopProduct {
+  name: string;
+  revenue: number;
+  orders: number;
+}
+
+interface RevenueByDay {
+  date: string;
+  revenue: number;
+}
 
 export default function AnalyticsDashboard() {
   const { user } = useAuth();
@@ -37,8 +48,8 @@ export default function AnalyticsDashboard() {
       previous: 0,
       growth: 0
     },
-    topProducts: [] as any[],
-    revenueByDay: [] as any[],
+    topProducts: [] as TopProduct[],
+    revenueByDay: [] as RevenueByDay[],
     ordersByStatus: {} as Record<string, number>,
     customerSegments: {} as Record<string, number>,
     revenueByTimeOfDay: {
@@ -57,9 +68,9 @@ export default function AnalyticsDashboard() {
     if (user) {
       fetchAnalytics();
     }
-  }, [user, timeRange]);
+  }, [user, timeRange, fetchAnalytics]);
 
-  const fetchAnalytics = async () => {
+  const fetchAnalytics = useCallback(async () => {
     try {
       const now = new Date();
       const ranges: Record<string, number> = {
@@ -229,7 +240,7 @@ export default function AnalyticsDashboard() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user, timeRange]);
 
   const formatCurrency = (amount: number) => {
     return `KES ${amount.toLocaleString()}`;

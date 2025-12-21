@@ -1,5 +1,5 @@
 // src/pages/vendor/VendorStaffPage.tsx
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -55,9 +55,9 @@ export default function VendorStaffPage() {
     if (user) {
       loadVendorAndStaff();
     }
-  }, [user]);
+  }, [user, loadVendorAndStaff]);
 
-  const loadVendorAndStaff = async () => {
+  const loadVendorAndStaff = useCallback(async () => {
     try {
       // 1) get vendor_profile for logged in vendor
       const { data: vendorRow, error: vErr } = await supabase
@@ -88,13 +88,13 @@ export default function VendorStaffPage() {
 
       if (sErr) throw sErr;
       setStaff(staffRows || []);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
       toast.error('Failed to load staff');
     } finally {
       setLoading(false);
     }
-  };
+  }, [user]);
 
   const toggleActive = async (row: VendorStaff) => {
     try {
@@ -106,8 +106,8 @@ export default function VendorStaffPage() {
       if (error) throw error;
       toast.success('Staff updated');
       loadVendorAndStaff();
-    } catch (err: any) {
-      toast.error('Failed to update staff', { description: err.message });
+    } catch (err: unknown) {
+      toast.error('Failed to update staff', { description: (err as Error).message });
     }
   };
 

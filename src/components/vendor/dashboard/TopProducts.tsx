@@ -1,9 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
+
+interface RawProduct {
+  product_id?: string;
+  id?: string;
+  name: string;
+  total_quantity: number;
+  total_revenue: number;
+}
 
 interface ProductStats {
   product_id: string;
@@ -24,11 +32,7 @@ export default function TopProducts({ vendorId, operationalCategory }: TopProduc
   const [products, setProducts] = useState<ProductStats[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchTopProducts();
-  }, [vendorId]);
-
-  const fetchTopProducts = async () => {
+  const fetchTopProducts = useCallback(async () => {
     try {
       const rpcName = operationalCategory === 'minimart' ? 'get_top_premium_products_for_vendor' : 'get_top_products_for_vendor';
       const { data, error } = await supabase.rpc(
@@ -44,7 +48,7 @@ export default function TopProducts({ vendorId, operationalCategory }: TopProduc
         return;
       }
 
-      const formattedProducts = data.map((product: any) => ({
+      const formattedProducts = data.map((product: RawProduct) => ({
         product_id: product.product_id || product.id,
         product_name: product.name,
         orders: product.total_quantity,
@@ -60,7 +64,11 @@ export default function TopProducts({ vendorId, operationalCategory }: TopProduc
     } finally {
       setLoading(false);
     }
-  };
+  }, [vendorId, operationalCategory]);
+
+  useEffect(() => {
+    fetchTopProducts();
+  }, [fetchTopProducts]);
 
   const getTrendIcon = (trend: string) => {
     switch (trend) {

@@ -5,6 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Order } from "@/types/database";
 import OrderPaymentSection from "@/services/OrderPaymentSection";
 
 
@@ -13,7 +14,7 @@ const OrderDetailsPage = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const [status, setStatus] = useState<"loading" | "loaded">("loading");
-  const [order, setOrder] = useState<any>(null);
+  const [order, setOrder] = useState<Order | null>(null);
   const { user } = useAuth();
   const [showDisputeForm, setShowDisputeForm] = useState(false);
   const [reason, setReason] = useState("");

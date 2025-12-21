@@ -18,6 +18,26 @@ import { toast } from "sonner";
 import { initiateMpesaPayment, checkPaymentStatus } from "@/services/paymentService";
 import OrderAnimation from "@/components/order/OrderAnimation";
 
+interface OrderItem {
+  product_id: string;
+  product_name: string;
+  price: number;
+  quantity: number;
+  products?: {
+    vendor_id: string;
+    vendor_name: string;
+    image_url?: string;
+  };
+}
+
+interface CartItem {
+  id: string;
+  name: string;
+  price: number;
+  quantity: number;
+  // Add other fields
+}
+
 interface TimeSlot {
   date: string;
   time: string;
@@ -65,7 +85,7 @@ const Checkout = () => {
   const [estateId, setEstateId] = useState<string | null>(null);
   const [showAnimation, setShowAnimation] = useState(false);
   const [lastOrderId, setLastOrderId] = useState<string | null>(null);
-  const [lastOrderDetails, setLastOrderDetails] = useState<any>(null);
+  const [lastOrderDetails, setLastOrderDetails] = useState<unknown>(null);
   const [fullName, setFullName] = useState<string>("");
   const [searchParams] = useSearchParams();
   const [retryOrderId, setRetryOrderId] = useState<string | null>(searchParams.get("retry_order"));
@@ -164,7 +184,7 @@ const Checkout = () => {
         }
 
         // Repopulate cart
-        const cartItems = order.order_items.map((item: any) => ({
+        const cartItems = order.order_items.map((item: OrderItem) => ({
           id: item.product_id,
           name: item.product_name,
           price: item.price,
@@ -184,8 +204,8 @@ const Checkout = () => {
         setStep(3);
         toast.success("Order details loaded. Please review and try payment again.");
 
-      } catch (error: any) {
-        toast.error(`Failed to load order for retry: ${error.message}`);
+      } catch (error: unknown) {
+        toast.error(`Failed to load order for retry: ${error instanceof Error ? error.message : 'Unknown error'}`);
         setRetryOrderId(null); // Clear retry state on error
         navigate("/cart");
       }
@@ -259,7 +279,7 @@ const Checkout = () => {
     }
   };
 
-  const handlePremiumOrder = async (premiumItems: any[]) => {
+  const handlePremiumOrder = async (premiumItems: CartItem[]) => {
     if (!user) {
       toast.error("You must be logged in to place a premium order.");
       return;
@@ -320,12 +340,12 @@ const Checkout = () => {
       premiumItems.forEach((item) => removeItem(item.id));
       setLastOrderId(newOrder.id);
       setShowAnimation(true);
-    } catch (error: any) {
-      toast.error(`Failed to place premium order: ${error.message}`);
+    } catch (error: unknown) {
+      toast.error(`Failed to place premium order: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   };
 
-  const handleMinimartOrder = async (minimartItems: any[]) => {
+  const handleMinimartOrder = async (minimartItems: CartItem[]) => {
     if (!user) {
       toast.error("You must be logged in to place a minimart order.");
       return;
@@ -383,12 +403,12 @@ const Checkout = () => {
       minimartItems.forEach((item) => removeItem(item.id));
       setLastOrderId(newOrder.id);
       setShowAnimation(true);
-    } catch (error: any) {
-      toast.error(`Failed to place minimart order: ${error.message}`);
+    } catch (error: unknown) {
+      toast.error(`Failed to place minimart order: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   };
 
-  const handleMtaaLoopOrder = async (mtaaLoopItems: any[]) => {
+  const handleMtaaLoopOrder = async (mtaaLoopItems: CartItem[]) => {
     if (!user) {
       toast.error("You must be logged in to place an order.");
       return;
@@ -451,13 +471,13 @@ const Checkout = () => {
       mtaaLoopItems.forEach((item) => removeItem(item.id));
       setLastOrderId(orderId);
       setShowAnimation(true);
-    } catch (error: any) {
-      toast.error(`Failed to place order: ${error.message}`);
+    } catch (error: unknown) {
+      toast.error(`Failed to place order: ${error instanceof Error ? error.message : 'Unknown error'}`);
       console.error("MtaaLoop order error:", error);
     }
   };
 
-  const handleRegularOrder = async (regularItems: any[]) => {
+  const handleRegularOrder = async (regularItems: CartItem[]) => {
     const orderId = retryOrderId || crypto.randomUUID();
 
     let category: string | null = null;
@@ -528,8 +548,8 @@ const Checkout = () => {
         const { error: itemError } = await supabase.from("order_items").insert(orderItems);
 
         if (itemError) throw itemError;
-      } catch (error: any) {
-        toast.error(`Failed to place order: ${error.message}`);
+      } catch (error: unknown) {
+        toast.error(`Failed to place order: ${error instanceof Error ? error.message : 'Unknown error'}`);
         return;
       }
     }

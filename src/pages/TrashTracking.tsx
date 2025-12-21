@@ -147,9 +147,9 @@ const TrashTracking = () => {
         setDeliveryData(delivery);
         setDeliveryStatus(delivery.status);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Error loading trash collection:", err);
-      setError(`Failed to load trash collection: ${err.message}`);
+      setError(`Failed to load trash collection: ${(err as Error).message}`);
     }
   };
 

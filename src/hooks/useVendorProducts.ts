@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Product } from '@/types/database';
 import { toast } from 'sonner';
@@ -15,7 +15,7 @@ export const useVendorProducts = (vendorId?: string): UseVendorProductsReturn =>
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchProducts = async () => {
+  const fetchProducts = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -35,18 +35,18 @@ export const useVendorProducts = (vendorId?: string): UseVendorProductsReturn =>
       if (fetchError) throw fetchError;
 
       setProducts(data || []);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error fetching products:', err);
-      setError(err.message);
+      setError(err instanceof Error ? err.message : 'Unknown error');
       toast.error('Failed to load products');
     } finally {
       setLoading(false);
     }
-  };
+  }, [vendorId]);
 
   useEffect(() => {
     fetchProducts();
-  }, [vendorId]);
+  }, [fetchProducts]);
 
   return {
     products,

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { supabase } from '../../integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
@@ -57,7 +57,7 @@ export default function RiderProfile() {
     city: '',
   });
 
-  const fetchProfile = async () => {
+  const fetchProfile = useCallback(async () => {
     try {
       setLoading(true);
 
@@ -149,11 +149,11 @@ export default function RiderProfile() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user, toast]);
 
   useEffect(() => {
     fetchProfile();
-  }, [user]);
+  }, [user, fetchProfile]);
 
   const handleSaveProfile = async () => {
     if (!profile) return;

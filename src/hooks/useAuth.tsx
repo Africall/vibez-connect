@@ -79,7 +79,7 @@ export function useAuth() {
     });
 
     return () => subscription.unsubscribe();
-  }, []);
+  }, [state.roles.length]);
 
   const fetchUserRoles = async (userId: string) => {
     try {

@@ -6,10 +6,10 @@ interface RandomMatcherProps {
   onMatched?: (matchId: string) => void;
 }
 
-const RandomMatcher = forwardRef(function RandomMatcher({ onMatched }: RandomMatcherProps, ref: any) {
+const RandomMatcher = forwardRef(function RandomMatcher({ onMatched }: RandomMatcherProps, ref: React.Ref<unknown>) {
   const { user, loading } = useAuth();
   const [status, setStatus] = useState<'idle' | 'searching' | 'matched'>('idle');
-  const channelRef = useRef<any | null>(null);
+  const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const notificationSentRef = useRef<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 

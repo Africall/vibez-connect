@@ -94,9 +94,9 @@ const ApartmentSelection = () => {
       if (error) throw error;
 
       navigate("/home");
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      toast.error("Failed to save your apartment");
+      toast.error(err instanceof Error ? err.message : "Failed to save your apartment");
     } finally {
       setSaving(false);
     }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, Bell, Lock, Globe, Moon, Trash, Store, User, Phone, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -32,9 +32,9 @@ const VendorSettings = () => {
     if (user) {
       fetchProfile();
     }
-  }, [user]);
+  }, [user, fetchProfile]);
 
-  const fetchProfile = async () => {
+  const fetchProfile = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('vendor_profiles')
@@ -54,7 +54,7 @@ const VendorSettings = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user, toast]);
 
   const handleSave = async () => {
     if (!profile) return;

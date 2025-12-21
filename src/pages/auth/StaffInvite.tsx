@@ -40,7 +40,7 @@ export default function StaffInvite() {
 
       if (error) throw error;
       setInvite(data);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
       toast.error('Invite not found or expired');
     } finally {
@@ -98,9 +98,9 @@ export default function StaffInvite() {
 
       toast.success('You are now staff for this vendor!');
       navigate('/vendor/dashboard');
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      toast.error('Failed to accept invite', { description: err.message });
+      toast.error('Failed to accept invite', { description: (err as Error).message });
     } finally {
       setAccepting(false);
     }

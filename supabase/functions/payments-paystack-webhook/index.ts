@@ -171,7 +171,7 @@ serve(async (req) => {
     const { data: order, error: orderError } = await supabaseAdmin
       .from("orders")
       .select("id, vendor_id, total_amount")
-      .eq("id", payment.order_id);
+      .eq("id", payment.order_id)
       .single();
 
     if (orderError || !order) {

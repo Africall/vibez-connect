@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
@@ -54,15 +54,15 @@ export default function AdvancedProductManagement() {
     if (user) {
       checkCategories();
     }
-  }, [user]);
+  }, [user, checkCategories]);
 
   useEffect(() => {
     if (user && hasCategories) {
       fetchProducts();
     }
-  }, [user, sortBy, hasCategories]);
+  }, [user, sortBy, hasCategories, fetchProducts]);
 
-  const checkCategories = async () => {
+  const checkCategories = useCallback(async () => {
     try {
       setCheckingCategories(true);
       const vendorProfileId =
@@ -108,9 +108,9 @@ export default function AdvancedProductManagement() {
       setCheckingCategories(false);
       setLoading(false);
     }
-  };
+  }, [navigate]);
 
-  const fetchProducts = async () => {
+  const fetchProducts = useCallback(async () => {
   try {
     const vendorProfileId =
       typeof window !== "undefined"
@@ -148,7 +148,7 @@ export default function AdvancedProductManagement() {
   } finally {
     setLoading(false);
   }
-};
+}, [sortBy]);
 
 
   const getProductStats = () => {

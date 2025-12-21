@@ -1,10 +1,18 @@
 // src/main.tsx
 // Polyfill `global` and `process` for certain browser bundles (randombytes/simple-peer)
-(window as any).global = window as any;
+declare global {
+  interface Window {
+    global: typeof globalThis;
+    Buffer: typeof Buffer;
+    process: typeof process;
+  }
+}
+
+window.global = window;
 import { Buffer } from 'buffer';
-(window as any).Buffer = Buffer;
+window.Buffer = Buffer;
 import process from 'process';
-(window as any).process = process;
+window.process = process;
 import 'webrtc-adapter';
 
 import { createRoot } from "react-dom/client";

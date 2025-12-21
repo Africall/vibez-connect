@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAdminAuth } from '@/hooks/useAdminAuth';
@@ -64,7 +64,7 @@ const MtaaLoopAdmin = () => {
 
   useEffect(() => {
     filterUsers();
-  }, [searchTerm, estateFilter, users]);
+  }, [searchTerm, estateFilter, users, filterUsers]);
 
   const fetchUsers = async () => {
     setIsLoading(true);
@@ -100,7 +100,7 @@ const MtaaLoopAdmin = () => {
     }
   };
 
-  const filterUsers = () => {
+  const filterUsers = useCallback(() => {
     let filtered = users;
 
     if (searchTerm) {
@@ -117,7 +117,7 @@ const MtaaLoopAdmin = () => {
     }
 
     setFilteredUsers(filtered);
-  };
+  }, [searchTerm, estateFilter, users]);
 
   const handleSendPasswordReset = async (email: string) => {
     try {

@@ -47,9 +47,9 @@ const AdminVendorPayouts = () => {
 
       const data = (await res.json()) as { vendors: VendorSummary[] };
       setVendors(data.vendors || []);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Error fetching payouts", error);
-      toast.error(error.message || "Failed to load payouts");
+      toast.error((error as Error).message || "Failed to load payouts");
     } finally {
       setLoading(false);
     }
@@ -88,9 +88,9 @@ const AdminVendorPayouts = () => {
 
       // Refresh list
       await fetchPayouts();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Error marking payouts paid", error);
-      toast.error(error.message || "Failed to mark payouts as paid");
+      toast.error((error as Error).message || "Failed to mark payouts as paid");
     } finally {
       setProcessingVendor(null);
     }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -19,11 +19,7 @@ export default function PerformanceChart({ vendorId, operationalCategory }: Perf
   const [weekData, setWeekData] = useState<DayData[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchWeeklyData();
-  }, [vendorId]);
-
-  const fetchWeeklyData = async () => {
+  const fetchWeeklyData = useCallback(async () => {
     try {
       const daysOfWeek = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
       const today = new Date();
@@ -58,7 +54,11 @@ export default function PerformanceChart({ vendorId, operationalCategory }: Perf
     } finally {
       setLoading(false);
     }
-  };
+  }, [vendorId, operationalCategory]);
+
+  useEffect(() => {
+    fetchWeeklyData();
+  }, [fetchWeeklyData]);
 
   const maxOrders = Math.max(...weekData.map(d => d.orders), 1);
   const maxRevenue = Math.max(...weekData.map(d => d.revenue), 1);

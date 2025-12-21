@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -20,9 +20,9 @@ export default function RiderAnalytics() {
     if (user) {
       fetchInsightsData();
     }
-  }, [user]);
+  }, [user, fetchInsightsData]);
 
-  const fetchInsightsData = async () => {
+  const fetchInsightsData = useCallback(async () => {
     if (!user) return;
     setLoading(true);
     try {
@@ -39,7 +39,7 @@ export default function RiderAnalytics() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user]);
 
   const avgDeliveryFee = stats && stats.totalDeliveries > 0
     ? (stats.totalEarnings / stats.totalDeliveries).toFixed(2)

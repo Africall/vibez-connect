@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -54,15 +54,15 @@ export default function EstateDashboard() {
       // Cleanup subscriptions on unmount
       supabase.removeAllChannels();
     };
-  }, [user]);
+  }, [user, fetchEstateData]);
 
   useEffect(() => {
     if (estate?.id) {
       setupRealtimeSubscriptions();
     }
-  }, [estate?.id]);
+  }, [estate?.id, setupRealtimeSubscriptions]);
 
-  const setupRealtimeSubscriptions = () => {
+  const setupRealtimeSubscriptions = useCallback(() => {
     if (!estate?.id) return;
 
     // Subscribe to estate_residents changes
@@ -115,9 +115,9 @@ export default function EstateDashboard() {
         }
       )
       .subscribe();
-  };
+  }, [estate, fetchStats]);
 
-  const fetchEstateData = async () => {
+  const fetchEstateData = useCallback(async () => {
     try {
       // Fetch estate info
       const { data: estateData, error: estateError } = await supabase
@@ -138,9 +138,9 @@ export default function EstateDashboard() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user, fetchStats]);
 
-  const fetchStats = async (estateId: string) => {
+  const fetchStats = useCallback(async (estateId: string) => {
     try {
       // Get active residents count
       const { count: residentsCount } = await supabase
@@ -184,7 +184,7 @@ export default function EstateDashboard() {
     } catch (error) {
       console.error('Error fetching stats:', error);
     }
-  };
+  }, [estate]);
 
   if (loading) {
     return (

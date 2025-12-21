@@ -48,9 +48,9 @@ export default function AdminLogin() {
         toast.success('Welcome back, Admin!');
         navigate('/admin/dashboard');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast.error('Login Failed', {
-        description: error.message,
+        description: error instanceof Error ? error.message : 'Unknown error',
       });
     } finally {
       setLoading(false);
@@ -73,9 +73,9 @@ export default function AdminLogin() {
       toast.success('Password reset email sent!', {
         description: 'Check your email for the reset link.',
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast.error('Failed to send reset email', {
-        description: error.message,
+        description: error instanceof Error ? error.message : 'Unknown error',
       });
     }
   };

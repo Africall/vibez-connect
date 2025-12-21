@@ -78,7 +78,7 @@ export default function MinimartCustomerManagement() {
       });
 
       const enriched: Customer[] = Array.from(agg.values()).map(c => {
-        const lastOrder = c.orders.sort((a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0];
+        const lastOrder = c.orders.sort((a: Record<string, unknown>, b: Record<string, unknown>) => new Date(b.created_at as string).getTime() - new Date(a.created_at as string).getTime())[0];
         const info = userMap.get(c.id) || { display_name: 'Customer', email: 'Unknown@example.com', phone: '' };
         const avg = c.orderCount ? c.totalSpent / c.orderCount : 0;
         let segment = 'New';

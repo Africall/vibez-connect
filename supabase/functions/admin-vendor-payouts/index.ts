@@ -8,6 +8,32 @@ const adminSecret = Deno.env.get("ADMIN_PAYOUT_SECRET") ?? "change-me";
 
 const supabase = createClient(supabaseUrl, serviceRoleKey);
 
+// Types
+interface PayoutRecord {
+  id: string;
+  vendor_id: string;
+  order_id: string;
+  amount: number;
+  platform_fee: number;
+  status: string;
+  created_at: string;
+  paid_at: string | null;
+  paid_reference: string | null;
+  paid_by: string | null;
+  vendor_profiles: {
+    business_name: string | null;
+    contact_phone: string | null;
+  } | null;
+}
+
+interface VendorSummary {
+  vendor_id: string;
+  vendor_name: string | null;
+  contact_phone: string | null;
+  total_pending: number;
+  payouts: PayoutRecord[];
+}
+
 // Basic CORS helper
 const getCorsHeaders = (origin: string | null) => ({
   "Access-Control-Allow-Origin": origin || "*",
@@ -76,7 +102,7 @@ serve(async (req) => {
           vendor_name: string | null;
           contact_phone: string | null;
           total_pending: number;
-          payouts: any[];
+          payouts: PayoutRecord[];
         }
       > = {};
 

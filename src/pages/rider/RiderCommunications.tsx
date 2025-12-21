@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -53,15 +53,15 @@ export default function RiderCommunications() {
       fetchConversations();
       setupRealtimeSubscription();
     }
-  }, [user]);
+  }, [user, fetchConversations, setupRealtimeSubscription]);
 
   useEffect(() => {
     if (selectedConversation) {
       fetchMessages(selectedConversation);
     }
-  }, [selectedConversation]);
+  }, [selectedConversation, fetchMessages]);
 
-  const setupRealtimeSubscription = () => {
+  const setupRealtimeSubscription = useCallback(() => {
     const channel = supabase
       .channel('rider-messages')
       .on('postgres_changes', {
@@ -80,9 +80,9 @@ export default function RiderCommunications() {
     return () => {
       supabase.removeChannel(channel);
     };
-  };
+  }, [user, selectedConversation, fetchConversations, fetchMessages]);
 
-  const fetchConversations = async () => {
+  const fetchConversations = useCallback(async () => {
     try {
       const { data: messagesData } = await supabase
         .from('rider_messages')
@@ -125,9 +125,9 @@ export default function RiderCommunications() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user]);
 
-  const fetchMessages = async (customerId: string) => {
+  const fetchMessages = useCallback(async (customerId: string) => {
     try {
       const { data } = await supabase
         .from('rider_messages')
@@ -152,7 +152,7 @@ export default function RiderCommunications() {
     } catch (error) {
       console.error('Error fetching messages:', error);
     }
-  };
+  }, [user, fetchConversations]);
 
   const sendMessage = async () => {
     if (!newMessage.trim() || !selectedConversation) return;

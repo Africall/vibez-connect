@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -25,9 +25,9 @@ export default function ProductManagement({ vendorId, onSwitchToCategories }: Pr
 
   useEffect(() => {
     loadVendorAndCheckCategories();
-  }, [vendorId]);
+  }, [vendorId, loadVendorAndCheckCategories]);
 
-  const loadVendorAndCheckCategories = async () => {
+  const loadVendorAndCheckCategories = useCallback(async () => {
     try {
       setCheckingCategories(true);
       
@@ -62,9 +62,9 @@ export default function ProductManagement({ vendorId, onSwitchToCategories }: Pr
     } finally {
       setCheckingCategories(false);
     }
-  };
+  }, [fetchProducts]);
 
-  const fetchProducts = async (vId?: string) => {
+  const fetchProducts = useCallback(async (vId?: string) => {
     try {
       setLoading(true);
       const targetVendorId = vId || realVendorId;
@@ -84,7 +84,7 @@ export default function ProductManagement({ vendorId, onSwitchToCategories }: Pr
     } finally {
       setLoading(false);
     }
-  };
+  }, [realVendorId]);
 
 
   const toggleAvailability = async (product: Product) => {
@@ -97,7 +97,7 @@ export default function ProductManagement({ vendorId, onSwitchToCategories }: Pr
       if (error) throw error;
       toast.success(`Product ${!product.is_available ? 'enabled' : 'disabled'}`);
       fetchProducts();
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast.error('Failed to update product');
     }
   };
@@ -114,7 +114,7 @@ export default function ProductManagement({ vendorId, onSwitchToCategories }: Pr
       if (error) throw error;
       toast.success('Product deleted');
       fetchProducts();
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast.error('Failed to delete product');
     }
   };

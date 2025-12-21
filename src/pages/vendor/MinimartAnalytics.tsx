@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -11,6 +11,17 @@ import {
   Download, Calendar, BarChart3, PieChart, Activity, ArrowLeft
 } from 'lucide-react';
 
+interface TopProduct {
+  name: string;
+  revenue: number;
+  orders: number;
+}
+
+interface RevenueByDay {
+  date: string;
+  revenue: number;
+}
+
 export default function MinimartAnalytics() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -21,8 +32,8 @@ export default function MinimartAnalytics() {
     orders: { current: 0, previous: 0, growth: 0 },
     customers: { current: 0, previous: 0, growth: 0 },
     avgOrderValue: { current: 0, previous: 0, growth: 0 },
-    topProducts: [] as any[],
-    revenueByDay: [] as any[],
+    topProducts: [] as TopProduct[],
+    revenueByDay: [] as RevenueByDay[],
     revenueByTimeOfDay: { morning: 0, afternoon: 0, evening: 0 },
   });
 
@@ -30,9 +41,9 @@ export default function MinimartAnalytics() {
     if (user) {
       fetchAnalytics();
     }
-  }, [user, timeRange]);
+  }, [user, timeRange, fetchAnalytics]);
 
-  const fetchAnalytics = async () => {
+  const fetchAnalytics = useCallback(async () => {
     try {
       const now = new Date();
       const ranges: Record<string, number> = { 'today': 1, 'week': 7, 'month': 30, 'year': 365 };
@@ -112,7 +123,7 @@ export default function MinimartAnalytics() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user, timeRange]);
 
   const formatCurrency = (amount: number) => `KES ${amount.toLocaleString()}`;
   const getGrowthColor = (growth: number) => (growth > 0 ? 'text-green-600' : growth < 0 ? 'text-red-600' : 'text-gray-600');

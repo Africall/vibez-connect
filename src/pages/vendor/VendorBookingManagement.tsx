@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -69,15 +69,15 @@ export default function VendorBookingManagement() {
 
   useEffect(() => {
     checkCategories();
-  }, []);
+  }, [checkCategories]);
 
   useEffect(() => {
     if (hasCategories) {
       fetchBookings();
     }
-  }, [hasCategories]);
+  }, [hasCategories, fetchBookings]);
 
-  const checkCategories = async () => {
+  const checkCategories = useCallback(async () => {
     try {
       setCheckingCategories(true);
       const vendorProfileId =
@@ -112,9 +112,9 @@ export default function VendorBookingManagement() {
       setCheckingCategories(false);
       setLoading(false);
     }
-  };
+  }, [navigate]);
 
-  const fetchBookings = async () => {
+  const fetchBookings = useCallback(async () => {
     try {
       const vendorProfileId =
         typeof window !== "undefined"
@@ -141,7 +141,7 @@ export default function VendorBookingManagement() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   const filtered = bookings.filter(
     (b) =>
@@ -510,9 +510,9 @@ function BookingFormDialog({
 
       toast.success(booking ? "Booking service updated" : "Booking service created");
       onSuccess();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      toast.error("Failed to save booking", { description: err.message });
+      toast.error("Failed to save booking", { description: (err as Error).message });
     } finally {
       setLoading(false);
     }

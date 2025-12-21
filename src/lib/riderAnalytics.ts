@@ -299,7 +299,7 @@ export async function getRiderInsights(riderId: string): Promise<InsightsData> {
     });
 
     const peakHour = Object.entries(hourCounts).reduce((a, b) =>
-      hourCounts[a[0] as any] > hourCounts[b[0] as any] ? a : b
+      hourCounts[parseInt(a[0])] > hourCounts[parseInt(b[0])] ? a : b
     )?.[0];
 
     const peakHours = peakHour ? `${peakHour}:00-${parseInt(peakHour) + 2}:00` : '12-2 PM';

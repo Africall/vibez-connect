@@ -44,8 +44,8 @@ const MtaaLoopMart = () => {
         setItems(data || []);
         const uniqueCategories = [...new Set(data?.map((item) => item.category).filter(Boolean) as string[])];
         setCategories(['All', ...uniqueCategories]);
-      } catch (err: any) {
-        setError(err.message);
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : 'Unknown error');
       } finally {
         setLoading(false);
       }

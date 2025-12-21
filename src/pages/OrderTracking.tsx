@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
+import { Order } from "@/types/database";
 
 interface OrderData {
   id: string;
@@ -85,7 +86,7 @@ const OrderTracking = () => {
   const [deliveryRating, setDeliveryRating] = useState(0);
   const [reviewComment, setReviewComment] = useState("");
   const [submittingReview, setSubmittingReview] = useState(false);
-  const [reviewData, setReviewData] = useState<any | null>(null);
+  const [reviewData, setReviewData] = useState<Record<string, unknown> | null>(null);
   
   // E-signature state
   const [signatureDialogOpen, setSignatureDialogOpen] = useState(false);
@@ -288,7 +289,7 @@ const OrderTracking = () => {
     }
   };
 
-  const loadExistingOrder = async (order: any) => {
+  const loadExistingOrder = async (order: Record<string, unknown>) => {
     console.log("[loadExistingOrder] order =", order);
     setOrderData({
       ...order,
@@ -340,7 +341,7 @@ const OrderTracking = () => {
     updateProgressFromStatus(order.status, true);
   };
 
-  const createOrder = async (orderDetails: any) => {
+  const createOrder = async (orderDetails: Record<string, unknown>) => {
   setIsCreatingOrder(true);
   console.log("[createOrder] incoming orderDetails =", orderDetails);
   try {
@@ -397,7 +398,7 @@ const OrderTracking = () => {
     if (orderError) throw orderError;
 
     // Insert order items
-    const orderItems = orderDetails.items.map((item: any) => ({
+    const orderItems = (orderDetails.items as Record<string, unknown>[]).map((item: Record<string, unknown>) => ({
       order_id: newOrder.id,
       product_id: item.product_id,
       product_name: item.name,
@@ -967,7 +968,7 @@ const OrderTracking = () => {
                     const itemsHtml = items
                       .map(
                         (it) =>
-                          `<tr><td style=\"padding:6px 8px\">${it.quantity} x ${it.product_name}</td><td style=\"padding:6px 8px;text-align:right\">KSh ${it.price}</td></tr>`
+                          `<tr><td style="padding:6px 8px">${it.quantity} x ${it.product_name}</td><td style="padding:6px 8px;text-align:right">KSh ${it.price}</td></tr>`
                       )
                       .join("");
 
@@ -979,7 +980,7 @@ const OrderTracking = () => {
                       <html>
                         <head>
                           <title>Receipt - Order ${orderId}</title>
-                          <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\" />
+                          <meta name="viewport" content="width=device-width,initial-scale=1" />
                           <style>
                             body{font-family:Arial,Helvetica,sans-serif;padding:20px;color:#111}
                             .header{display:flex;justify-content:space-between;align-items:center}
@@ -992,34 +993,34 @@ const OrderTracking = () => {
                           </style>
                         </head>
                         <body>
-                          <div class=\"header\">
+                          <div class="header">
                             <div>
                               <h1>Receipt</h1>
                               <div>Order #: ${orderId}</div>
                               <div>${new Date().toLocaleString()}</div>
                             </div>
-                            <div style=\"text-align:right\">
+                            <div style="text-align:right">
                               <div>${orderData?.vendor_name ?? ''}</div>
-                              <div style=\"font-size:12px;color:#666\">Delivery Address</div>
-                              <div style=\"font-size:12px;color:#666\">${orderData?.delivery_address ?? ''}</div>
+                              <div style="font-size:12px;color:#666">Delivery Address</div>
+                              <div style="font-size:12px;color:#666">${orderData?.delivery_address ?? ''}</div>
                             </div>
                           </div>
 
-                          <table role=\"presentation\">
+                          <table role="presentation">
                             <tbody>
                               ${itemsHtml}
                             </tbody>
                           </table>
 
-                          <div class=\"summary\">
-                            <div style=\"display:flex;justify-content:space-between;padding:6px 0\"><div>Subtotal</div><div>KSh ${subtotal}</div></div>
-                            <div style=\"display:flex;justify-content:space-between;padding:6px 0\"><div>Delivery Fee</div><div>KSh ${deliveryFee}</div></div>
-                            <div style=\"display:flex;justify-content:space-between;padding:10px 0;font-weight:bold;border-top:1px solid #ddd\"><div>Total</div><div>KSh ${total}</div></div>
+                          <div class="summary">
+                            <div style="display:flex;justify-content:space-between;padding:6px 0"><div>Subtotal</div><div>KSh ${subtotal}</div></div>
+                            <div style="display:flex;justify-content:space-between;padding:6px 0"><div>Delivery Fee</div><div>KSh ${deliveryFee}</div></div>
+                            <div style="display:flex;justify-content:space-between;padding:10px 0;font-weight:bold;border-top:1px solid #ddd"><div>Total</div><div>KSh ${total}</div></div>
                           </div>
 
-                          <div style=\"margin-top:10px;font-size:12px;color:#666\">Payment Method: M-PESA (Paid)</div>
+                          <div style="margin-top:10px;font-size:12px;color:#666">Payment Method: M-PESA (Paid)</div>
 
-                          <a href=\"#\" onclick=\"window.print();return false;\" class=\"print-btn\">Print / Save PDF</a>
+                          <a href="#" onclick="window.print();return false;" class="print-btn">Print / Save PDF</a>
                         </body>
                       </html>
                     `;

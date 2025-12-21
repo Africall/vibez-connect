@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { Search, ShoppingBag, UtensilsCrossed, Pill, Sparkles, Home as HomeIcon, Car, Droplet, Gift, Building2, MapPin, Star, Clock, TrendingUp, Wine, Wrench, Shirt, Laptop, Dumbbell, GraduationCap, Music, Briefcase, PawPrint, Flower2, BookOpen, Baby, Truck, Hotel, Package, Shield, Church, Palette, HardHat, Sprout, Trash2, Heart, Video, Users } from "lucide-react";
+import { Search, ShoppingBag, UtensilsCrossed, Pill, Sparkles, Home as HomeIcon, Car, Droplet, Gift, MapPin, Star, Clock, TrendingUp, Wine, Wrench, Shirt, Laptop, Dumbbell, GraduationCap, Music, Briefcase, PawPrint, Flower2, BookOpen, Baby, Truck, Hotel, Package, Shield, Church, Palette, HardHat, Sprout, Trash2, Heart, Video, Users } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -587,7 +587,11 @@ const Home = () => {
         <div className="container px-4 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <Building2 className="h-8 w-8 text-primary" />
+              <img 
+                src="/logo.png" 
+                alt="Mtaaloop Logo" 
+                className="h-20 w-20 object-contain" 
+              />
               <div>
                 <span className="text-2xl font-bold text-primary">Mtaaloop</span>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">

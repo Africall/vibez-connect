@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
@@ -40,15 +40,15 @@ export default function MinimartManagement() {
     if (user) {
       checkSubcategories();
     }
-  }, [user]);
+  }, [user, checkSubcategories]);
 
   useEffect(() => {
     if (user && hasSubcategories) {
       fetchProducts();
     }
-  }, [user, sortBy, hasSubcategories]);
+  }, [user, sortBy, hasSubcategories, fetchProducts]);
 
-  const checkSubcategories = async () => {
+  const checkSubcategories = useCallback(async () => {
     try {
       setCheckingSubcategories(true);
       const vendorProfileId = localStorage.getItem('ml_vendor_profile_id');
@@ -78,9 +78,9 @@ export default function MinimartManagement() {
       setCheckingSubcategories(false);
       setLoading(false);
     }
-  };
+  }, [navigate]);
 
-  const fetchProducts = async () => {
+  const fetchProducts = useCallback(async () => {
     try {
       const vendorProfileId = localStorage.getItem('ml_vendor_profile_id');
       if (!vendorProfileId) {
@@ -103,7 +103,7 @@ export default function MinimartManagement() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [sortBy]);
 
   const getProductStats = () => {
     const totalProducts = products.length;
