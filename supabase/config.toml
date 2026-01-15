@@ -1,4 +1,4 @@
-project_id = "pccssnlomqaraygclpzw"
+project_id = "oxehaynipjiozpuvlnv"
 [functions.pusher-trigger]
 enabled = true
 verify_jwt = true
